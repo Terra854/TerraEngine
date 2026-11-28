@@ -40,6 +40,13 @@ namespace TerraEngine::Tests {
 			context.Expect(std::find(declaration.reads.begin(), declaration.reads.end(),
 				TerraEngine::Scheduling::kResourceAnimationManagedCallbackBatches) != declaration.reads.end(),
 				"Scripting must declare the copied animation callback publication it consumes.");
+			// Native authoring exports use independent queues and publications.
+			// Keep their managed callback ownership visible to scheduler validation.
+			for(const char* resource : {"PostProcessAuthoringPublications", "PostProcessAuthoringSceneReceipts"})
+				context.Expect(std::find(declaration.reads.begin(), declaration.reads.end(), resource) != declaration.reads.end(),
+					std::string("Scripting must declare its authoring read: ") + resource);
+			context.Expect(std::find(declaration.writes.begin(), declaration.writes.end(), "PostProcessAuthoringRequestQueue") != declaration.writes.end(),
+				"Scripting must declare the authoring request queue written by managed callbacks.");
 		});
 	}
 }

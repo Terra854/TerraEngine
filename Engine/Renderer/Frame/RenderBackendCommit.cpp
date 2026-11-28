@@ -5,10 +5,22 @@
 #include "Renderer/RHI/Vulkan/VulkanContext.h"
 #include "Renderer/GraphicsSettings/PostProcessColorSettings.h"
 #include "Renderer/GraphicsSettings/PostProcessEffectSettings.h"
+#include "Renderer/GraphicsSettings/PostProcessViewAuthoring.h"
 #include "Resource/ResourceManager.h"
 #include "Core/Logger/Logger.h"
 #include "Profiling/Profiler.h"
 #include "Profiling/ProfilerScope.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#endif
+// A protected capture borrows the same recorded rows for registration and
+// resource qualification. The backend commit keeps their storage alive.
+struct FrameRecordedGraphicsOutputs
+{
+	VulkanContext* backend;
+	std::span<const VulkanContext::RecordedGraphicsView> recorded;
+};
+
 std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSystem::CommitFrameBackend(
 	const std::optional<TerraEngine::Profiling::ProfilerFramePublicationEvidence>& pendingProfilerPublicationEvidence,
 	const std::vector<std::pair<RenderViewType, TerraEngine::Renderer::VisibleStreamingTouchSet>>& pendingStreamingTouchSets,
@@ -54,11 +66,24 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 	}
 	const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>
 		sealedPublication = renderFramePublicationStore.Load();
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	bool replayHeldNormalView = false;
+#endif
 	for(std::uint32_t publicationViewIndex = 0u;
 		backendAccepted && sealedPublication != nullptr
 		&& publicationViewIndex < sealedPublication->views.size(); ++publicationViewIndex)
 	{
 		TERRAENGINE_PROFILE_SCOPE("RenderSystem: RHI Render Prepared View", TerraEngine::Profiling::ProfilerModuleId::CpuEngine);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// Keep UI/Scene presenting while readback waits. No hidden temporal
+		// history frame may advance between the frozen sequence samples.
+		if (!TerraEngine::TestSupport::AdmitGameViewGraphicsReplayFrame(
+			sealedPublication->presentationInputs[publicationViewIndex], sealedPublication->frameId, publicationViewIndex))
+		{
+			replayHeldNormalView = true;
+			continue;
+		}
+#endif
 		rhi->RenderFrame(sealedPublication, publicationViewIndex);
 	}
 	// Capture target generations are backend-owned and become authoritative only
@@ -133,6 +158,12 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 	auto* vulkan = dynamic_cast<VulkanContext*>(rhi.get());
 	const auto recorded = backendAccepted && vulkan && sealedPublication
 		? vulkan->ReadRecordedGraphicsViews(sealedPublication->frameId) : std::vector<VulkanContext::RecordedGraphicsView>{};
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if (sealedPublication && TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled())
+		for (std::uint32_t index = 0; index < sealedPublication->presentationInputs.size(); ++index)
+			if (std::none_of(recorded.begin(), recorded.end(), [index](const auto& row) { return row.publicationIndex == index; }))
+				TerraEngine::TestSupport::DiscardGameViewGraphicsReplayFrame(sealedPublication->frameId, index);
+#endif
 	// A withheld editor viewport can sample its target only after Vulkan has
 	// recorded a matching normal view. Indexed topology preparation can leave a
 	// view unrecorded for several frames while its workers and uploads settle.
@@ -202,8 +233,26 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 			});
 			if(known != owner.publishedCameraViews.end()) identity.lifetimeGeneration = known->target.view->lifetimeGeneration;
 			else if(identity.lifetimeGeneration == 0) identity.lifetimeGeneration = owner.nextCameraViewLifetime++;
+			// Record physical ownership only for the exact already-bound camera.
+			// First-frame registrations establish a lifetime for later receipts.
+			const auto& presentation = sealedPublication->presentationInputs[view.publicationIndex];
+			const auto evidence = std::find_if(recorded.begin(), recorded.end(), [&](const auto& admitted) {
+				return admitted.publicationIndex == view.publicationIndex;
+			});
+			if (evidence != recorded.end() && evidence->physicalPassGeneration != 0
+				&& presentation.graphicsView == view.target.view && presentation.graphicsSettings)
+			{
+				view.candidateIdentity = TerraEngine::Renderer::GraphicsCameraCandidateIdentity{
+					view.target, presentation.graphicsSettings->lifecycle, presentation.graphicsSettings->revision,
+					evidence->internalWidth, evidence->internalHeight, view.width, view.height,
+					evidence->physicalPassGeneration, evidence->historyCompatibilityGeneration};
+			}
 		}
-		if(hasDedicatedCapture)
+		if(hasDedicatedCapture
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			|| replayHeldNormalView
+#endif
+		)
 		{
 			for(const auto& previous : owner.publishedCameraViews)
 			{
@@ -248,17 +297,49 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 			const auto modes = vulkan->ReadSpatialAAModeMask({admitted.width, admitted.height});
 			gameModes = gameModes ? (*gameModes & modes) : modes;
 		}
-		if(gameModes || !hasDedicatedCapture) owner.publishedGameSpatialAAModeMask = gameModes;
+		if(gameModes || (!hasDedicatedCapture
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			&& !replayHeldNormalView
+#endif
+		)) owner.publishedGameSpatialAAModeMask = gameModes;
 	}
 	if(vulkan && sealedPublication && backendAccepted && !recorded.empty())
 		PreparePostProcessAuthoringViews(*sealedPublication, *vulkan);
+	PrepareFrameGraphicsSettingsResources(sealedPublication, {vulkan, recorded});
+	TerraEngine::Renderer::ApplyVirtualGeometryCapabilityDiagnostics(
+		renderGraphDiagnostics,
+		CollectVirtualGeometryCapabilityDiagnostics(
+			*rhi,
+			backendCapabilities,
+			{
+				activeRenderFrameId,
+				renderFrameSnapshot.viewRequests.front().outputId,
+				snapshotRendererGeneration
+			}));
+
+	return sealedPublication;
+}
+
+void RenderSystem::PrepareFrameGraphicsSettingsResources(
+	const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>& sealedPublication,
+	const FrameRecordedGraphicsOutputs& outputs)
+{
+	using namespace TerraEngine::Renderer::GraphicsSettings;
+	auto& resourceManager = ResourceManager::Instance();
+	auto* vulkan = outputs.backend;
+	const auto recorded = outputs.recorded;
+	// Game, Scene and preview use the same candidate storage. Prepare only
+	// the first pending owner and publish through its existing receipt.
 	const auto pending = GetPendingGraphicsSettingsResourcePreparation();
 	if(pending && sealedPublication && !recorded.empty())
 	{
-		const auto receipt = GetGraphicsSettingsReceipt(pending->requestId);
-		const bool processingChanged = receipt && std::any_of(receipt->affectedSettings.begin(), receipt->affectedSettings.end(),
-			[](const auto id) { return id >= GraphicsSettingId::AntiAliasingMode; });
-		if(receipt && !processingChanged)
+		// Resource preparation consumes the same validated write footprint as
+		// publication, including an explicit request to write an equal value.
+		const auto& intent = pending->acceptedIntent;
+		const bool processingChanged = intent && std::any_of(intent->affectedSettings.begin(), intent->affectedSettings.end(),
+			IsCameraPostProcessSetting);
+		const bool managed = intent && intent->provenance.origin == GraphicsRequestOrigin::ManagedGameplay;
+		if(intent && !processingChanged && !managed)
 		{
 			// Shadow filtering uses a published Vulkan uniform and the terrain
 			// sampler path consumes the committed quality on the next view. With
@@ -267,10 +348,17 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 			CompleteGraphicsSettingsResourcePreparation(pending->requestId, pending->lifecycle,
 				pending->lifecycle.backendResourceGeneration == sealedPublication->backendResourceGeneration);
 		}
-		else if(processingChanged)
+		else if(processingChanged || managed)
 		{
 			std::vector<std::pair<std::uint32_t, GraphicsSettingsSnapshot>> views;
+			std::shared_ptr<const GameViewManagedReconciliation> joinedPreview;
+			std::optional<std::uint32_t> joinedPreviewIndex;
 			bool waitingForAssets = false;
+			// Scene View owns its raster independently. A Scene-only frame cannot
+			// certify a new Game raster that no active Game/capture output consumes.
+			const bool hasCameraConsumer = std::any_of(sealedPublication->presentationInputs.begin(), sealedPublication->presentationInputs.end(),
+				[&](const auto& view) { return view.output.kind != RenderOutputKind::SceneView
+					&& (pending->snapshot.target.scope == GraphicsScope::Game || view.graphicsCamera == pending->snapshot.target.camera); });
 			bool prepared = vulkan && pending->lifecycle.backendResourceGeneration == sealedPublication->backendResourceGeneration;
 			std::string reason;
 			auto failure = GraphicsRequestReason::PreparationFailed;
@@ -294,8 +382,99 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 					if(sealedPublication->presentationInputs[index].output.kind == RenderOutputKind::SceneView)
 						proposed = ProjectSceneViewGraphicsSettings(proposed);
 				std::lock_guard lock(owner.mutex);
+				const auto displayed = owner.gameView.CurrentContext();
+				if (managed && displayed.target && displayed.target->camera && displayed.lifecycle == pending->lifecycle)
+				{
+					const auto exact = std::find_if(views.begin(), views.end(), [&](const auto& row) {
+						const auto& view = sealedPublication->presentationInputs[row.first];
+						return view.output.kind == RenderOutputKind::GameView && view.graphicsCamera == displayed.target->camera
+							&& view.graphicsView == displayed.target->view;
+					});
+					if (exact != views.end())
+					{
+						auto& proposed = exact->second;
+						const auto& view = sealedPublication->presentationInputs[exact->first];
+						const auto& authored = view.graphicsAuthoring;
+						std::vector<GraphicsSettingId> affected;
+						const bool game = intent->target.scope == GraphicsScope::Game;
+						const bool restore = intent->provenance.source == GraphicsRequestSource::PreferencesRestore;
+						if (authored && authored->source && authored->target == *displayed.target)
+						{
+							// Reuse the captured layer inputs. Resolving against an already
+							// blended image would apply weighted volumes twice.
+							auto input = std::make_shared<PostProcessViewAuthoringInput>(*authored->source);
+							if (game) input->inheritedBase = std::make_shared<GraphicsSettingsSnapshot>(pending->snapshot);
+							for (const auto field : intent->affectedSettings)
+							{
+								const auto value = std::find_if(proposed.values.begin(), proposed.values.end(), [field](const auto& entry) { return entry.id == field; });
+								if (value == proposed.values.end()) continue;
+								if (!game)
+								{
+									std::erase_if(input->layers.runtimeCameraOverrides, [field](const auto& old) { return old.id == field; });
+									if (intent->operation != GraphicsRequestOperation::Reset) input->layers.runtimeCameraOverrides.push_back(*value);
+								}
+								else if (restore)
+								{
+									const auto* descriptor = FindGraphicsSetting(*owner.catalog, field);
+									if (!descriptor || !descriptor->cameraScope || !descriptor->gameScope || !descriptor->available) continue;
+									std::erase_if(input->layers.playerOverrides, [field](const auto& old) { return old.id == field; });
+									if (std::find(input->layers.playerAllowedSettings.begin(), input->layers.playerAllowedSettings.end(), field)
+										== input->layers.playerAllowedSettings.end()) input->layers.playerAllowedSettings.push_back(field);
+									const auto restored = std::find_if(pending->snapshot.values.begin(), pending->snapshot.values.end(),
+										[field](const auto& entry) { return entry.id == field; });
+									if (restored != pending->snapshot.values.end()) input->layers.playerOverrides.push_back(*restored);
+									affected.push_back(field);
+								}
+							}
+							auto resolved = PreparePostProcessViewAuthoring(std::move(input));
+							if (!resolved.candidate)
+							{
+								prepared = false;
+								failure = resolved.reason;
+								reason = std::move(resolved.detail);
+							}
+							else
+							{
+								auto& resolvedProfile = resolved.candidate->resolved;
+								proposed.values = std::move(resolvedProfile.settings.values);
+								proposed.customPostProcessStages = authored->settings->customPostProcessStages;
+								if (game)
+									for (const auto field : intent->affectedSettings)
+										if (std::find(resolvedProfile.gameInherited.begin(), resolvedProfile.gameInherited.end(), field) != resolvedProfile.gameInherited.end())
+											affected.push_back(field);
+							}
+						}
+						else if (game)
+						{
+							for (const auto field : intent->affectedSettings)
+								if (!owner.controller.CameraOverrides(*displayed.target->camera, field)) affected.push_back(field);
+						}
+						if (prepared)
+						{
+							GraphicsAAConfiguration aa;
+							if (ResolveGraphicsAAConfiguration(proposed.values, aa) == GraphicsRequestReason::None)
+							{
+								proposed.sampleCount = aa.sampleCount;
+								proposed.outputWidth = displayed.outputWidth;
+								proposed.outputHeight = displayed.outputHeight;
+								proposed.internalWidth = ResolveGraphicsAAInternalDimension(displayed.outputWidth, aa);
+								proposed.internalHeight = ResolveGraphicsAAInternalDimension(displayed.outputHeight, aa);
+							}
+							auto context = displayed;
+							context.base = std::make_shared<GraphicsSettingsSnapshot>(proposed);
+							std::sort(affected.begin(), affected.end());
+							affected.erase(std::unique(affected.begin(), affected.end()), affected.end());
+							auto staged = owner.gameView.StageManaged({intent, std::move(context), std::move(affected)});
+							if (staged.reason != GraphicsRequestReason::None)
+							{ prepared = false; failure = staged.reason; reason = std::move(staged.detail); }
+							else if (staged.candidate)
+							{ joinedPreview = std::move(staged.candidate); joinedPreviewIndex = exact->first; }
+						}
+					}
+				}
 				for(const auto& [index, proposed] : views)
 				{
+					if (!prepared) break;
 					const auto color = ResolvePostProcessColorSettings(proposed.values);
 					PostProcessEffectSettings effects;
 					if(ResolvePostProcessEffectSettings(proposed.values, effects) != GraphicsRequestReason::None)
@@ -340,11 +519,32 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 			if(!waitingForAssets || !prepared)
 			{
 				bool qualifiedPostProcess = false;
+				std::optional<RenderGraphicsSettingsState::SceneProjectionQualification> qualifiedScene;
 				bool waitingForGeometry = false;
 				if(prepared)
 					for(const auto& [index, proposed] : views)
 					{
 						const auto settings = TerraEngine::Renderer::BuildPostProcessGraphSettings(proposed);
+						const auto actual = std::find_if(recorded.begin(), recorded.end(), [&](const auto& view) {
+							return view.publicationIndex == index;
+						});
+						if (actual != recorded.end() && (settings.variableRateShading || (settings.coverageAA && settings.temporalResolve)))
+						{
+							GraphicsAAConfiguration aa;
+							if (ResolveGraphicsAAConfiguration(proposed.values, aa) != GraphicsRequestReason::None)
+							{ prepared = false; failure = GraphicsRequestReason::InvalidValue; break; }
+							const auto capabilities = vulkan->ReadGraphicsCatalogCapabilities(!editorModeEnabled).cameraRaster;
+							const auto qualification = QualifyGameViewRasterConfiguration(aa, capabilities,
+								sealedPublication->backendResourceGeneration, ResolveGraphicsAAInternalDimension(actual->width, aa),
+								ResolveGraphicsAAInternalDimension(actual->height, aa));
+							if (qualification != GraphicsRasterQualification::Qualified)
+							{
+								prepared = false;
+								failure = GraphicsRequestReason::Unsupported;
+								reason = GraphicsRasterQualificationDetail(qualification);
+								break;
+							}
+						}
 						if (settings.RequiresEffectGeometry())
 						{
 							const bool ready = vulkan->PrepareIndexedRasterCandidate(*sealedPublication, index,
@@ -353,13 +553,9 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 							if (!ready) { prepared = false; break; }
 							qualifiedPostProcess = true;
 						}
-						if(!settings.hdrCamera && !settings.toneAndGrade && !settings.spatialAA && !settings.coverageAA
-							&& !settings.presentationEffects && !settings.temporalResolve && !settings.screenSpaceLighting && !settings.outputDithering) continue;
+						if(!settings.HasCameraPasses()) continue;
 						if(settings.spatialAA)
 						{
-							const auto actual = std::find_if(recorded.begin(), recorded.end(), [&](const auto& view) {
-								return view.publicationIndex == index;
-							});
 							if(actual == recorded.end()
 								|| (vulkan->ReadSpatialAAModeMask({actual->width, actual->height}) & (1u << settings.antiAliasingMode)) == 0)
 							{
@@ -375,13 +571,64 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 							break;
 						}
 						qualifiedPostProcess = true;
+						const auto& output = sealedPublication->presentationInputs[index].output;
+						if(editorModeEnabled && output.kind == RenderOutputKind::SceneView)
+						{
+							auto& owner = *graphicsSettingsState;
+							std::lock_guard lock(owner.mutex);
+							const auto& scene = owner.scene;
+							if(!scene.registered || scene.view.outputId != output.outputId || scene.view.outputKind != output.kind
+								|| scene.extent != glm::uvec2(proposed.outputWidth, proposed.outputHeight))
+							{
+								prepared = false; failure = GraphicsRequestReason::StaleLifetime;
+								reason = "The native Scene projection no longer matches its registered viewport."; break;
+							}
+							// This is real Scene resource preparation, not certification
+							// of the absent Game raster or a claim of rendered pixels.
+							auto certified = std::make_shared<GraphicsSettingsSnapshot>(proposed);
+							certified->postProcessResourceGeneration = sealedPublication->backendResourceGeneration;
+							qualifiedScene = RenderGraphicsSettingsState::SceneProjectionQualification{scene.view, scene.epoch,
+								scene.controller.Snapshot()->revision, pending->snapshot.revision, scene.extent, std::move(certified), pending->snapshot.values};
+						}
 					}
+				if (prepared && !waitingForGeometry && joinedPreview && joinedPreviewIndex)
+				{
+					const auto& projected = *joinedPreview->snapshot;
+					const auto plan = TerraEngine::Renderer::BuildPostProcessGraphSettings(projected);
+					const auto index = *joinedPreviewIndex;
+					const bool geometryReady = !plan.RequiresEffectGeometry() || vulkan->PrepareIndexedRasterCandidate(
+						*sealedPublication, index, projected, reason, waitingForGeometry);
+					prepared = geometryReady && vulkan->PreparePostProcessCandidate(sealedPublication->presentationInputs[index], projected, reason);
+					if (prepared)
+					{
+						auto& owner = *graphicsSettingsState;
+						std::lock_guard lock(owner.mutex);
+						auto qualified = owner.gameView.QualifyManaged(joinedPreview, sealedPublication->backendResourceGeneration, sealedPublication->frameId);
+						joinedPreview = std::move(qualified.candidate);
+						prepared = bool(joinedPreview);
+						if (!prepared) { failure = qualified.reason; reason = std::move(qualified.detail); }
+					}
+				}
 				if(!reason.empty() && !waitingForGeometry)
 					TERRAENGINE_LOG(LogLevel::Warning, "Graphics settings resource preparation failed: " << reason);
 				if((!prepared || waitingForGeometry) && vulkan) vulkan->DiscardPostProcessCandidates();
 				if(!waitingForGeometry && (!views.empty() || !prepared))
-					CompleteGraphicsSettingsResourcePreparation(pending->requestId, pending->lifecycle, prepared,
-						prepared && qualifiedPostProcess, failure);
+				{
+					const auto qualification = editorModeEnabled && prepared && !hasCameraConsumer
+						&& pending->snapshot.target.scope == GraphicsScope::Game && pending->activation == GraphicsActivation::Rebuild && processingChanged
+						&& std::all_of(intent->affectedSettings.begin(), intent->affectedSettings.end(), IsCameraPostProcessSetting)
+						? GraphicsResourceQualification::DeferredWithoutConsumers : GraphicsResourceQualification::Required;
+					if(qualification == GraphicsResourceQualification::DeferredWithoutConsumers && qualifiedScene)
+					{
+						// Keep this private Scene participant with the same canonical
+						// completion; protected publication adopts both or neither.
+						auto& owner = *graphicsSettingsState; std::lock_guard lock(owner.mutex);
+						owner.resourceCompletions.push_back({pending->requestId, pending->lifecycle, prepared, qualifiedPostProcess,
+							failure, std::move(joinedPreview), std::move(reason), qualification, std::move(qualifiedScene)});
+					}
+					else CompleteGraphicsSettingsResourcePreparation(pending->requestId, pending->lifecycle, prepared,
+						prepared && qualifiedPostProcess, failure, std::move(joinedPreview), std::move(reason), qualification);
+				}
 			}
 		}
 	}
@@ -411,23 +658,57 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 					if(!failure.empty()) TERRAENGINE_LOG(LogLevel::Warning, failure);
 					if(!prepared) vulkan->DiscardPostProcessCandidates();
 					CompleteSceneViewGraphicsSettingsResourcePreparation(pendingScene->requestId, pendingScene->lifecycle,
-						prepared, prepared && (effectGeometry || plan.hdrCamera || plan.toneAndGrade || plan.spatialAA
-							|| plan.coverageAA || plan.presentationEffects || plan.temporalResolve || plan.outputDithering),
+						prepared, prepared && (effectGeometry || plan.HasCameraPasses()),
 						compatible ? GraphicsRequestReason::PreparationFailed : GraphicsRequestReason::Unsupported);
 				}
 			}
 		}
-	}
-	TerraEngine::Renderer::ApplyVirtualGeometryCapabilityDiagnostics(
-		renderGraphDiagnostics,
-		CollectVirtualGeometryCapabilityDiagnostics(
-			*rhi,
-			backendCapabilities,
+		else if (const auto preview = GetPendingGameViewGraphicsSettingsPreparation())
+		{
+			// Use the active Game image's exact owner. Preparing another
+			// camera on the same physical output must not publish this edit.
+			const auto game = std::find_if(recorded.rbegin(), recorded.rend(), [&](const auto& row) {
+				const auto& view = sealedPublication->presentationInputs[row.publicationIndex];
+				return view.output.kind == RenderOutputKind::GameView;
+			});
+			if (game != recorded.rend() && preview->context.target && preview->snapshot)
 			{
-				activeRenderFrameId,
-				renderFrameSnapshot.viewRequests.front().outputId,
-				snapshotRendererGeneration
-			}));
-
-	return sealedPublication;
+				const auto& view = sealedPublication->presentationInputs[game->publicationIndex];
+				const auto& target = *preview->context.target;
+				const bool exact = target.camera == view.graphicsCamera && target.view == view.graphicsView
+					&& preview->context.lifecycle.backendResourceGeneration == sealedPublication->backendResourceGeneration
+					&& preview->context.outputWidth == game->width && preview->context.outputHeight == game->height;
+				std::string failure;
+				bool waitingForGeometry = false;
+				bool prepared = false;
+				auto reason = exact ? GraphicsRequestReason::PreparationFailed : GraphicsRequestReason::StaleLifetime;
+				if (exact)
+				{
+					const auto plan = TerraEngine::Renderer::BuildPostProcessGraphSettings(*preview->snapshot);
+					const bool compatible = !plan.spatialAA
+						|| (vulkan->ReadSpatialAAModeMask({game->width, game->height})
+							& (1u << plan.antiAliasingMode)) != 0u;
+					const bool geometryReady = !plan.RequiresEffectGeometry() || (compatible
+						&& vulkan->PrepareIndexedRasterCandidate(*sealedPublication, game->publicationIndex,
+							*preview->snapshot, failure, waitingForGeometry));
+					prepared = compatible && geometryReady
+						&& vulkan->PreparePostProcessCandidate(view, *preview->snapshot, failure);
+					if (!compatible)
+					{
+						reason = GraphicsRequestReason::Unsupported;
+						failure = "The spatial AA mode is unavailable at the Game View output extent.";
+					}
+				}
+				else
+					failure = "The displayed Game camera or viewport changed while preparing the preview.";
+				if (!waitingForGeometry)
+				{
+					if (!prepared) vulkan->DiscardPostProcessCandidates();
+					CompleteGameViewGraphicsSettingsPreparation({preview->candidateId, prepared,
+						prepared ? sealedPublication->backendResourceGeneration : 0,
+						sealedPublication->frameId, prepared ? GraphicsRequestReason::None : reason, std::move(failure)});
+				}
+			}
+		}
+	}
 }

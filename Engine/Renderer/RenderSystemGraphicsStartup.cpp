@@ -118,21 +118,23 @@ namespace
 	}
 	enum class StartupColorPreparation { Ready, Waiting, Failed };
 	StartupColorPreparation PrepareStartupColor(RenderGraphicsSettingsState& owner, VulkanContext& native,
-		std::span<const GraphicsSettingValue> values, std::string& detail, GraphicsRequestReason* failureReason = nullptr)
+		std::span<const GraphicsSettingValue> values, bool requestedVrs, std::string& detail, GraphicsRequestReason* failureReason = nullptr)
 	{
 		try
 		{
-			owner.startup->colorPreparedGeneration=0;
+			if(owner.startup) owner.startup->colorPreparedGeneration=0;
 			if(failureReason) *failureReason = GraphicsRequestReason::PreparationFailed;
 			const auto color=ResolvePostProcessColorSettings(values);
 			auto tupleValues = std::vector<GraphicsSettingValue>(values.begin(), values.end());
-			tupleValues.push_back({GraphicsSettingId::VariableRateShading, native.ReadGraphicsStartupFlags().second});
+			// The saved/authored candidate owns this value. The backend's legacy
+			// startup attachment flag cannot certify effective per-view settings.
+			tupleValues.push_back({GraphicsSettingId::VariableRateShading, requestedVrs});
 			GraphicsAAConfiguration configuration;
 			const auto tupleReason = ResolveGraphicsAAConfiguration(tupleValues, configuration);
 			if(tupleReason != GraphicsRequestReason::None)
 			{ if(failureReason) *failureReason = tupleReason; detail = "Startup image/raster tuple does not match the actual native renderer."; return StartupColorPreparation::Failed; }
 			const bool rasterActive = configuration.antiAliasing != GraphicsAntiAliasingMode::Off
-				|| configuration.upscaling != GraphicsUpscalingMode::Off;
+				|| configuration.upscaling != GraphicsUpscalingMode::Off || configuration.variableRateShading;
 			PostProcessEffectSettings effects;
 			auto effectReason = ResolvePostProcessEffectSettings(values, effects);
 			if(effectReason == GraphicsRequestReason::None && effects.RequestedCapabilities() != PostProcessEffectCapability::None)
@@ -185,7 +187,7 @@ namespace
 			candidate.internalWidth = ResolveGraphicsAAInternalDimension(candidate.outputWidth, configuration);
 			candidate.internalHeight = ResolveGraphicsAAInternalDimension(candidate.outputHeight, configuration);
 			if(!native.PreparePostProcessCandidate(view,candidate,detail)) return StartupColorPreparation::Failed;
-			owner.startup->colorPreparedGeneration=candidate.lifecycle.backendResourceGeneration;
+			if(owner.startup) owner.startup->colorPreparedGeneration=candidate.lifecycle.backendResourceGeneration;
 			return StartupColorPreparation::Ready;
 		}
 		catch(const std::exception& error)
@@ -396,7 +398,6 @@ void RenderSystem::InitializeConfiguredVulkan()
 	{
 		auto native = std::make_unique<VulkanContext>();
 		native->SetValidationLayersRequested(currentSettings.validationEnabled != 0);
-		native->SetVariableRateShadingEnabled(currentSettings.variableRateShading != 0);
 		rhi = std::move(native);
 	}
 	try
@@ -455,14 +456,13 @@ void RenderSystem::FinalizeGraphicsStartupAtProtectedBoundary()
 			const auto actualCatalog = BuildGraphicsSettingsCatalog(*owner.authoredDefaults, startup->priorTaskCulling,
 				owner.profile, owner.sceneSky, capabilities());
 			reason = ValidateGraphicsStartupTransaction(pending.transaction, actualCatalog);
-			const auto [validation, vrs] = native->ReadGraphicsStartupFlags();
+			const auto validation = native->ReadGraphicsStartupFlags().first;
 			const auto stages = [&](GraphicsSettingId id) {
 				return std::any_of(pending.transaction.request.patches.begin(), pending.transaction.request.patches.end(),
 					[id](const auto& patch) { return patch.id == id; });
 			};
 			if(reason == GraphicsRequestReason::None
-				&& ((stages(GraphicsSettingId::ValidationEnabled) && validation != (currentSettings.validationEnabled != 0))
-					|| (stages(GraphicsSettingId::VariableRateShading) && vrs != (currentSettings.variableRateShading != 0))))
+				&& stages(GraphicsSettingId::ValidationEnabled) && validation != (currentSettings.validationEnabled != 0))
 				reason = GraphicsRequestReason::Unsupported;
 			if(reason == GraphicsRequestReason::None)
 			{
@@ -475,7 +475,8 @@ void RenderSystem::FinalizeGraphicsStartupAtProtectedBoundary()
 				else
 				{
 					GraphicsRequestReason preparationReason = GraphicsRequestReason::PreparationFailed;
-					const auto prepared=PrepareStartupColor(owner,*native,startup->candidateColorValues,detail,&preparationReason);
+					const auto prepared=PrepareStartupColor(owner,*native,startup->candidateColorValues,
+						checkedNative.variableRateShading != 0u,detail,&preparationReason);
 					if(prepared == StartupColorPreparation::Waiting) return;
 					if(prepared == StartupColorPreparation::Failed) reason=preparationReason;
 				}
@@ -498,9 +499,8 @@ void RenderSystem::FinalizeGraphicsStartupAtProtectedBoundary()
 				// Future staging preconditions inherit this successful native profile,
 				// rather than the values that preceded this launch's transaction.
 				startup->priorSettings = currentSettings;
-				const auto [validation, vrs] = native->ReadGraphicsStartupFlags();
+				const auto validation = native->ReadGraphicsStartupFlags().first;
 				startup->priorSettings.validationEnabled = validation ? 1u : 0u;
-				startup->priorSettings.variableRateShading = vrs ? 1u : 0u;
 				startup->priorTaskCulling = taskShaderCullingEnabled;
 				startup->priorColorValues=startup->candidateColorValues;
 				startup->state.pending.reset();
@@ -559,7 +559,21 @@ void RenderSystem::FinalizeGraphicsStartupAtProtectedBoundary()
 				if(!descriptor || !ValidStartupField(*descriptor,field.value)
 					|| (!descriptor->available && field.value != descriptor->defaultValue)) { supported=false; break; }
 			}
-			const auto prepared=supported ? PrepareStartupColor(owner,*native,startup->priorColorValues,detail) : StartupColorPreparation::Failed;
+			GraphicsRequestReason preparationReason = GraphicsRequestReason::PreparationFailed;
+			auto prepared=supported ? PrepareStartupColor(owner,*native,startup->priorColorValues,
+				startup->priorSettings.variableRateShading != 0u,detail,&preparationReason) : StartupColorPreparation::Failed;
+			if(prepared == StartupColorPreparation::Failed && supported && startup->priorSettings.variableRateShading)
+			{
+				// Unsupported saved VRS must not discard the rest of a usable profile
+				// or rewrite the player's saved preference. Certify the same tuple with
+				// only VRS disabled and expose that actual fallback for this launch.
+				TERRAENGINE_LOG(LogLevel::Warning,"Retained startup VRS is unavailable; preparing VRS Off. " << detail);
+				owner.lastPreparationFailure = preparationReason;
+				native->DiscardPostProcessCandidates();
+				startup->priorSettings.variableRateShading = 0u;
+				SetTransientNativeGraphicsSettings(startup->priorSettings,QualityPreset::Custom,startup->priorTaskCulling);
+				prepared=PrepareStartupColor(owner,*native,startup->priorColorValues,false,detail);
+			}
 			if(prepared == StartupColorPreparation::Waiting) return;
 			if(prepared == StartupColorPreparation::Failed)
 			{
@@ -586,6 +600,27 @@ void RenderSystem::FinalizeGraphicsStartupAtProtectedBoundary()
 	owner.sceneSky = {scene.indirectStrength, scene.ambientOcclusionStrength, scene.ambientOcclusionQuality};
 	auto descriptors = BuildGraphicsSettingsCatalog(*owner.authoredDefaults,
 		taskShaderCullingEnabled, owner.profile, owner.sceneSky, capabilities());
+	std::uint64_t authoredPreparedGeneration = 0;
+	if(!startup && currentSettings.variableRateShading)
+	{
+		// Editor projects and authored exports without player persistence still
+		// need the same exact native certificate. Do not infer one from the old
+		// backend-wide startup toggle or mutate authored/package defaults.
+		std::string detail;
+		GraphicsRequestReason preparationReason = GraphicsRequestReason::PreparationFailed;
+		const auto values = StartupPostProcessDefaults(descriptors);
+		const auto prepared = PrepareStartupColor(owner,*native,values,true,detail,&preparationReason);
+		if(prepared == StartupColorPreparation::Waiting) return;
+		if(prepared == StartupColorPreparation::Ready) authoredPreparedGeneration = native->GetBackendResourceGeneration();
+		if(prepared == StartupColorPreparation::Failed)
+		{
+			native->DiscardPostProcessCandidates();
+			auto fallback=currentSettings; fallback.variableRateShading=0u;
+			SetTransientNativeGraphicsSettings(fallback,QualityPreset::Custom,taskShaderCullingEnabled);
+			owner.lastPreparationFailure=preparationReason;
+			TERRAENGINE_LOG(LogLevel::Warning,"Authored startup VRS is unavailable; using VRS Off. " << detail);
+		}
+	}
 
 	const auto projectRoot = ResourceManager::Instance().GetProjectRoot();
 	std::lock_guard lock(owner.mutex);
@@ -604,9 +639,8 @@ void RenderSystem::FinalizeGraphicsStartupAtProtectedBoundary()
 	const GraphicsPreparationContext context{owner.lifecycle, *owner.catalog, owner.targets, nextRenderFrameId, *owner.presets};
 	owner.controller.Invalidate(context);
 	auto effective = currentSettings;
-	const auto [validation, vrs] = static_cast<VulkanContext*>(rhi.get())->ReadGraphicsStartupFlags();
+	const auto validation = static_cast<VulkanContext*>(rhi.get())->ReadGraphicsStartupFlags().first;
 	effective.validationEnabled = validation ? 1u : 0u;
-	effective.variableRateShading = vrs ? 1u : 0u;
 	if(startup)
 	{
 		// Field preconditions for the next Stage use actual native values, including
@@ -617,7 +651,8 @@ void RenderSystem::FinalizeGraphicsStartupAtProtectedBoundary()
 	auto seedValues=CaptureNativeGraphicsSettings(effective,taskShaderCullingEnabled,owner.profile,owner.sceneSky);
 	const auto colorValues=startup ? startup->priorColorValues : StartupPostProcessDefaults(*owner.catalog);
 	seedValues.insert(seedValues.end(),colorValues.begin(),colorValues.end());
-	owner.controller.RefreshNativeValues(context,seedValues,currentPreset,startup ? startup->colorPreparedGeneration : 0);
+	owner.controller.RefreshNativeValues(context,seedValues,currentPreset,
+		startup ? startup->colorPreparedGeneration : authoredPreparedGeneration);
 	owner.observedNativeGeneration = GetRuntimeRenderSettingsGeneration();
 	if(startup && startup->store)
 	{

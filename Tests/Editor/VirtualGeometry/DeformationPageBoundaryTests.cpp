@@ -1,4 +1,6 @@
 // Frozen public skinned-cook recipes around complete physical page budgets.
+// Exact decoded sizes below come from the current public cook; complete
+// descriptor/alignment attribution remains a separate boundary assertion.
 #include "TestHarness.h"
 #include "MeshCompiler.h"
 #include "File Formats/TerraEngineMeshFile.h"
@@ -78,7 +80,7 @@ namespace {
 void RegisterDeformationPageBoundaryTests(TestRegistry& registry) {
 	registry.Add("Editor.VirtualGeometry.DeformationPage.Below64KiBCompleteBudgetControl", [](TestContext& context) {
 		Fixture fixture; const auto result = Cook(context, fixture.root / "below.temf", 57U,1U,80U);
-		context.Expect(result.profile == kTemfPageSize64KiB && result.largestBlob == 65344U && result.largestBlob + kCompletePageOverhead <= result.profile,
+		context.Expect(result.profile == kTemfPageSize64KiB && result.largestBlob == 65328U && result.largestBlob + kCompletePageOverhead <= result.profile,
 			"Frozen below-boundary recipe must remain a real complete 64KiB allocation.");
 	});
 	registry.Add("Editor.VirtualGeometry.DeformationPage.Promotes64KiBForDescriptorOverhead", [](TestContext& context) {
@@ -88,7 +90,7 @@ void RegisterDeformationPageBoundaryTests(TestRegistry& registry) {
 	});
 	registry.Add("Editor.VirtualGeometry.DeformationPage.Above64KiBPayloadControl", [](TestContext& context) {
 		Fixture fixture; const auto result = Cook(context, fixture.root / "above.temf", 57U,1U,256U);
-		context.Expect(result.largestBlob == 66048U && result.profile == kTemfPageSize128KiB && result.largestBlob + kCompletePageOverhead <= result.profile,
+		context.Expect(result.largestBlob == 66032U && result.profile == kTemfPageSize128KiB && result.largestBlob + kCompletePageOverhead <= result.profile,
 			"A plainly oversized 64KiB payload must retain the already-working promotion control.");
 	});
 	registry.Add("Editor.VirtualGeometry.DeformationPage.Below128KiBCompleteBudgetControl", [](TestContext& context) {

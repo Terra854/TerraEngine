@@ -222,6 +222,7 @@ VulkanContext::Impl::PostProcessTargetBundle* VulkanContext::Impl::EnsurePostPro
 			&& SameExtent(target->outputExtent, request.outputExtent)
 			&& target->processingImageCount == request.processingImageCount
 			&& target->passCompatibilityId == request.passCompatibilityId
+			&& target->compatibility == request.compatibility
 			&& (!preparePasses || target->passes);
 	};
 	if (auto* current = FindPostProcessTargets(request.key); compatible(current)) return current;
@@ -288,6 +289,7 @@ VulkanContext::Impl::PostProcessTargetBundle* VulkanContext::Impl::EnsurePostPro
 		candidate->outputExtent = request.outputExtent;
 		candidate->processingImageCount = request.processingImageCount;
 		candidate->passCompatibilityId = request.passCompatibilityId;
+		candidate->compatibility = request.compatibility;
 		if (nextPostProcessTargetGeneration == std::numeric_limits<std::uint64_t>::max()) {
 			reason = "Post-processing target generation space is exhausted.";
 			return nullptr;
@@ -480,6 +482,9 @@ VulkanContext::GetSceneViewContentStamp(void* imageView, std::uint64_t targetGen
 void VulkanContext::Impl::MarkPostProcessCommandsSubmitted(std::span<const VkCommandBuffer> commands,
 	std::uint32_t frameSlot, VkFence fence) noexcept
 {
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	SubmitGameViewGraphicsCapture(commands, frameSlot, fence);
+#endif
 	MarkPostProcessTimestampCommandsSubmitted(commands, frameSlot, fence);
 	if (frameSlot >= postProcessFrameCompletion.size()) return;
 	MarkSceneViewContentCommandsSubmitted(commands);
@@ -528,6 +533,9 @@ void VulkanContext::Impl::MarkPostProcessCommandsSubmitted(std::span<const VkCom
 			});
 			output.submissionAccepted = true;
 			if(current.passes->scaledCamera) current.passes->scaledCamera->initialized = true;
+			// Only queue acceptance proves that this camera has written its next
+			// rate map. Rejected recordings keep the last accepted input frame.
+			if (current.passes->cameraRate) current.passes->rateInputFrame = output.publicationFrameId;
 		});
 	}
 	const auto publish = [&](PostProcessTargetBundle& target) {
@@ -552,6 +560,9 @@ void VulkanContext::Impl::MarkPostProcessCommandsSubmitted(std::span<const VkCom
 
 void VulkanContext::Impl::DiscardPostProcessCommands(std::span<const VkCommandBuffer> commands) noexcept
 {
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	DiscardGameViewGraphicsCapture(commands);
+#endif
 	DiscardPostProcessTimestampCommands(commands);
 	DiscardSceneViewContentCommands(commands);
 	const auto contains = [&](VkCommandBuffer command) {

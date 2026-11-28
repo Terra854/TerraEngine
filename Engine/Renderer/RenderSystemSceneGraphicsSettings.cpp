@@ -58,10 +58,7 @@ namespace
 		// Immutable owner revisions identify values. Reusing their projection
 		// avoids allocating copied settings every unchanged, disabled Scene frame.
 		const auto cached = std::find_if(scene.projections.begin(), scene.projections.end(), [&](const auto& entry) {
-			return entry.gameRevision == game.revision && entry.sceneRevision == local.revision
-				&& entry.snapshot->lifecycle == game.lifecycle && entry.snapshot->postProcessResourceGeneration == certificate
-				&& entry.snapshot->publishedFrameId == publishedFrameId
-				&& entry.snapshot->outputWidth == scene.extent.x && entry.snapshot->outputHeight == scene.extent.y;
+			return entry.Matches(game, local, certificate, publishedFrameId, scene.extent);
 		});
 		if(cached != scene.projections.end()) return cached->snapshot;
 		// Inherit complete Game color. The viewport owns AA and scaling, so a
@@ -73,6 +70,9 @@ namespace
 		};
 		setLocal(GraphicsSettingId::AntiAliasingMode, std::uint32_t{0});
 		setLocal(GraphicsSettingId::UpscalingMode, std::uint32_t{0});
+		// Game camera VRS has its own per-view attachment and must not change
+		// the editor's Scene View raster or invalidate its accepted image.
+		setLocal(GraphicsSettingId::VariableRateShading, false);
 		setLocal(GraphicsSettingId::InternalResolutionScale, 1.0f);
 		setLocal(GraphicsSettingId::UpscalingSharpness, 0.0f);
 		for(const auto id : overrides)
@@ -94,7 +94,7 @@ namespace
 		merged.revision = scene.nextMergedRevision++;
 		auto snapshot = std::make_shared<const GraphicsSettingsSnapshot>(std::move(merged));
 		if(scene.projections.size() == 4u) scene.projections.erase(scene.projections.begin());
-		scene.projections.push_back({game.revision, local.revision, snapshot});
+		scene.projections.push_back({game.revision, local.revision, snapshot, false, game.values});
 		return snapshot;
 	}
 

@@ -336,5 +336,14 @@ namespace TerraEngine::Renderer::Vulkan
 		return slot < pass.slots.size() ? pass.slots[slot].depth : PostProcessTargetImage{};
 	}
 	PostProcessTargetKey TemporalPassTargetKey(const TemporalPass& pass) noexcept { return pass.key; }
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	PostProcessTargetImage ReadTemporalHistoryColorForValidation(const TemporalPass& pass, std::uint32_t slot) noexcept
+	{
+		// TemporalPass owns every slot color/depth image and no VMA buffers.
+		// Borrowed inputs are separately counted by their original camera owner.
+		return slot < pass.slots.size() ? pass.slots[slot].color : PostProcessTargetImage{};
+	}
+	VmaAllocator ReadTemporalAllocatorForValidation(const TemporalPass& pass) noexcept { return pass.allocator; }
+#endif
 	VkDevice TemporalPassDevice(const TemporalPass& pass) noexcept { return pass.device; }
 }

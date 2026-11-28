@@ -24,20 +24,33 @@ namespace TerraEngine::Renderer::Vulkan
 	std::shared_ptr<TemporalViewResources> PrepareTemporalViewResources(
 		VkPhysicalDevice physicalDevice, PostProcessTargetBundle& targets,
 		const PostProcessTargetImage& sceneColor, const PostProcessTargetImage& sceneDepth,
-		const PostProcessTargetImage& resolvedColor, bool cameraOnlyMotion, std::string& reason, bool mesh)
+		const PostProcessTargetImage& resolvedColor, bool cameraOnlyMotion, std::string& reason, bool mesh,
+		const MotionRasterDepthSource* motionDepth)
 	{
 		try
 		{
 			auto view = std::make_shared<TemporalViewResources>();
 			view->device = targets.device;
-			view->motion = PrepareMotionRasterTargets(physicalDevice, targets.device, targets.allocator,
-				sceneDepth.view, sceneDepth.format, sceneDepth.extent, cameraOnlyMotion, reason);
+			if (motionDepth)
+			{
+				// Resolver depth is already sample zero. Replaying motion against that
+				// single image would test the pixel centre against a different sample.
+				if (!mesh || motionDepth->samples != VK_SAMPLE_COUNT_4_BIT)
+				{ reason = "Sample-aligned motion requires the four-sample mesh replay."; return {}; }
+				const auto shader = ReadShaderWords("Shaders/PostProcess/MotionSampleZero.comp.spv");
+				view->motion = PrepareMotionRasterTargets({physicalDevice, targets.device, targets.allocator,
+					sceneDepth.extent, *motionDepth, cameraOnlyMotion, true, shader}, reason);
+			}
+			else
+				view->motion = PrepareMotionRasterTargets(physicalDevice, targets.device, targets.allocator,
+					sceneDepth.view, sceneDepth.format, sceneDepth.extent, cameraOnlyMotion, reason);
 			if(!view->motion) return {};
 			view->meshMotion = mesh;
 			view->motionLayout = CreatePostProcessMotionBufferLayout(targets.device, reason, mesh);
 			if(!view->motionLayout) return {};
 			if(mesh) {
-				view->motionFragmentShader = ReadShaderWords("Shaders/PostProcess/MeshTemporalMotion.frag.spv");
+				view->motionFragmentShader = ReadShaderWords(motionDepth
+					? "Shaders/PostProcess/MeshTemporalMotionMsaa4.frag.spv" : "Shaders/PostProcess/MeshTemporalMotion.frag.spv");
 				if(view->motionFragmentShader.empty()) { reason = "Mesh temporal fragment is missing."; return {}; }
 			} else {
 				view->compatibilityMeshShader = ReadShaderWords(cameraOnlyMotion

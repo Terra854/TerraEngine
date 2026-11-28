@@ -1449,16 +1449,16 @@ $env:TERRAENGINE_TEST_FILTER="Scripting.Workload;RenderWorkerSafety;Renderer.Dia
 Remove-Item Env:TERRAENGINE_TEST_FILTER
 ```
 
-### Extracted frame stages and source quality
+### Extracted frame stages
 
-After the configured compile/install above, run the focused production-stage and
-repository contract entries, then the complete applicable CTest suite:
+After the configured compile/install above, run the renderer stage contracts
+and then the complete applicable CTest suite:
 
 ```powershell
 ctest --test-dir out/build/Testing -C RelWithDebInfo `
-	-R '^(Engine\.FrameStageContracts|Repository\.(SourceReviewAuditParser|SourceReviewContinuationContracts|StageOwnershipContracts|FrameStageReplayComparison|SourceReviewQuality))$' `
+	-R '^Engine\.FrameStageContracts$' `
 	--no-tests=error --output-on-failure
-if ($LASTEXITCODE -ne 0) { throw 'Frame-stage/source-quality contracts failed.' }
+if ($LASTEXITCODE -ne 0) { throw 'Frame-stage contracts failed.' }
 ```
 
 `Editor.WorkspaceLayoutDecodeAssertions` builds the shared production layout
@@ -1485,32 +1485,10 @@ ctest --test-dir out/build/Testing -C RelWithDebInfo `
 if ($LASTEXITCODE -ne 0) { throw 'Independent workspace section restore failed.' }
 ```
 
-[RendererFrameStages.md](RendererFrameStages.md) describes the actual coroutine
-sections, owners and settlement paths. The [CodeQuality tools guide](../Tests/Tools/CodeQuality/README.md)
-contains installed replay launch/comparison commands, trusted provenance joins,
-source-quality `Portable` versus independent `PrivateProof`, and the six-case
-requested-size synthetic cost fixture. The cost fixture pins its tool-adjacent
-DLL under `Tests/Tools/CodeQuality`; the editor runtime copy is a different path.
-
-`Repository.SourceReviewQuality` allows up to ten minutes for its joined current
-and historical provenance checks. This is a source-identity contract, not a
-throughput benchmark; the timeout does not relax any validation rule.
-
-The maintained source-quality entry joins exact historical comment accounting
-with reviewed current file changes, the current strict source scan and every
-current stage candidate. It requires the pinned historical Git objects or the
-explicit source archive described in the tools guide. Historical accounting has
-its own receipt because an obsolete stage snapshot contains one inconsistent
-header byte pin; the current stage audit remains mandatory. The continuation
-contract entry checks stale, missing and misleading review records with the
-actual lexer and enforces a nonempty case floor.
-
-Portable source-quality success does not execute ignored before/after token
-proof. Protocol/lexical checks do not establish installed GPU/editor or timing
-acceptance. Retain separate raw receipts and actual artifact hashes for each
-scope; documentation of a command is not its passing result. Continue the
-installed runtime-memory Cpu matrix with `-Iterations 100 -WorkerCounts @(1,2,8)`
-and its separate Vulkan/Renderer lanes using the commands above.
+[RendererFrameStages.md](RendererFrameStages.md) describes the coroutine
+stages, their owners, and how each stage settles. Continue installed
+runtime-memory testing with `-Iterations 100 -WorkerCounts @(1,2,8)`
+and the separate Vulkan and Renderer lanes described above.
 
 ### MCP capture bytes and readback ownership
 
@@ -3751,13 +3729,9 @@ texture-upload failure controls; the native simulation selection includes fenced
 additive-shader readback. A hidden native window still requires a working desktop
 and the configured hardware/validation prerequisites.
 
-`Repository.ReviewEvidence.ResolvedWarmup` requires 25 bounded protocol cases, including observed
-and unavailable recovery probes. `Repository.ReviewEvidence.ToolchainPaths` requires seven exact
-verifier path-policy cases. These scripts execute maintained AST functions with
-fixture inputs; they do not claim live editor recovery or native performance.
-The complete `SourceReviewQuality` audit additionally executes the explicitly
-selected Python and Git and rechecks their byte pins; executable aliases may be
-symlinks/junctions, while source, artifact and output redirection stays rejected.
+`Repository.ReviewEvidence.ResolvedWarmup` requires 25 bounded protocol cases,
+including observed and unavailable recovery probes. These cases exercise the
+maintained recovery logic with fixture inputs.
 
 The current review regressions also exercise parented rigid-body and virtual-character
 publication through the protected physics flush, authoring-cache invalidation after
@@ -3856,6 +3830,9 @@ $tools = Join-Path $install 'Tests/Tools/PostProcessing'
 $evidence = Join-Path (Get-Location) ('out/validation/post-processing/run-' + (Get-Date -Format yyyyMMdd-HHmmss))
 & "$tools/TestInstalledGraphicsSettings.ps1" -InstallRoot $install -OutputDirectory "$evidence/settings"
 & "$tools/TestInstalledGraphicsSettings.ps1" -InstallRoot $install -OutputDirectory "$evidence/spatial" -SpatialAA
+& "$tools/TestInstalledGraphicsSettings.ps1" -InstallRoot $install -OutputDirectory "$evidence/game-view-matrix" -GameViewGraphicsMatrix
+& "$tools/TestInstalledGraphicsSettings.ps1" -InstallRoot $install -OutputDirectory "$evidence/game-view-fine-rates" -GameViewGraphicsMatrix -SensitiveRateWitness
+& "$tools/TestInstalledGraphicsSettings.ps1" -InstallRoot $install -OutputDirectory "$evidence/game-view-precedence" -GameViewGraphicsPrecedence
 & "$tools/TestInstalledPostProcessColor.ps1" -InstallRoot $install -OutputDirectory "$evidence/color"
 & "$tools/TestInstalledPostProcessAuthoring.ps1" -InstallRoot $install -OutputDirectory "$evidence/authoring"
 & "$tools/PostProcessFoundationFixture.exe" --install-root $install --output "$evidence/foundation.json" --run-nonce ([Guid]::NewGuid().ToString('N'))
@@ -3873,3 +3850,95 @@ swapchain dithering alongside an unaffected dedicated float capture.
 For native moving-edge captures, use the installed capture host and the
 [fixture manifest format](../Tests/Fixtures/PostProcessing/MovingEdgesFixture.md).
 The [C# settings guide](PostProcessing.md) describes the runtime API.
+
+The Game View matrix records 24 settings combinations in each of two hosts,
+the installed editor Game View and a packaged standalone runtime. Each host
+freezes its own capability manifest against the selected Vulkan device and
+driver. The runner checks the terminal C# receipt against the actual render
+frame, output identity, sample count, pass generations, and completed native
+submission. Readback, coarse fragments on the GPU, and the editor sampling
+receipt each require independent proof. Missing observations remain
+`Unverified`, even when the settings receipt says `Applied`.
+
+Before the first row starts, the VRS witness pins an eligible panel interior
+for each VRS-on row in `matrix-rate-scope-*.json`. The runner derives it from
+the frozen projection and swept foreground geometry. The native capture checks
+the actual view, cooked panel vertices and occluding bounds against that scope.
+It then erodes the mask by three raster pixels in each direction so every
+counted fragment's full supported footprint lies inside the eligible region.
+Any emitted `*-rates.json` contains completed fragment-invocation counters.
+The fine-rate run authors a constant-alpha masked background in a disposable
+project and records its own fragment histogram. The post-process overlay also
+records a separate histogram and checks an output-resolution UI marker. Each
+observation joins the relevant readback and native fence.
+Camera draws with masked or blended alpha, terrain blending, or custom
+surface shaders keep a 1×1 pipeline even when their render pass has a rate
+attachment. The opaque built-in pipeline may use that attachment.
+
+For a separate timing run, set `TERRAENGINE_GAME_VIEW_GRAPHICS_PERFORMANCE_ONLY=1`
+before launching the matrix with a fresh output directory. The normal VRS
+attachment remains enabled on requested rows. The diagnostic fragment shader
+is skipped, so its atomics do not affect the comparison. The camera's CPU
+recording time ends before readback preparation. GPU time is read only if the
+timestamp pair still belongs to the command and fence that produced the image.
+The memory report itemizes live camera target allocations and motion buffers,
+counts each VMA allocation once, and names resources whose sizes are unavailable.
+Compare the same host and internal/output extents while varying one option.
+
+The precedence lane exercises the Game View controls and the normal C# settings API on a disposable project with two cameras. It records canonical settings, editor sources and managed receipts. The standalone lane also joins its observation to a completed normal runtime frame. For a rejected setting, the fixture waits for a completed composited image before making the request and requests another after the terminal rejection. The scorer verifies the native image hashes, fixed camera and draw poses, settings, and presentation target, then compares the output bytes. Editor image receipts identify whether they also observed a completed editor sampling submission. When both cameras are deactivated, the editor can record the actual waiting-for-camera state without a rendered frame.
+
+The initial output is 640 × 360. Temporal upscaling uses 320 × 180.
+An odd output size of 641 × 361 still uses 320 × 180 and resets history.
+The first image after each cut or resize must match its fresh fixed-pose
+reference within 1/255 normalized linear luminance. The scorer checks
+disocclusion in the frozen eroded mask and compares each spatial filter with
+AA Off at the same upscaling and VRS settings. The [frozen matrix fixture](../Tests/Fixtures/PostProcessing/GameViewGraphicsMatrix.md) defines the profiles and evidence joins.
+
+To prepare the same-phase disocclusion and invalid-motion capture schedule, run
+the installed scorer with `-PrepareCurrentOnlyPlan -Output <fresh-json-path>`.
+It keeps the original disocclusion poses and gives invalid motion a separate,
+versioned wider-ribbon case. The archived ribbon has no pixels after two-pixel
+erosion. Both cases still require actual captures and matching native owners.
+
+For a normal-host disocclusion replay, materialize the five-mesh source with
+`New-DisocclusionCaptureProject.ps1`. Use the generated project with its
+authored camera. Generate and collect a separate plan for each host and each
+candidate or fresh run.
+
+```powershell
+& "$tools/New-GameViewTemporalSequencePlan.ps1" -OutputDirectory "$evidence/disocclusion-plan" `
+	-Sequence disocclusion -HostType EditorGameView -CaseId native-taa-rate-off
+& "$tools/Invoke-GameViewTemporalSequence.ps1" -InstallRoot $install -SourceProject $sourceProject `
+	-PlanDirectory "$evidence/disocclusion-plan" -OutputDirectory "$evidence/disocclusion-candidate"
+```
+
+For a fresh reference use `disocclusion-fresh` in a separate host process.
+The runtime plan uses `ExportedRuntime` and the collector launches the packaged
+executable. Replay captures are qualified only after the real camera frame
+submits and its fence completes. In the editor the frame also requires Game
+View to sample that image, either on the original submission or on a later
+completed UI draw while the same image is held.
+The packaged replay holds its last presented image between permits. It retires
+completed readbacks before waiting for the next capture to acquire a swapchain
+image. Ordinary exports do not use the replay presentation hold.
+
+For `cut`, `resize`, `odd-resize`, and `continuous`, materialize the original
+four-mesh scene with `New-DisocclusionCaptureProject.ps1 -SequenceInput continuous`.
+Use `-ReuseDirectory` on the collector to share that disposable project or
+package across independent runs. Use a separate cache for each host and source.
+Each run still needs a fresh plan and evidence directory. The collector checks
+the build, scene, and payload hashes when it reuses a cache.
+
+For the replacement motion check, materialize the wider ribbon with
+`New-DisocclusionCaptureProject.ps1 -SequenceInput invalid-motion-wide` and use the
+`invalid-motion-wide` and `invalid-motion-wide-fresh` plans. The scorer checks
+previous-owner validity in the ribbon's two-pixel interior and uses the thin
+mesh's projected depth to distinguish its valid samples from adjacent surfaces.
+The motion artifacts retain the actual internal-resolution RGBA32F image.
+
+```powershell
+& "$tools/TestPostProcessImageQuality.ps1" `
+	-NormalSequenceCandidateCollection "$evidence/disocclusion-candidate/collection.json" `
+	-NormalSequenceFreshCollection "$evidence/disocclusion-fresh/collection.json" `
+	-Output "$evidence/disocclusion-score.json"
+```

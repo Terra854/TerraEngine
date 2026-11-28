@@ -30,9 +30,17 @@
 #include "VulkanStaticShadowPolicy.h"
 #include "VulkanPostProcessTargets.h"
 #include "VulkanPostProcessLensHdr.h"
+#include "Renderer/GraphicsSettings/GraphicsSettingsCatalog.h"
 
 namespace TerraEngine::Renderer::GraphicsSettings { struct PostProcessColorSettings; }
-namespace TerraEngine::Renderer::Vulkan { struct PostProcessLookupImages; struct ScreenSpaceRasterResources; }
+namespace TerraEngine::Renderer::Vulkan {
+	struct PostProcessLookupImages; struct ScreenSpaceRasterResources; struct IndexedMsaa4CreateInfo;
+	struct PostProcessPassConfiguration;
+	struct MotionRasterTargets;
+}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+namespace TerraEngine::TestSupport { struct GameViewGraphicsCaptureState; struct GameViewPerformanceRecording; class GameViewRateWitnessGpu; class GameViewHudRateWitness; }
+#endif
 #include "Renderer/GraphicsSettings/PostProcessDiagnostics.h"
 
 #include "Core/Logger/Logger.h"
@@ -77,7 +85,6 @@ inline const std::vector<const char*> deviceExtensions = {
 	VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME,
 	VK_KHR_MAINTENANCE3_EXTENSION_NAME,
 	VK_EXT_MESH_SHADER_EXTENSION_NAME,
-	VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME,
 	VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME
 };
 
@@ -203,6 +210,18 @@ struct VulkanRasterPipelineConfiguration
 	std::shared_ptr<const ShaderCollection> preparedCollection;
 	VkRenderPass qualifiedPass = VK_NULL_HANDLE;
 	std::array<VkFormat, 3> attachmentFormats{};
+	// A rate attachment changes the pass-compatible pipeline, even if all
+	// three surface image formats and the coverage count remain unchanged.
+	bool usesVrsAttachment = false;
+	VkExtent2D shadingRateTexelSize{};
+	std::uint64_t shadingRateProfileGeneration = 0;
+	std::uint64_t physicalPassGeneration = 0;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// Explicit fixture variant. Its fragment reads the actual hardware rate.
+	bool rateWitnessRequested = false;
+	std::uint64_t rateWitnessShaderGeneration = 0;
+	std::shared_ptr<const std::vector<std::uint32_t>> rateWitnessFragment;
+#endif
 	// Only an explicitly registered screen MRT pass may own this immutable raw
 	// fragment override. Its generation, not file size/hash, qualifies cache reuse.
 	std::uint32_t screenSpaceMask = 0;
@@ -218,6 +237,9 @@ struct IndexedRasterPassCompatibility
 	VkFormat identityFormat = VK_FORMAT_UNDEFINED;
 	VkFormat depthFormat = VK_FORMAT_UNDEFINED;
 	bool usesVrsAttachment = false;
+	VkExtent2D shadingRateTexelSize{};
+	std::uint64_t shadingRateProfileGeneration = 0;
+	std::uint64_t physicalPassGeneration = 0;
 	std::uint32_t screenSpaceMask = 0;
 	std::uint64_t screenSpaceFragmentGeneration = 0;
 	std::shared_ptr<const std::vector<std::uint32_t>> screenSpaceFragment;
@@ -244,6 +266,9 @@ struct VulkanPipeline {
 	// Records the actual two-target fragment/color-mask pipeline choice. Command
 	// recording uses it as a bounded invariant before trusting typed picking.
 	bool usesConventionalVisibilityIdentity = false;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	bool usesRateWitness = false;
+#endif
 	std::uint32_t screenSpaceMask = 0;
 	std::uint64_t screenSpaceFragmentGeneration = 0;
 	std::shared_ptr<const std::vector<std::uint32_t>> screenSpaceFragment;
@@ -303,6 +328,10 @@ struct PipelineKey {
 	VulkanRasterRoute rasterRoute = VulkanRasterRoute::MeshTasks;
 	std::uint32_t rasterSamples = 1;
 	std::array<std::uint32_t, 3> rasterAttachmentFormats{};
+	bool usesVrsAttachment = false;
+	std::uint32_t shadingRateTexelWidth = 0, shadingRateTexelHeight = 0;
+	std::uint64_t shadingRateProfileGeneration = 0;
+	std::uint64_t physicalPassGeneration = 0;
 	std::uint32_t screenSpaceMask = 0;
 	std::uint64_t screenSpaceFragmentGeneration = 0;
 	std::uint64_t collectionGeneration = 0u;
@@ -315,18 +344,27 @@ struct PipelineKey {
 	// Only the default conventional surface pipeline can exchange its ordinary
 	// fragment stage for the Vulkan-only identity-output variant.
 	bool usesConventionalVisibilityIdentity = false;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	std::uint64_t rateWitnessShaderGeneration = 0;
+#endif
 
 	bool operator==(const PipelineKey& other) const {
 		return shaderCollectionId == other.shaderCollectionId
 			&& materialFlags == other.materialFlags
 			&& rasterRoute == other.rasterRoute && rasterSamples == other.rasterSamples
 			&& rasterAttachmentFormats == other.rasterAttachmentFormats
+			&& usesVrsAttachment == other.usesVrsAttachment
+			&& shadingRateTexelWidth == other.shadingRateTexelWidth && shadingRateTexelHeight == other.shadingRateTexelHeight
+			&& shadingRateProfileGeneration == other.shadingRateProfileGeneration && physicalPassGeneration == other.physicalPassGeneration
 			&& screenSpaceMask == other.screenSpaceMask && screenSpaceFragmentGeneration == other.screenSpaceFragmentGeneration
 			&& collectionGeneration == other.collectionGeneration
 			&& shaderModuleGeneration == other.shaderModuleGeneration
 			&& stagePublications == other.stagePublications
 			&& geometryAbiVersion == other.geometryAbiVersion
 			&& geometryPolicy == other.geometryPolicy
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			&& rateWitnessShaderGeneration == other.rateWitnessShaderGeneration
+#endif
 			&& usesConventionalVisibilityIdentity == other.usesConventionalVisibilityIdentity;
 	}
 };
@@ -340,6 +378,15 @@ struct PipelineKeyHash {
 		hash ^= std::hash<std::uint32_t>{}(static_cast<std::uint32_t>(k.rasterRoute)) << 7U;
 		hash ^= std::hash<std::uint32_t>{}(k.rasterSamples) << 8U;
 		for (const auto format : k.rasterAttachmentFormats) hash ^= std::hash<std::uint32_t>{}(format) + (hash << 6U) + (hash >> 2U);
+		const auto mix = [&hash](std::uint64_t input) { hash ^= std::hash<std::uint64_t>{}(input) + (hash << 6U) + (hash >> 2U); };
+		mix(k.usesVrsAttachment);
+		mix(k.shadingRateTexelWidth);
+		mix(k.shadingRateTexelHeight);
+		mix(k.shadingRateProfileGeneration);
+		mix(k.physicalPassGeneration);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		mix(k.rateWitnessShaderGeneration);
+#endif
 		hash ^= std::hash<std::uint32_t>{}(k.screenSpaceMask) << 9U;
 		hash ^= std::hash<std::uint64_t>{}(k.screenSpaceFragmentGeneration) << 10U;
 		hash ^= std::hash<std::uint64_t>{}(k.collectionGeneration) << 2u;
@@ -643,6 +690,46 @@ struct VulkanContext::Impl {
 	VkPhysicalDeviceVulkan13Features vulkan13Features{};
 	VkPhysicalDeviceMeshShaderFeaturesEXT meshShaderFeatures{};
 	VkPhysicalDeviceFragmentShadingRateFeaturesKHR vrsFeatures{};
+	// Captured once from the selected adapter. Each view qualifies these
+	// facts against its own coverage and raster extent before using them.
+	TerraEngine::Renderer::GraphicsSettings::GraphicsCameraRasterCapabilities gameViewRasterCapabilities;
+	bool sampleZeroMotionFeatures = false;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	bool gameViewRateWitnessDeviceEnabled = false;
+	bool gameViewMatrixSwapchainReadbackEnabled = false;
+	std::shared_ptr<TerraEngine::TestSupport::GameViewGraphicsCaptureState> gameViewGraphicsCapture;
+	// The admitted command consumes its replay permit even if staging fails.
+	struct GameViewReplaySubmission
+	{
+		VkCommandBuffer command = VK_NULL_HANDLE;
+		std::uint64_t frameId = 0;
+		std::uint32_t publicationIndex = 0;
+	} gameViewReplaySubmission;
+	void RecordGameViewGraphicsCapture(VulkanContext&, VkCommandBuffer, const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>&,
+		const RecordedGraphicsView&, VkImage, VkFormat, VkImageUsageFlags, VkImageLayout,
+		std::shared_ptr<const TerraEngine::TestSupport::GameViewPerformanceRecording>,
+		std::shared_ptr<const TerraEngine::Renderer::Vulkan::MotionRasterTargets>);
+	void SubmitGameViewGraphicsCapture(std::span<const VkCommandBuffer>, std::uint32_t frameSlot, VkFence) noexcept;
+	void DiscardGameViewGraphicsCapture(std::span<const VkCommandBuffer>) noexcept;
+	void CompleteGameViewGraphicsCapture(std::uint32_t frameSlot, VkFence) noexcept;
+	void AcceptGameViewGraphicsEditorSample(std::uint32_t frameSlot, std::uint64_t uiSubmitSerial) noexcept;
+	std::shared_ptr<TerraEngine::TestSupport::GameViewRateWitnessGpu> PrepareGameViewGraphicsRateWitness(
+		const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>&, const RecordedGraphicsView&,
+		std::uint32_t statsSlot, std::uint64_t rateImageGeneration);
+	std::shared_ptr<const std::vector<std::uint32_t>> GetGameViewGraphicsWitnessShader();
+	bool CanUseGameViewRateWitness(TerraEngine::UUID collection,
+		const std::vector<std::uint32_t>& fragment) const;
+	bool BeginGameViewGraphicsRateWitness(VkCommandBuffer,
+		const std::shared_ptr<TerraEngine::TestSupport::GameViewRateWitnessGpu>&) noexcept;
+	bool EndGameViewGraphicsRateWitness() noexcept;
+	VkDescriptorSet ResolveGameViewGraphicsRateWitnessDescriptor(const RenderItemRecord&, const Material*) const noexcept;
+	std::shared_ptr<TerraEngine::TestSupport::GameViewHudRateWitness> PrepareGameViewGraphicsHudWitness(VkCommandBuffer,
+		const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>&, std::uint32_t publicationIndex,
+		const TerraEngine::Renderer::Vulkan::PostProcessPassResources&, VkExtent2D outputExtent, std::uint64_t presentationGeneration,
+		const TerraEngine::Renderer::Vulkan::PostProcessTargetImage& processedSource, std::uint64_t processingGeneration);
+	bool EndGameViewGraphicsHudWitness() noexcept;
+
+#endif
 	bool meshShaderSupported = false;
 	bool taskShaderSupported = false;
 	bool vrsAttachmentRuntimeEnabled = false;
@@ -1774,6 +1861,9 @@ struct VulkanContext::Impl {
 	std::unordered_map<VkRenderPass, IndexedRasterPassCompatibility> indexedRasterPasses;
 	// A stable device-owned render pass permits reuse across view resizes.
 	VkRenderPass indexedMsaaRenderPass = VK_NULL_HANDLE;
+	// Both passes have a rate attachment. The first uses single-sample
+	// coverage, the second uses four-sample coverage with native resolves.
+	std::array<VkRenderPass, 2> gameViewRateRenderPasses{};
 	std::uint64_t indexedMsaaShaderGeneration = 0u;
 	bool indexedMsaaShaderReady = false;
 	std::uint64_t lensShaderGeneration = 0u;
@@ -2247,7 +2337,11 @@ struct VulkanContext::Impl {
 
 	// Optional pass-owned HUD variants avoid reusing incompatible legacy pipelines.
 	void CreateUIPipelines(VkRenderPass renderPass, TerraEngine::Renderer::Vulkan::PostProcessPassResources* outputs = nullptr);
-	void RenderUI(VkCommandBuffer cmd, const UIRenderBatch& batch, std::uint32_t snapshotSlotIndex, const TerraEngine::Renderer::Vulkan::PostProcessPassResources* pipelines = nullptr);
+	void RenderUI(VkCommandBuffer cmd, const UIRenderBatch& batch, std::uint32_t snapshotSlotIndex, const TerraEngine::Renderer::Vulkan::PostProcessPassResources* pipelines = nullptr
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		, const TerraEngine::TestSupport::GameViewHudRateWitness* hudWitness = nullptr
+#endif
+	);
 
 	bool CreateInstance();
 	void PopulateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo);
@@ -2383,6 +2477,11 @@ struct VulkanContext::Impl {
 	bool SupportsIndexedMsaa4(VkFormat colorFormat);
 	bool PrepareIndexedMsaaTargets(const OffscreenResources& source,
 		TerraEngine::Renderer::Vulkan::PostProcessPassResources& passes, std::string& reason);
+	bool PrepareIndexedMsaaTargets(const TerraEngine::Renderer::Vulkan::IndexedMsaa4CreateInfo& options,
+		TerraEngine::Renderer::Vulkan::PostProcessPassResources& passes, std::string& reason);
+	static bool PrepareExactGameViewRaster(void* context, const PostProcessTargetBundle&,
+		const TerraEngine::Renderer::Vulkan::PostProcessPassConfiguration&,
+		TerraEngine::Renderer::Vulkan::PostProcessPassResources&, std::string& reason);
 	// Worker topology preparation can defer this protected device candidate
 	// until a later frame. A terminal failure never publishes a partial view.
 	bool PrepareIndexedRasterView(const TerraEngine::Renderer::RenderFramePublication& publication,

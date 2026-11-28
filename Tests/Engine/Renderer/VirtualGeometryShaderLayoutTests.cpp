@@ -833,13 +833,14 @@ namespace TerraEngine::Tests
 				"Only a complete current pipeline may suppress repeated preparation or sealing in a view.");
 			// Recording consumes a frozen real pipeline rather than reacquiring a
 			// newer shader publication that could replace already copied GPU handles.
+			// Preparation and recording must also use the same per-draw shading rate.
 			context.Expect(ShaderContains(vulkanContext, "key.shaderCollectionId == collection && key.materialFlags == flags && key.usesConventionalVisibilityIdentity == identity")
 				&& ShaderContains(vulkanContext, "key.collectionGeneration > selectedGeneration")
-				&& ShaderContains(vulkanContext, "const DrawResourcePreparationKey selection{TerraEngine::EMPTY_UUID, TerraEngine::EMPTY_UUID, collection, pass, flags, identity};")
+				&& ShaderContains(vulkanContext, "const DrawResourcePreparationKey selection{TerraEngine::EMPTY_UUID, TerraEngine::EMPTY_UUID, collection, pass, flags, identity, shadingPolicy};")
 				&& ShaderContains(vulkanContext, "prepared.pipeline = selected;")
-				&& ShaderContains(vulkanContext, "shaderCollectionId, currentPass, materialFlags, pipelineUsesConventionalVisibilityIdentity};")
+				&& ShaderContains(vulkanContext, "shaderCollectionId, currentPass, materialFlags, pipelineUsesConventionalVisibilityIdentity, shadingPolicy};")
 				&& ShaderContains(vulkanContext, "preparedFramePipelines.find(selection)"),
-				"Draw-time pipeline resolution must consume the frozen usable generation with the exact collection, material, pass and identity-target route.");
+				"Draw-time pipeline resolution must use the frozen pipeline for the exact collection, material, pass, identity target and shading policy.");
 			context.Expect(ShaderContains(vulkanResources, "key.collectionGeneration = collection.collectionGeneration;")
 				&& ShaderContains(vulkanResources, "key.geometryAbiVersion = collection.geometryAbiVersion;")
 				&& ShaderContains(vulkanResources, "key.geometryPolicy = static_cast<std::uint32_t>(collection.geometryPolicy);")

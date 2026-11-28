@@ -76,6 +76,16 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			if(!descriptor->available) return descriptor->unavailableReason == GraphicsRequestReason::None
 				? GraphicsRequestReason::Unsupported : descriptor->unavailableReason;
 			if(descriptor->activation == GraphicsActivation::ProfileOnly) return GraphicsRequestReason::InvalidScope;
+			// Existing durable VRS requests keep their next-launch wire contract even
+			// though ordinary requests can now rebuild an exact camera live.
+			if(field.id == GraphicsSettingId::VariableRateShading)
+			{
+				const auto enabled = std::get_if<bool>(&field.value);
+				if(!enabled) return GraphicsRequestReason::InvalidValue;
+				if(*enabled && !descriptor->options.empty()
+					&& std::find(descriptor->options.begin(), descriptor->options.end(), field.value) == descriptor->options.end())
+					return GraphicsRequestReason::Unsupported;
+			}
 			// Coverage, reconstruction and the real raster selector share strict
 			// known-unavailable versus malformed classification during staging.
 			if(IsGraphicsAASetting(field.id))
@@ -84,7 +94,8 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				if(reason != GraphicsRequestReason::None) return reason;
 			}
 			if(!ValidField(*descriptor, field.value)) return GraphicsRequestReason::InvalidValue;
-			startupField |= descriptor->activation == GraphicsActivation::NextLaunch;
+			startupField |= descriptor->activation == GraphicsActivation::NextLaunch
+				|| field.id == GraphicsSettingId::VariableRateShading;
 		}
 		visited.clear();
 		for(const auto& precondition : transaction.fieldPreconditions)

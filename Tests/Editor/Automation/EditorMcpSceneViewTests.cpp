@@ -60,6 +60,22 @@ namespace TerraEngine::EditorTests
 					context.Expect(capability->availability.available, std::string(operation) + " should be available when the Scene View service, scene, and renderer are ready.");
 				}
 			}
+			// Discovery must describe only controls the typed ingress parser accepts;
+			// otherwise schema-valid clients submit a batch that can never be admitted.
+			const auto graphics = FindSceneViewCapability(service, "scene_view.graphics.request", state);
+			context.Expect(graphics.has_value(), "Transient Scene graphics requests should be discoverable.");
+			if (graphics)
+			{
+				const auto& values = graphics->descriptor.inputSchema.at("properties").at("values");
+				context.ExpectEqual(std::size_t(4), values.at("maxItems").get<std::size_t>(), "Scene graphics batches must match the four-control parser bound.");
+				const auto& variants = values.at("items").at("oneOf");
+				context.ExpectEqual(std::size_t(4), variants.size(), "Only the four supported Scene controls may be advertised.");
+				for (const auto& variant : variants)
+				{
+					const auto id = variant.at("properties").at("id").at("const").get<std::uint32_t>();
+					context.Expect(id == 64U || id == 65U || id == 67U || id == 72U, "Retired or unsupported Scene graphics IDs must not appear in discovery.");
+				}
+			}
 		});
 
 		registry.Add("Editor.MCP.SceneView.PerformanceSettingsUseTypedAtomicContracts", [](TestContext& context) {

@@ -131,7 +131,8 @@ namespace
 	}
 	struct Options
 	{
-		std::filesystem::path install,project,scene,fixture,output;
+		std::filesystem::path install,project,scene,fixture,output,matrixCase;
+		Json matrixProtocol; bool matrixVrs=false;
 		std::string mode,temporalSequence,temporalRole;
 		bool depthOfFieldNative=false,temporalUpscale=false,gameView=false;
 		std::uint32_t aa=0u;
@@ -143,8 +144,8 @@ namespace
 	bool Temporal(const Options& options) noexcept { return options.aa==5u || options.temporalUpscale; }
 	glm::uvec2 InternalExtent(const Options& options)
 	{
-		Check(!options.temporalUpscale || (options.extent.x%2u==0u && options.extent.y%2u==0u),"Half-resolution temporal capture requires even native output dimensions.");
-		return options.temporalUpscale ? options.extent/2u : options.extent;
+		Check(!options.matrixCase.empty() || !options.temporalUpscale || (options.extent.x%2u==0u && options.extent.y%2u==0u),"Half-resolution temporal capture requires even native output dimensions.");
+		return options.temporalUpscale ? glm::uvec2(std::max(1u,options.extent.x/2u),std::max(1u,options.extent.y/2u)) : options.extent;
 	}
 	void SelectMode(Options& result)
 	{
@@ -182,6 +183,7 @@ namespace
 			else if(name=="--fixture") result.fixture=Path(value);
 			else if(name=="--output-root") result.output=Path(value);
 			else if(name=="--mode") result.mode=value;
+			else if(name=="--matrix-case") result.matrixCase=Path(value);
 			else if(name=="--view") { Check(value=="scene" || value=="game","View must be scene or game."); result.gameView=value=="game"; }
 			else if(name=="--temporal-sequence") result.temporalSequence=value;
 			else if(name=="--temporal-role") result.temporalRole=value;
@@ -189,15 +191,35 @@ namespace
 		}
 		Check(!result.install.empty() && !result.project.empty() && !result.scene.empty() && !result.fixture.empty() && !result.output.empty(),"Missing host input.");
 		if(result.depthOfFieldNative && result.mode.empty()) result.mode="OffNative";
-		SelectMode(result);
+		if(result.matrixCase.empty()) SelectMode(result);
+		else
+		{
+			result.matrixProtocol=ReadJson(result.matrixCase);
+			Check(result.matrixProtocol.at("schemaVersion")==1 && result.matrixProtocol.at("fixtureId")=="game-view-graphics-matrix-v1",
+				"Matrix collector requires its separately versioned request protocol.");
+			const auto& row=result.matrixProtocol.at("case"); const auto& request=row.at("requested");
+			result.aa=request.at("aaMode").get<std::uint32_t>(); const auto up=request.at("upscalingMode").get<std::uint32_t>();
+			Check(result.aa<=5 && up<=1 && request.at("sharpness")==0,"Matrix tuple has unsupported wire values or nonzero comparison sharpening.");
+			result.temporalUpscale=up!=0; result.matrixVrs=request.at("vrsEnabled").get<bool>();
+			result.samples=result.aa==4 ? 4u : 1u; result.gameView=true; result.mode=row.at("caseId").get<std::string>();
+			constexpr const char* labels[]{"off","fxaa","smaa","cmaa2","msaa4","taa"};
+			const std::string expected=(up ? "temporal-" : "native-")+std::string(labels[result.aa])+"-rate-"+(result.matrixVrs ? "on" : "off");
+			Check(result.mode==expected && row.at("sampleCount")==result.samples
+				&& request.at("internalScale")== (up ? 0.5f : 1.0f),"Matrix case ID, scale or coverage conflicts with its requested tuple.");
+			const auto& extent=row.at("outputExtent"); result.extent={extent.at(0).get<std::uint32_t>(),extent.at(1).get<std::uint32_t>()};
+			Check(result.extent.x && result.extent.y,"Matrix output extent cannot be zero.");
+		}
 		// Collect Off and the oversampled reference through the same Game output
 		// as the upscaler so score differences reflect reconstruction alone.
-		const bool gameMode = result.temporalUpscale || result.mode=="OffHalf" || result.mode=="OffNative" || result.mode=="Reference4x";
-		Check(!result.gameView || (gameMode && !result.depthOfFieldNative),"Independent native Game lane requires TemporalUpscale or its Off references.");
+		const bool gameMode = (result.temporalSequence=="disocclusion" && result.aa==5u) || result.temporalUpscale || result.mode=="OffHalf" || result.mode=="OffNative" || result.mode=="Reference4x";
+		Check(!result.gameView || ((!result.matrixCase.empty() || gameMode) && !result.depthOfFieldNative),"Independent native Game lane requires TemporalUpscale or its Off references.");
 		Check(!result.depthOfFieldNative || (result.mode=="OffNative" && result.temporalSequence.empty()),"Native depth-of-field requires OffNative and no temporal sequence.");
 		Check(result.temporalSequence.empty()==result.temporalRole.empty(),"Temporal sequence and role must be supplied together.");
-		if(!result.temporalSequence.empty()) Check(Temporal(result) && (result.temporalSequence=="cut" || result.temporalSequence=="resize")
-			&& (result.temporalRole=="reset" || result.temporalRole=="fresh"),"Separate temporal lanes require TAA/TemporalUpscale, cut/resize and reset/fresh.");
+		if(!result.temporalSequence.empty()) Check(Temporal(result)
+			&& (result.temporalSequence=="cut" || result.temporalSequence=="resize" || result.temporalSequence=="disocclusion"
+				|| (result.temporalSequence=="odd-resize" && !result.matrixCase.empty()))
+			&& (result.temporalRole=="reset" || result.temporalRole=="fresh"),
+			"Separate temporal lanes require TAA/TemporalUpscale, cut/resize (or matrix odd-resize) and reset/fresh.");
 		Check(!std::filesystem::exists(result.output),"Output directory must be fresh.");
 		Check(result.scene.is_relative(),"Scene must be project-relative.");
 		for(const auto& part:result.scene) Check(part!="..","Scene escapes project.");
@@ -252,17 +274,17 @@ namespace
 		std::vector<Object> animators;
 		std::optional<Object> gameCamera;
 	};
-	Inputs DiscoverObjects()
+	Inputs DiscoverObjects(bool disocclusion=false)
 	{
 		Inputs result; auto& objects=ObjectManager::instance();
 		for(const auto object:objects.getObjectsWithComponents<MeshRenderComponent>())
 		{
 			const auto name=objects.getObjectName(object);
-			Check(std::find(kNames.begin(),kNames.end(),name)!=kNames.end(),"Unexpected mesh in the imported fixture scene.");
+			Check((std::find(kNames.begin(),kNames.end(),name)!=kNames.end() || (disocclusion && name=="occluder")),"Unexpected mesh in the imported fixture scene.");
 			Check(result.objects.emplace(name,object).second,"Ambiguous imported mesh name.");
 			const auto pose=objects.GetCanonicalWorldPose(object); Check(pose.has_value(),"Imported mesh has no canonical pose."); result.basePoses.emplace(name,*pose);
 		}
-		Check(result.objects.size()==kNames.size(),"The scene must contain the four exact imported moving-edge mesh objects.");
+		Check(result.objects.size()==kNames.size()+(disocclusion ? 1u : 0u),"The scene must contain the four exact imported moving-edge mesh objects.");
 		result.animators=objects.getObjectsWithComponents<AnimatorComponent>(); Check(result.animators.size()==1u,"Imported fixture must have exactly one real two-joint animation owner.");
 		for(const auto object:result.animators)
 		{
@@ -309,6 +331,15 @@ namespace
 		const auto& vertices=pose.at("geometry").at(1).at("verticesTicks");
 		rail.position.offsetMetres.x+=static_cast<double>(vertices.at(0).at(0).get<std::int64_t>()-1372160)/4096.0;
 		Check(objects.SetCanonicalWorldPose(inputs.objects.at("thin-rigid-foreground"),rail)==TerraEngine::Scene::WorldCoordinateError::None,"Frozen rail pose was rejected.");
+		if(inputs.objects.contains("occluder")) {
+			// The separately imported fifth rectangle has its real initial-pose source
+			// vertices. Move its ordinary owner, never a fabricated depth/motion map.
+			const auto found=std::find_if(pose.at("geometry").begin(),pose.at("geometry").end(),[](const auto& g){return g.at("id")=="occluder";});
+			Check(found!=pose.at("geometry").end(),"Disocclusion pose omitted its real occluder.");
+			auto occluder=inputs.basePoses.at("occluder");
+			occluder.position.offsetMetres.x+=(found->at("verticesTicks").at(0).at(0).template get<double>()-1044480.0)/4096.0;
+			Check(objects.SetCanonicalWorldPose(inputs.objects.at("occluder"),occluder)==TerraEngine::Scene::WorldCoordinateError::None,"Occluder pose was rejected.");
+		}
 		auto& animation=TerraEngine::Animation::AnimationSystem::Instance();
 		for(const auto object:inputs.animators)
 		{
@@ -520,7 +551,7 @@ namespace
 			{
 				// These are facts from the exact recorded native command, not motion
 				// pixel assertions. Measured rows join them to completed readbacks.
-				Check(actual->recordedMotionDrawCount==4u && actual->temporalRecordingId==publication.frameId,
+				Check(actual->recordedMotionDrawCount==inputs.objects.size() && actual->temporalRecordingId==publication.frameId,
 					"Native temporal reconstruction did not record exact four-draw motion and the current temporal command identity.");
 				Check(actual->temporalPreviousFrameId==0u || actual->temporalPreviousFrameId<publication.frameId,
 					"Native temporal predecessor must be zero or an earlier accepted frame.");
@@ -547,7 +578,7 @@ namespace
 			proof["animation"]["localJointTransformsFloat32"].push_back({{"translation",{joint.translation.x,joint.translation.y,joint.translation.z}},
 				{"rotation",{joint.rotation.x,joint.rotation.y,joint.rotation.z,joint.rotation.w}},{"scale",{joint.scale.x,joint.scale.y,joint.scale.z}}});
 		const auto renderables=renderer.GetLatestRenderablesSnapshot();
-		auto commands=MakeRenderViewCommandResolver(publication,*index); Check(commands.Count()==4u,"Accepted camera does not select exactly the four frozen meshes.");
+		auto commands=MakeRenderViewCommandResolver(publication,*index); Check(commands.Count()==inputs.objects.size(),"Accepted camera does not select exactly the four frozen meshes.");
 		std::set<std::string> selected;
 		for(std::size_t commandIndex=0;commandIndex<commands.Count();++commandIndex)
 		{
@@ -811,12 +842,24 @@ int main(int count,char** arguments)
 		const auto fixture=Json::parse(fixtureBytes); Check(fixture.at("warmupCount")==64 && fixture.at("continuousPhases").size()==120u,"Frozen phase counts differ.");
 		Write(output/"MovingEdgesPoses.json",fixtureBytes);
 		const bool separate=!options.temporalSequence.empty(),freshReference=options.temporalRole=="fresh";
-		const Json* separateInput=separate ? &fixture.at("separateSequences").at(options.temporalSequence) : nullptr;
+		const bool oddResize=options.temporalSequence=="odd-resize";
+		const bool disocclusion=options.temporalSequence=="disocclusion";
+		const std::string sourceSequence=oddResize ? "resize" : options.temporalSequence;
+		const Json* separateInput=separate ? &fixture.at("separateSequences").at(sourceSequence) : nullptr;
+		// The odd-size comparison reuses the archived pose and controls while
+		// deriving a new output extent and pose hash for each native frame.
+		const auto resetExtent=[oddResize](const Json& pose) {
+			if(oddResize) return glm::uvec2{641u,361u};
+			const auto& extent=pose.at("outputExtent");
+			return glm::uvec2{extent.at(0).get<std::uint32_t>(),extent.at(1).get<std::uint32_t>()};
+		};
 		if(separate) {
-			Check(separateInput->at("resetPhase")==0 && separateInput->at("frames").size()==4u,"Frozen reset sequence shape differs.");
-			if(freshReference) { const auto& e=separateInput->at("frames").at(0).at("pose").at("outputExtent"); options.extent={e.at(0).get<std::uint32_t>(),e.at(1).get<std::uint32_t>()}; }
-			evidence["temporalResetSequence"]={{"name",options.temporalSequence},{"role",options.temporalRole},{"crop",separateInput->at("crop")},
-				{"freshLogicalViewGeneration",separateInput->at("freshLogicalViewGeneration")},{"resetPhase",0},{"pixelComparisonPerformed",false},{"skippedBoundaryFrames",Json::array()}};
+			Check(disocclusion ? (separateInput->at("revealPhase")==16 && separateInput->at("frames").size()==33u)
+				: (separateInput->at("resetPhase")==0 && separateInput->at("frames").size()==4u),"Frozen separate sequence shape differs.");
+			if(freshReference) options.extent=resetExtent(separateInput->at("frames").at(0).at("pose"));
+			evidence["temporalResetSequence"]={{"name",options.temporalSequence},{"archivedPoseSequence",sourceSequence},
+				{"role",options.temporalRole},{"crop",(oddResize || disocclusion) ? fixture.at("crop") : separateInput->at("crop")},
+				{"freshLogicalViewGeneration",disocclusion ? Json(nullptr) : separateInput->at("freshLogicalViewGeneration")},{"resetPhase",0},{"pixelComparisonPerformed",false},{"skippedBoundaryFrames",Json::array()}};
 		}
 		if(options.gameView)
 		{
@@ -829,8 +872,19 @@ int main(int count,char** arguments)
 		evidence["mode"]=options.mode; evidence["fixtureSha256"]=kFixtureHash; evidence["controlsSha256"]=fixture.at("controlsSha256");
 		evidence["effective"]={{"mode",options.temporalUpscale ? "TemporalUpscale" : options.aa==0u ? "Off" : options.mode},{"sampleCount",options.samples},{"internalExtent",{InternalExtent(options).x,InternalExtent(options).y}},{"outputExtent",{options.extent.x,options.extent.y}}};
 		evidence["actualRoute"]="ordinary-direct-mesh-task";
+		if(!options.matrixCase.empty())
+		{
+			// A standalone native Game collector is supporting evidence, not an
+			// installed editor display or a normal exported-runtime substitute.
+			evidence["matrixProtocol"]=options.matrixProtocol;
+			evidence["matrixHostQualification"]="Unverified";
+			evidence["graphicsProfileId"]="game-view-mesh-controls-v1";
+			evidence["graphicsProfileSha256"]="1abdc2f497c0473fc69ce1b5beccd499c161b1d5a1907f5a15d99e0642fc5c4b";
+			evidence["archiveControlsSha256"]=fixture.at("controlsSha256");
+		}
 		evidence["qualificationBlockers"]=Json::array();
-		evidence["qualificationBlockers"].push_back("Frozen controls require indexed-raster; exploratory lane uses ordinary native mesh-task draws.");
+		if(options.matrixCase.empty()) evidence["qualificationBlockers"].push_back("Frozen controls require indexed-raster; exploratory lane uses ordinary native mesh-task draws.");
+		else evidence["qualificationBlockers"].push_back("Matrix supporting collector still requires exact installed-host display/runtime, native rate/coverage and independent sequence-quality joins.");
 		evidence["qualificationBlockers"].push_back(Temporal(options)
 			? "Continuous temporal command/capture joins do not certify motion pixels, disocclusion, reset correctness or temporal image-quality metrics."
 			: "Current spatial capture does not certify temporal previous-state continuity.");
@@ -852,7 +906,7 @@ int main(int count,char** arguments)
 		const auto sourceText=commonSource.dump(); evidence["commonSourceProfile"]=commonSource;
 		evidence["commonSourceProfileSha256"]=Hash({reinterpret_cast<const std::uint8_t*>(sourceText.data()),sourceText.size()});
 		auto& scenes=SceneManager::Instance(); Check(scenes.SetActiveScene(scenes.LoadScene(options.project/options.scene)),"Imported fixture scene activation failed.");
-		auto inputs=DiscoverObjects();
+		auto inputs=DiscoverObjects(disocclusion);
 		if(options.gameView)
 		{
 			// Ordinary runtime-only scene authoring at the joined owner boundary.
@@ -885,10 +939,11 @@ int main(int count,char** arguments)
 		std::set<std::uint64_t> acceptedSceneFrames;
 		// Binding/settings setup is explicitly separate from the 64 frozen warmup
 		// renders. Animation is held, so setup cannot consume measured pose steps.
-		const auto& initial=freshReference ? separateInput->at("frames").at(0).at("pose") : fixture.at("poses").at(0).at("pose");
+		const auto& initial=(freshReference || disocclusion) ? separateInput->at("frames").at(disocclusion && freshReference ? 16u : 0u).at("pose") : fixture.at("poses").at(0).at("pose");
 		const auto cameraTicks=initial.at("cameraPositionTicks"); TerraEngine::Scene::WorldPosition initialPosition;
 		initialPosition.offsetMetres={cameraTicks.at(0).get<double>()/4096.0,0.0,0.0};
 		auto projection=glm::orthoRH_ZO(-320.0f,320.0f,-180.0f,180.0f,0.1f,16.0f); projection[1][1]*=-1.0f;
+		std::uint64_t setupExpectedAnimationTick=0;
 		auto update=[&](const glm::mat4& view,const glm::mat4& proj,const TerraEngine::Scene::WorldPosition& position,float dt,bool measured=false)
 		{
 			// Viewport demand is one-frame ingress, just like the override camera.
@@ -934,13 +989,14 @@ int main(int count,char** arguments)
 					{options.gameView ? "nativeGameFrameId" : "nativeSceneFrameId",std::to_string(nativeFrame)},{"exactAcceptedPose",matchingPose},
 					{"newNativeRenderAccepted",fresh},{"scheduledDeltaSeconds",dt}});
 				// A UI-only completion never counts as a new camera render. Setup
-				// keeps the real imported animation stopped at authored phase zero.
+				// keeps the real imported animation stopped at the explicitly selected
+				// initial phase (zero normally, reveal16 for current-only disocclusion).
 				auto& animation=TerraEngine::Animation::AnimationSystem::Instance();
 				for(const auto object:inputs.animators)
 				{
 					const auto animator=animation.ResolveAnimatorForObject(ObjectManager::instance().getUUID(object));
 					if(animation.IsAnimatorInstanceAlive(animator))
-						Check(animation.LoadAnimatorPlaybackState(animator).resolvedTick==0,"Settings setup advanced the frozen animation pose.");
+						Check(animation.LoadAnimatorPlaybackState(animator).resolvedTick==setupExpectedAnimationTick,"Settings setup advanced the frozen animation pose.");
 				}
 			}
 			else Check(fresh,"Measured fixed-step Engine update did not publish a fresh native Scene frame with its exact authored pose.");
@@ -1047,7 +1103,13 @@ int main(int count,char** arguments)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
 		Check(settingsReady,"Color controls never reached an actual effective publication.");
-		const auto patch=SceneRequestValues(options.aa,options.temporalUpscale);
+		auto patch=SceneRequestValues(options.aa,options.temporalUpscale);
+		if(!options.matrixCase.empty())
+		{
+			patch={{GraphicsSettingId::AntiAliasingMode,options.aa},{GraphicsSettingId::UpscalingMode,std::uint32_t(options.temporalUpscale)},
+				{GraphicsSettingId::InternalResolutionScale,options.temporalUpscale ? 0.5f : 1.0f},{GraphicsSettingId::UpscalingSharpness,0.0f},
+				{GraphicsSettingId::VariableRateShading,options.matrixVrs}};
+		}
 		GraphicsRequestReceipt aaReceipt;
 		if(options.gameView)
 		{
@@ -1066,7 +1128,8 @@ int main(int count,char** arguments)
 		const auto aaDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(20);
 		while(std::chrono::steady_clock::now()<aaDeadline)
 		{
-			const auto pose=freshReference ? ApplyPose(inputs,initial,sequence+1u) : PoseInput{glm::mat4(1.0f),projection,initialPosition};
+			if(disocclusion) setupExpectedAnimationTick=initial.at("simulationStep").get<std::uint64_t>();
+			const auto pose=(freshReference || disocclusion) ? ApplyPose(inputs,initial,sequence+1u) : PoseInput{glm::mat4(1.0f),projection,initialPosition};
 			const auto frame=update(pose.view,pose.projection,pose.camera,1.0f/60.0f);
 			const auto receipt=options.gameView ? renderer.GetGraphicsSettingsReceipt(aaReceipt.requestId) : renderer.ReadSceneViewGraphicsSettingsReceipt(aaReceipt.requestId);
 			if(receipt)
@@ -1191,17 +1254,17 @@ int main(int count,char** arguments)
 		}
 		std::string stableSession,stableView,stableLifetime;
 		std::uint64_t lastResetSequenceFrame=0u;
-		for(std::uint32_t phase=0u;phase!=(separate ? (freshReference ? 4u : 68u) : 184u);++phase)
+		for(std::uint32_t phase=0u;phase!=(disocclusion ? (freshReference ? 1u : 33u) : separate ? (freshReference ? 4u : 68u) : 184u);++phase)
 		{
-			const bool resetRows=separate && (freshReference || phase>=64u);
-			const auto rowPhase=resetRows ? (freshReference ? phase : phase-64u) : phase;
+			const bool resetRows=separate && (disocclusion || freshReference || phase>=64u);
+			const auto rowPhase=disocclusion ? (freshReference ? 16u : phase) : resetRows ? (freshReference ? phase : phase-64u) : phase;
 			const auto& frozen=resetRows ? separateInput->at("frames").at(rowPhase) : fixture.at("poses").at(phase);
-			Check(frozen.at("sequence")== (resetRows ? options.temporalSequence : "continuous") && frozen.at("phase")==rowPhase,"Frozen phase order differs.");
+			Check(frozen.at("sequence")== (resetRows ? sourceSequence : "continuous") && frozen.at("phase")==rowPhase,"Frozen phase order differs.");
 			const auto oldExtent=options.extent;
-			if(resetRows) { const auto& e=frozen.at("pose").at("outputExtent"); options.extent={e.at(0).get<std::uint32_t>(),e.at(1).get<std::uint32_t>()}; }
+			if(resetRows) options.extent=resetExtent(frozen.at("pose"));
 			// Fresh-reference sample index zero is the settings activation frame itself. An
 			// extra update here would consume sample index zero history and invalidate proof.
-			const bool useActivation=freshReference && rowPhase==0u;
+			const bool useActivation=disocclusion ? phase==0u : freshReference && rowPhase==0u;
 			auto pose=useActivation ? activationPose : ApplyPose(inputs,frozen.at("pose"),sequence+1u);
 			const bool resizeBoundary=resetRows && rowPhase==0u && oldExtent!=options.extent && !useActivation;
 			auto frame=useActivation ? activationFrame : update(pose.view,pose.projection,pose.camera,1.0f/60.0f,!resizeBoundary);
@@ -1265,17 +1328,28 @@ int main(int count,char** arguments)
 				{"nativeViewGeneration",proof.at("nativeViewGeneration")},{"backendFrameId",std::to_string(frame)},
 				{"effective",evidence.at("effective")},
 				{"preparedState",proof},{"nativeRenderAccepted",true}};
+			if(!options.matrixCase.empty())
+			{
+				row["matrixCaseId"]=options.matrixProtocol.at("case").at("caseId");
+				row["matrixRunNonce"]=options.matrixProtocol.at("runNonce");
+				row["requestedVrs"]=options.matrixVrs;
+				row["derivedOutputExtent"]={options.extent.x,options.extent.y};
+				// Keep the archived pose label separate from any odd-target derived
+				// record; no original frozen hash certifies a new output geometry.
+				Json derived=frozen.at("pose"); derived["outputExtent"]={options.extent.x,options.extent.y};
+				const auto text=derived.dump(); row["derivedPoseSha256"]=Hash({reinterpret_cast<const std::uint8_t*>(text.data()),text.size()});
+			}
 			if(resetRows) { row["simulationStateSha256"]=proof.at("simulationStateSha256"); row["effectiveSettingsSha256"]=proof.at("effectiveSettingsSha256"); row["effective"]["internalExtent"]={InternalExtent(options).x,InternalExtent(options).y}; row["effective"]["outputExtent"]={options.extent.x,options.extent.y}; }
 			if(phase==0u) { stableSession=row.at("nativeRendererSession"); stableView=row.at("nativeViewId"); stableLifetime=row.at("nativeViewGeneration"); }
 			if(!resetRows) Check(row.at("nativeRendererSession")==stableSession && row.at("nativeViewId")==stableView && row.at("nativeViewGeneration")==stableLifetime,"Continuous run changed native view lifetime.");
-			if(resetRows && rowPhase==0u) {
+			if(resetRows && (rowPhase==0u || (disocclusion && freshReference))) {
 				Check(proof.at("nativeTemporalPreviousFrameId")=="0" && proof.at("nativeTemporalJitterPhase")==0u,"First reset/fresh native frame did not prove predecessor0 and jitter0.");
 				row["nativeHistoryResetProven"]=true; row["usesFirstSettingsActivationFrame"]=useActivation;
-				if(options.temporalSequence=="resize" && !freshReference) Check(oldExtent!=options.extent && row.at("nativeViewGeneration")!=stableLifetime,"Resize did not create an exact new native view lifetime.");
+				if(sourceSequence=="resize" && !freshReference) Check(oldExtent!=options.extent && row.at("nativeViewGeneration")!=stableLifetime,"Resize did not create an exact new native view lifetime.");
 			}
 
 			if(resetRows) {
-				if(rowPhase!=0u) Check(proof.at("nativeTemporalPreviousFrameId")==std::to_string(lastResetSequenceFrame) && proof.at("nativeTemporalJitterPhase")==rowPhase,"Separate sequence did not reuse its exact immediately accepted predecessor/jitter phase.");
+				if(rowPhase!=0u && !(disocclusion && freshReference)) Check(proof.at("nativeTemporalPreviousFrameId")==std::to_string(lastResetSequenceFrame) && proof.at("nativeTemporalJitterPhase")== (disocclusion ? rowPhase%8u : rowPhase),"Separate sequence did not reuse its exact immediately accepted predecessor/jitter phase.");
 				lastResetSequenceFrame=frame;
 			}
 			if(Temporal(options))
@@ -1289,7 +1363,7 @@ int main(int count,char** arguments)
 				else evidence["temporalContinuousEvidence"]["zeroPreviousFramePhases"].push_back(phase);
 				row["temporalPredecessorAcceptedByCollector"]=previous!=0u;
 			}
-			if(phase<64u && !freshReference) evidence["warmupRenderReceipts"].push_back(std::move(row));
+			if(phase<64u && !freshReference && !disocclusion) evidence["warmupRenderReceipts"].push_back(std::move(row));
 			else
 			{
 				const auto raw=Capture(*context,frame,InternalExtent(options),RenderCaptureImageStage::Raw,"raw-"+std::to_string(phase),CaptureView(options));
@@ -1340,9 +1414,10 @@ int main(int count,char** arguments)
 		if(Temporal(options) && !separate)
 			Check(!evidence["temporalContinuousEvidence"]["measuredPhasesWithAcceptedPredecessor"].empty(),
 				"No measured continuous temporal phase reused an earlier exact accepted frame.");
-		if(separate) Check(evidence["frames"].size()==4u,"Separate reset sequence is incomplete.");
+		if(separate) Check(evidence["frames"].size()==(disocclusion ? (freshReference ? 1u : 33u) : 4u),"Separate sequence is incomplete.");
 		evidence["status"]=separate ? "CapturedNativeTemporalResetSequence" : Temporal(options) ? "CapturedNativeMeshTemporalContinuousRun"
 			: "CapturedExploratoryOnly";
+		if(disocclusion) evidence["disocclusionControlsVerified"]=true; // Every retained phase passed actual geometry, material, settings and readback joins.
 		evidence["scorerManifestEmitted"]=false;
 		WriteJson(output/"collection.json",evidence);
 		std::cout<<(Temporal(options) ? "Collected native temporal continuous command/capture joins; temporal pixel/reset/disocclusion qualification remains separate.\n"

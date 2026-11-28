@@ -61,6 +61,10 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			for(const auto& field : values)
 			{
 				Check(field.id != GraphicsSettingId::Invalid && ids.insert(field.id).second, "Invalid or duplicate setting ID.");
+				// Keep the existing VRS boolean wire type across live activation migration.
+				// Never reinterpret a saved integer as an enabled shading-rate request.
+				if(field.id == GraphicsSettingId::VariableRateShading)
+					Check(std::holds_alternative<bool>(field.value), "Persisted VRS must be a boolean.");
 				if(const auto scalar = std::get_if<float>(&field.value)) Check(std::isfinite(*scalar), "Non-finite graphics value.");
 			}
 		}

@@ -229,13 +229,8 @@
 "/Engine/Window/GLFW/GlfwWindowBackend.h" text eol=crlf
 "/Engine/Window/WindowSystem.cpp" text eol=crlf
 "/Engine/Window/WindowSystem.h" text eol=crlf
-"/Tests/Tools/CodeQuality/Baseline/comment-batches.json" -text
-"/Tests/Tools/CodeQuality/Baseline/production-comments.json" -text
-"/Tests/Tools/CodeQuality/Baseline/stage-ownership.json" -text
 
 # The final disposition ledger and acceptance contract are also raw-hash pinned.
-"/Tests/Tools/CodeQuality/Baseline/comment-dispositions.json" -text
-"/Tests/Tools/CodeQuality/acceptance-contract.json" -text
 
 # These frozen common-ABI headers are verified by size, SHA-256 and Git blob.
 # Preserve their exact authored bytes across Windows and Unix checkouts.
@@ -304,8 +299,6 @@
 "/Engine/Terrain/TerrainPublication.cpp" -text
 "/Engine/Utilities/OwnedProcess.cpp" -text
 
-# Keep continuation review decisions and exact diff artifacts byte-stable.
-/Tests/Tools/CodeQuality/Baseline/Continuation/** -text
 
 # Preserve the reviewed shared layout decoder bytes on both checkout modes.
 /Editor/TerraEngine-Editor/Core/WorkspaceLayoutDecode.h -text

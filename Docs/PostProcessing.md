@@ -43,13 +43,35 @@ requests. The target represents a particular binding lifetime. Resolve it
 again when a scene or camera is replaced. Camera overrides apply to the
 camera's own output. A runtime Game request affects the Game defaults.
 
+## Preview Game View graphics
+
+Open **Game View → Graphics** to set preview overrides independently of the
+game settings. The controls start with the displayed camera's current values.
+**Off** is an explicit override. For example, selecting Off
+for upscaling previews an authored Temporal camera at native resolution.
+The panel shows the internal render extent, output extent, effective values,
+and their sources. Toolbar **Scale** zooms the displayed image.
+
+Preview overrides belong to the open project session. They carry across
+viewport size and Edit/Play transitions. A missing camera pauses preview edits.
+Opening a different project clears the overrides. Scene View, saved game
+settings, and export use their own settings.
+
+An applied C# setting takes precedence for the fields that reach the displayed
+camera, including an explicit write of the existing game value. The panel
+identifies the source as **Game (C#)** and explains when the change removed a
+conflicting preview override. Compatible overrides survive. An editor can
+override a field again with a later edit. Pending and rejected requests leave
+the last accepted values in use.
+
 ## Current settings and activation
 
 | Area | Controls |
 | --- | --- |
 | Spatial anti-aliasing | Off, FXAA, SMAA and CMAA2. Choose one mode per supported view. |
-| Multisample anti-aliasing | 4× MSAA works with the mesh shader path. Turn VRS off and request `GraphicsAntiAliasingMode.MSAA` after capability discovery. |
-| Temporal anti-aliasing | Native TAA and half-extent temporal reconstruction support Automatic mesh rendering with VRS off. The upscaler takes AA Off and `InternalResolutionScale` 0.5 in the same request. |
+| Multisample anti-aliasing | Request `GraphicsAntiAliasingMode.MSAA` for 4× coverage on the mesh shader path. A combined temporal request needs sample-aligned depth and motion support on the active device. |
+| Temporal anti-aliasing and upscaling | Native TAA keeps the output extent. Set `UpscalingMode` to Temporal with `InternalResolutionScale` 0.5 in the same request for half-width and half-height raster. The selected AA stays active when the view qualifies it. |
+| Variable rate shading | Set `GraphicsSettingId.VariableRateShading` to `true` to request live per-view VRS. The device and current sample count must support a coarse rate and the exact attachment. |
 | Exposure | Legacy, fixed EV compensation and automatic metering with EV bounds and independent brighten and darken rates. |
 | Bloom | Independent enable, threshold, intensity, spread and soft knee. |
 | Tone mapping | Legacy, Neutral, Filmic and GT7. Set `GraphicsSettingId.ToneMappingMode` to `(uint)GraphicsToneMappingMode.GT7` to select GT7. |
@@ -86,12 +108,16 @@ Each defaults to Off. Dithering is strongest at the native output extent.
 Scaling an editor viewport can filter its pattern. Raw previews and dedicated
 linear float captures preserve the camera values for inspection.
 
-Vulkan TAA uses single-sample mesh raster with VRS disabled and keeps the
-viewport extent. The motion pass replays opaque mesh shaders, including custom
+Vulkan TAA uses single-sample mesh raster and keeps the viewport extent.
+TAA with temporal upscaling shares one reconstruction at output size. FXAA,
+SMAA, and CMAA2 run at the output extent after reconstruction. The motion pass
+replays opaque mesh shaders, including custom
 deformation captured by the default mesh template. Surfaces without a valid
 prior motion sample reject history at those pixels. Temporal upscaling renders Game views at half width and height and
-composites the HUD at the output extent. Camera cuts and viewport resizes
-restart history from phase zero. The 640 × 360 TAA cut and 800 × 450 resize
+composites the HUD at full output extent with a 1×1 shading rate. With 4× MSAA,
+motion and depth use sample zero and color uses the hardware resolve. Camera
+cuts and viewport resizes restart history from phase zero. The existing 640 × 360
+standalone TAA cut and 800 × 450 resize
 fixtures produced first images identical to fresh views at the same pose.
 The native moving-edge TAA capture met continuous edge-error and shimmer
 thresholds. The half-resolution Game reconstruction uses a smaller jitter

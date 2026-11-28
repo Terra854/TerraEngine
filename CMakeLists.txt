@@ -342,6 +342,7 @@ set(ENGINE_SOURCES
 	Engine/Renderer/RenderSystemGraphicsStartup.cpp
 	Engine/Renderer/RenderSystemPostProcessAuthoring.cpp
 	Engine/Renderer/RenderSystemSceneGraphicsSettings.cpp
+	Engine/Renderer/RenderSystemGameViewGraphicsSettings.cpp
 	Engine/Scripting/GraphicsPreferenceStore.cpp
 	Engine/Scripting/PostProcessAuthoringWire.cpp
 	Engine/Renderer/Graph/RenderDiagnostics.cpp
@@ -377,6 +378,7 @@ set(ENGINE_SOURCES
 	Engine/Renderer/RHI/Vulkan/VulkanLightingDepthEvidence.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPipelineResources.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessing.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanViewShadingRate.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessTargets.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanIndexedGeometry.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanIndexedRasterPreparation.cpp
@@ -1103,6 +1105,21 @@ if(BUILD_TESTING)
 	target_compile_definitions(TerraEngine-Engine PRIVATE
 		TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION=1
 		TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION=1)
+	target_sources(TerraEngine-Engine PRIVATE
+		Tests/Support/PostProcessing/FrameColorReadback.cpp
+		Tests/Support/PostProcessing/GameViewRateWitnessGpu.cpp
+		Tests/Support/PostProcessing/GameViewHudRateWitness.cpp
+		Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.cpp
+		Tests/Support/PostProcessing/GameViewTemporalReplayPose.cpp
+		Tests/Support/PostProcessing/GameViewTemporalReplayCoordinator.cpp
+		Tests/Support/PostProcessing/GameViewTemporalReplayProtocol.cpp
+		Tests/Support/PostProcessing/GameViewGraphicsNativeEvidence.cpp
+		Tests/Support/PostProcessing/GameViewPerformanceTelemetry.cpp
+		Tests/Support/PostProcessing/GameViewGraphicsCapture.cpp
+		Tests/Support/PostProcessing/RuntimePrecedenceEvidence.cpp)
+	if(WIN32)
+		target_link_libraries(TerraEngine-Engine PRIVATE bcrypt)
+	endif()
 endif()
 
 set_target_properties(TerraEngine-Engine PROPERTIES
@@ -2044,6 +2061,12 @@ target_compile_definitions(TerraEngine-Editor PRIVATE
 	ZSTD_STATIC_LINKING_ONLY
 )
 
+if(BUILD_TESTING)
+	# The disposable installed C# fixture shares the actual Game View popup.
+	target_sources(TerraEngine-Editor PRIVATE Tests/Support/PostProcessing/EditorPrecedenceBridge.cpp)
+	target_compile_definitions(TerraEngine-Editor PRIVATE TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION=1)
+endif()
+
 # Configure-time guard: select platform or option behavior before generating build files.
 if(MSVC)
 	# The editor target builds large automation/diagnostic translation units.
@@ -2446,6 +2469,10 @@ file(REMOVE
 	\"\${postprocess_out_dir}/OutputDither.frag.spv\"
 	\"\${postprocess_out_dir}/IndexedMotionTotal.vert.spv\"
 	\"\${postprocess_out_dir}/MeshTemporalMotion.frag.spv\"
+	\"\${postprocess_out_dir}/MeshTemporalMotionMsaa4.frag.spv\"
+	\"\${postprocess_out_dir}/MotionSampleZero.comp.spv\"
+	\"\${postprocess_out_dir}/VRSGenerateView.comp.spv\"
+	\"\${postprocess_out_dir}/VRSSeedView.comp.spv\"
 	\"\${postprocess_out_dir}/IndexedMotionTotal.frag.spv\"
 	\"\${postprocess_out_dir}/IndexedMotionCamera.vert.spv\"
 	\"\${postprocess_out_dir}/IndexedMotionCamera.frag.spv\"
@@ -2744,6 +2771,10 @@ foreach(color_shader IN ITEMS
 	\"OutputDither|OutputDither|frag|ps_6_0|PSMain|TERRAENGINE_SHADER_DEFAULT=1\"
 	\"IndexedMotion|IndexedMotionTotal|mesh|ms_6_5|main|INDEXED_MOTION_CAMERA_ONLY=0\"
 	\"MeshTemporalMotion|MeshTemporalMotion|frag|ps_6_0|main|TERRAENGINE_SHADER_DEFAULT=1\"
+	\"MeshTemporalMotion|MeshTemporalMotionMsaa4|frag|ps_6_0|main|TERRAENGINE_MOTION_MSAA4=1\"
+	\"MotionSampleZero|MotionSampleZero|comp|cs_6_0|main|TERRAENGINE_SHADER_DEFAULT=1\"
+	\"VRSGenerateView|VRSGenerateView|comp|cs_6_0|main|TERRAENGINE_SHADER_DEFAULT=1\"
+	\"VRSGenerateView|VRSSeedView|comp|cs_6_0|SeedFine|TERRAENGINE_SHADER_DEFAULT=1\"
 	\"IndexedMotion|IndexedMotionTotal|frag|ps_6_0|main|INDEXED_MOTION_CAMERA_ONLY=0\"
 	\"IndexedMotion|IndexedMotionCamera|mesh|ms_6_5|main|INDEXED_MOTION_CAMERA_ONLY=1\"
 	\"IndexedMotion|IndexedMotionCamera|frag|ps_6_0|main|INDEXED_MOTION_CAMERA_ONLY=1\"
@@ -2814,6 +2845,24 @@ foreach(color_shader IN ITEMS
 		message(FATAL_ERROR \"Failed to compile color shader \${color_output}.\${color_stage}\")
 	endif()
 endforeach()
+
+if(${BUILD_TESTING})
+	# Only the Testing shader install contains the observed-rate fragments.
+	execute_process(COMMAND \"\${DXC_PATH}\" -T ps_6_4 -E main -spirv -fspv-target-env=vulkan1.3
+		-Fo \"\${postprocess_out_dir}/GameViewRateWitness.frag.spv\"
+		\"\${postprocess_src_dir}/Validation/GameViewRateWitness.frag.hlsl\"
+		RESULT_VARIABLE compile_game_view_witness)
+	if(NOT compile_game_view_witness EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile the Game View rate witness\")
+	endif()
+	execute_process(COMMAND \"\${DXC_PATH}\" -T ps_6_4 -E PSMain -spirv -fspv-target-env=vulkan1.3
+		-Fo \"\${postprocess_out_dir}/GameViewHudRateWitness.frag.spv\"
+		\"\${postprocess_src_dir}/Validation/GameViewHudRateWitness.frag.hlsl\"
+		RESULT_VARIABLE compile_game_view_hud_witness)
+	if(NOT compile_game_view_hud_witness EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile the Game View HUD rate witness\")
+	endif()
+endif()
 
 execute_process(
     COMMAND \"\${DXC_PATH}\" -T cs_6_0 -E main -Fo \"\${virtualgeometry_out_dir}/VirtualGeometryPacketCompaction.comp.spv\" -spirv \"\${virtualgeometry_src_dir}/VirtualGeometryPacketCompaction.comp.hlsl\"
@@ -3054,6 +3103,10 @@ set(retired_shader_candidates
 	\"PostProcess/OutputDither.frag.spv\"
 	\"PostProcess/IndexedMotionTotal.vert.spv\"
 	\"PostProcess/MeshTemporalMotion.frag.spv\"
+	\"PostProcess/MeshTemporalMotionMsaa4.frag.spv\"
+	\"PostProcess/MotionSampleZero.comp.spv\"
+	\"PostProcess/VRSGenerateView.comp.spv\"
+	\"PostProcess/VRSSeedView.comp.spv\"
 	\"PostProcess/IndexedMotionTotal.frag.spv\"
 	\"PostProcess/IndexedMotionCamera.vert.spv\"
 	\"PostProcess/IndexedMotionCamera.frag.spv\"
@@ -3731,10 +3784,9 @@ if(BUILD_TESTING AND WIN32)
 	add_subdirectory(Tests/Tools/PostProcessing)
 endif()
 
-# Source review tools are native, read-only validation utilities. Keep them out
-# of production-only builds and independent of editor/graphics availability.
-if(BUILD_TESTING)
-	add_subdirectory(Tests/Tools/CodeQuality)
+# Installed tool protocol tests own Windows process and compiler fixtures.
+if(BUILD_TESTING AND WIN32)
+	add_subdirectory(Tests/Tools/Correctness)
 endif()
 
 # Visit project-owned directories after target creation, so engine, editor and

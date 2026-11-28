@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,26 @@ namespace TerraEngine::Renderer::Vulkan
 		auto operator<=>(const PostProcessTargetKey&) const = default;
 	};
 
+	// Physical compatibility is separate from the stable logical view key. This
+	// lets an old target remain visible while a replacement is prepared. All
+	// generations belong to the captured device/pass owners, never raw handles.
+	struct PostProcessTargetCompatibility
+	{
+		std::uint64_t backendResourceGeneration = 0;
+		std::uint32_t internalWidth = 0, internalHeight = 0;
+		std::uint32_t outputWidth = 0, outputHeight = 0;
+		VkFormat colorFormat = VK_FORMAT_UNDEFINED;
+		VkFormat identityFormat = VK_FORMAT_UNDEFINED;
+		VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+		VkSampleCountFlagBits rasterSamples = VK_SAMPLE_COUNT_1_BIT;
+		bool variableRateShading = false;
+		std::uint32_t rateTexelWidth = 0, rateTexelHeight = 0;
+		std::uint64_t shadingRateProfileGeneration = 0;
+		std::uint64_t physicalPassGeneration = 0;
+		std::uint64_t historyCompatibilityGeneration = 0;
+		bool operator==(const PostProcessTargetCompatibility&) const = default;
+	};
+
 	struct PostProcessTargetRequest
 	{
 		bool enabled = false;
@@ -43,6 +64,9 @@ namespace TerraEngine::Renderer::Vulkan
 		// A settings transaction prepares all affected views before the
 		// controller publishes any new effective values.
 		bool prepareOnly = false;
+		// Omitted legacy requests retain their existing extent/pass-token path.
+		// Qualified camera requests require exact equality before target reuse.
+		std::optional<PostProcessTargetCompatibility> compatibility;
 	};
 
 	// A copied device query makes format admission independently testable. The
@@ -127,6 +151,9 @@ namespace TerraEngine::Renderer::Vulkan
 		std::array<std::uint64_t, 3> lastUseByFrame{};
 		bool editorDescriptorAcknowledged = true;
 		bool resourcesReady = false;
+		// Publish this only with the successfully prepared resource owner; a pending
+		// request must not rewrite the compatibility of the still-visible bundle.
+		std::optional<PostProcessTargetCompatibility> compatibility;
 
 		PostProcessTargetBundle() = default;
 		~PostProcessTargetBundle();

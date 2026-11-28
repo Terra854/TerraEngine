@@ -265,7 +265,9 @@ public sealed partial class GraphicsSettingsFixture : Script
 		}
 		if (_scenario == "startup-stage")
 		{
-			RequireCapability(GraphicsSettingId.VariableRateShading, GraphicsActivation.NextLaunch);
+			// VRS can rebuild live. Explicit durable staging still exercises the
+			// same complete request on a fresh packaged process.
+			RequireCapability(GraphicsSettingId.VariableRateShading, GraphicsActivation.Rebuild);
 			RequireCapability(GraphicsSettingId.ExposureMode, GraphicsActivation.Rebuild);
 			_before = _observed;
 			// A fresh process must apply native flags and the prepared color chain in one receipt.

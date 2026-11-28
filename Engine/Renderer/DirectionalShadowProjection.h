@@ -75,12 +75,34 @@ namespace TerraEngine::Renderer
 		return 0u;
 	}
 
-	// Snap the canonical anchor within its world cell, then apply the same
-	// correction in whichever local frame consumes the projection. This avoids
-	// snapping the near-zero translation of an already camera-centered matrix.
+	// Multiply a signed integer cell by its projected cell step modulo one texel.
+	// Every intermediate stays bounded: even INT64_MIN never becomes a giant
+	// floating world coordinate or passes through an overflowing signed negate.
+	inline double DirectionalShadowCellPhase(std::int64_t cell, double projectedCellStep, double texelWorldSize)
+	{
+		const bool negative = cell < 0;
+		std::uint64_t magnitude = negative ? std::uint64_t{0} - static_cast<std::uint64_t>(cell)
+			: static_cast<std::uint64_t>(cell);
+		double step = std::fmod(projectedCellStep, texelWorldSize);
+		double phase = 0.0;
+		// This bounded scalar dependency is intentional: each bit doubles the
+		// previous modular step. The ordinary zero-cell path skips this work.
+		while (magnitude != 0u)
+		{
+			if ((magnitude & 1u) != 0u) phase = std::fmod(phase + step, texelWorldSize);
+			magnitude >>= 1u;
+			if (magnitude != 0u) step = std::fmod(step * 2.0, texelWorldSize);
+		}
+		return negative ? -phase : phase;
+	}
+
+	// Apply one canonical grid correction in whichever local frame consumes the
+	// projection. Cell phase survives normalization at a world-cell boundary;
+	// camera-local translation never determines the grid's phase.
 	inline DirectionalShadowProjection BuildDirectionalShadowProjection(const glm::vec3& lightDirection,
 		const glm::vec3& anchor, const glm::dvec3& anchorInWorldCell,
-		std::uint32_t resolution = kDirectionalShadowBaseResolution, bool sceneCoverage = false)
+		std::uint32_t resolution = kDirectionalShadowBaseResolution, bool sceneCoverage = false,
+		const Scene::WorldCell& canonicalCell = {})
 	{
 		const float extent = kDirectionalShadowBaseHalfExtent * resolution / kDirectionalShadowBaseResolution;
 		const float lightOffset = sceneCoverage ? extent + 20.0f : 60.0f;
@@ -101,7 +123,16 @@ namespace TerraEngine::Renderer
 		const glm::dvec3 up(rotation[0][1], rotation[1][1], rotation[2][1]);
 		const auto snapCorrection = [&](const glm::dvec3& axis) {
 			const double position = glm::dot(axis, anchorInWorldCell);
-			return std::round(position / texelWorldSize) * texelWorldSize - position;
+			// Preserve existing zero-cell rounding and its fast path exactly.
+			if (canonicalCell == Scene::WorldCell{})
+				return std::round(position / texelWorldSize) * texelWorldSize - position;
+			double phase = std::fmod(position, texelWorldSize);
+			const std::int64_t cells[]{canonicalCell.x, canonicalCell.y, canonicalCell.z};
+			for (glm::length_t i = 0; i < 3; ++i)
+				if (cells[i] != 0)
+					phase = std::fmod(phase + DirectionalShadowCellPhase(cells[i],
+						axis[i] * Scene::kWorldCellEdgeMetres, texelWorldSize), texelWorldSize);
+			return std::round(phase / texelWorldSize) * texelWorldSize - phase;
 		};
 		const glm::vec3 center = anchor + glm::vec3(right * snapCorrection(right) + up * snapCorrection(up));
 		const glm::mat4 view = glm::translate(rotation, direction * lightOffset - center);
@@ -110,11 +141,23 @@ namespace TerraEngine::Renderer
 		return {center, projection * view};
 	}
 
+	// This overload accepts an already normalized canonical anchor, including
+	// its exact integer cell, for Scene coverage shared by caster and receiver.
+	inline DirectionalShadowProjection BuildDirectionalShadowProjection(const glm::vec3& lightDirection,
+		const glm::vec3& anchor, const Scene::WorldPosition& canonicalAnchor,
+		std::uint32_t resolution, bool sceneCoverage)
+	{
+		return BuildDirectionalShadowProjection(lightDirection, anchor, canonicalAnchor.offsetMetres,
+			resolution, sceneCoverage, canonicalAnchor.cell);
+	}
+
 	inline DirectionalShadowProjection BuildDirectionalShadowProjection(const glm::vec3& lightDirection,
 		const glm::vec3& anchor, const Scene::WorldPosition& referenceOrigin = {})
 	{
 		const auto canonical = Scene::ApplyWorldDelta(referenceOrigin, {{}, glm::dvec3(anchor)});
-		return BuildDirectionalShadowProjection(lightDirection, anchor,
-			canonical.Succeeded() ? canonical.position.offsetMetres : glm::dvec3(anchor));
+		return canonical.Succeeded()
+			? BuildDirectionalShadowProjection(lightDirection, anchor, canonical.position,
+				kDirectionalShadowBaseResolution, false)
+			: BuildDirectionalShadowProjection(lightDirection, anchor, glm::dvec3(anchor));
 	}
 }

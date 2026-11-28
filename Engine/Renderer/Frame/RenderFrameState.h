@@ -5,6 +5,7 @@
 #include "Renderer/Graph/RenderFrameScratch.h"
 #include "Renderer/RHI/Vulkan/VulkanRendererWorkCache.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsController.h"
+#include "Renderer/GraphicsSettings/GameViewGraphicsSettings.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsCatalog.h"
 #include "Renderer/GraphicsSettings/GraphicsStartupStore.h"
 #include "Renderer/GraphicsSettings/PostProcessAuthoringController.h"
@@ -19,7 +20,7 @@
 #include <filesystem>
 #include <map>
 
-namespace TerraEngine::Renderer::GraphicsSettings { class GraphicsSettingsPersistence; }
+namespace TerraEngine::Renderer::GraphicsSettings { class GraphicsSettingsPersistence; struct GameViewManagedReconciliation; }
 
 // A settings worker owns copied catalog and target data. This ingress lock
 // orders preparation against context replacement, so an old job cannot consume
@@ -31,6 +32,26 @@ struct RenderGraphicsSettingsState
 	using Target = TerraEngine::Renderer::GraphicsSettings::GraphicsTarget;
 	using Lifecycle = TerraEngine::Renderer::GraphicsSettings::GraphicsLifecycleStamp;
 	using Candidate = TerraEngine::Renderer::GraphicsSettings::GraphicsPreparedCandidate;
+	struct SceneProjectionQualification
+	{
+		TerraEngine::Renderer::GraphicsSettings::GraphicsViewIdentity view{};
+		std::uint64_t epoch = 0, sceneRevision = 0, gameRevision = 0;
+		glm::uvec2 extent{};
+		std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> snapshot;
+		std::vector<TerraEngine::Renderer::GraphicsSettings::GraphicsSettingValue> sourceGameValues;
+		bool Matches(const TerraEngine::Renderer::GraphicsSettings::GraphicsViewIdentity& currentView,
+			std::uint64_t currentEpoch, std::uint64_t currentSceneRevision, glm::uvec2 currentExtent, const Candidate& candidate) const noexcept
+		{
+			// This proof comes only from successful native Scene preparation. A
+			// replaced viewport/local request cannot inherit another image's proof.
+			return snapshot && candidate.snapshot.target.scope == TerraEngine::Renderer::GraphicsSettings::GraphicsScope::Game
+				&& view == currentView && epoch == currentEpoch && sceneRevision == currentSceneRevision
+				&& gameRevision == candidate.snapshot.revision && sourceGameValues == candidate.snapshot.values && extent == currentExtent
+				&& snapshot->lifecycle == candidate.lifecycle && snapshot->postProcessResourceGeneration != 0
+				&& snapshot->postProcessResourceGeneration == candidate.lifecycle.backendResourceGeneration
+				&& snapshot->outputWidth == extent.x && snapshot->outputHeight == extent.y;
+		}
+	};
 	struct ResourceCompletion
 	{
 		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestId requestId = 0;
@@ -39,9 +60,15 @@ struct RenderGraphicsSettingsState
 		bool postProcessPrepared = false;
 		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason failureReason =
 			TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason::PreparationFailed;
+		std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GameViewManagedReconciliation> managedPreview;
+		std::string failureDetail;
+		TerraEngine::Renderer::GraphicsSettings::GraphicsResourceQualification qualification =
+			TerraEngine::Renderer::GraphicsSettings::GraphicsResourceQualification::Required;
+		std::optional<SceneProjectionQualification> sceneProjection;
 	};
 	std::mutex mutex;
 	TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsController controller;
+	TerraEngine::Renderer::GraphicsSettings::GameViewGraphicsSettingsOwner gameView;
 	TerraEngine::Renderer::GraphicsSettings::PostProcessAuthoringController postProcessAuthoring;
 	struct PendingAuthoringSceneWrite
 	{
@@ -142,6 +169,20 @@ struct RenderGraphicsSettingsState
 		{
 			std::uint64_t gameRevision = 0, sceneRevision = 0;
 			std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> snapshot;
+			bool nativeQualified = false;
+			// A rejected candidate can reuse its prospective revision on retry.
+			// Bind values too so that retry cannot borrow the first candidate's image.
+			std::vector<TerraEngine::Renderer::GraphicsSettings::GraphicsSettingValue> sourceGameValues;
+			bool Matches(const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot& game,
+				const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot& local,
+				std::uint64_t certificate, std::uint64_t frameId, glm::uvec2 extent) const noexcept
+			{
+				return snapshot && gameRevision == game.revision && sourceGameValues == game.values && sceneRevision == local.revision
+					&& snapshot->lifecycle == game.lifecycle && snapshot->publishedFrameId == frameId
+					&& snapshot->outputWidth == extent.x && snapshot->outputHeight == extent.y
+					&& (snapshot->postProcessResourceGeneration == certificate || (nativeQualified
+						&& snapshot->postProcessResourceGeneration != 0 && snapshot->postProcessResourceGeneration == game.lifecycle.backendResourceGeneration));
+			}
 		};
 		std::vector<Projection> projections;
 		bool HasPreparation() const noexcept { return preparation.valid() || pendingRebuild.has_value(); }

@@ -78,6 +78,12 @@ namespace TerraEngine::Renderer::Vulkan
 	// Borrowed allocation metadata only. The consumer must separately prove
 	// the slot's exact accepted frame, token, layout and completion ownership.
 	[[nodiscard]] PostProcessTargetImage ReadTemporalHistoryDepthTarget(const TemporalPass& pass, std::uint32_t slot) noexcept;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// Read-only active owner metadata. Retain pass through VMA inspection;
+	// allocated history is not proof of initialized or accepted history pixels.
+	[[nodiscard]] PostProcessTargetImage ReadTemporalHistoryColorForValidation(const TemporalPass& pass, std::uint32_t slot) noexcept;
+	[[nodiscard]] VmaAllocator ReadTemporalAllocatorForValidation(const TemporalPass& pass) noexcept;
+#endif
 	[[nodiscard]] PostProcessTargetKey TemporalPassTargetKey(const TemporalPass& pass) noexcept;
 	[[nodiscard]] VkDevice TemporalPassDevice(const TemporalPass& pass) noexcept;
 }

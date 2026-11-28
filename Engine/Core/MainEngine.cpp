@@ -50,6 +50,9 @@
 #include "Scripting/ScriptGlue.h"
 #include "UI/UISystem.h"
 #include "Utilities/PlatformUtils.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewTemporalReplayCoordinator.h"
+#endif
 
 #include <algorithm>
 #include <chrono>
@@ -702,6 +705,12 @@ bool Engine::Update(float deltaTime)
 					ObjectManager::instance().GetSceneGeneration());
 				state.message = result.applied ? "Scene mutation queue flushed." : "Scene mutation queue rejected one or more requests.";
 			}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			// The opt-in replay applies typed fixture input after the scripting flush.
+			// The Physics boundary follows joined Animation work and can witness it.
+			if(flushPoint.name == "After Scripting") TerraEngine::TestSupport::PrepareGameViewTemporalReplayAtBoundary(editorMode);
+			if(spatialOnlyBoundary) TerraEngine::TestSupport::ObserveGameViewTemporalReplayAtBoundary();
+#endif
 			if(flushPoint.name == "Frame End") {
 				const std::uint64_t publicationFrame =
 					TerraEngine::Scene::WorldSpatialSystem::Instance().CurrentSnapshot().spatialGeneration + 1U;

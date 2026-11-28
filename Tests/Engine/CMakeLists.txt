@@ -1229,7 +1229,7 @@ endif()
 
 # Safety regressions use real ownership paths. Pre-narrowing observers stop
 # malformed inputs before undefined conversion or vendor decoder calls.
-include(${CMAKE_SOURCE_DIR}/Tests/Tools/CodeQuality/Fixtures/ProductionShape/ReviewFixtureTargets.cmake)
+include(${CMAKE_SOURCE_DIR}/Tests/Engine/Resource/Fixtures/ProductionShape/ReviewFixtureTargets.cmake)
 target_sources(TerraEngine-EngineTests PRIVATE
 	Resource/MalformedProductionShapeTests.cpp
 	Resource/ProductionHierarchyCycleQualificationTests.cpp
@@ -1340,18 +1340,18 @@ terraengine_add_correctness_slice(Engine.VulkanPresentationReservationRecovery T
 
 # The floor counts registered cases; each image case decodes both overlay modes.
 terraengine_add_correctness_slice(Engine.RenderCaptureContracts TerraEngine-EngineTests "Renderer.CaptureEncoding,Renderer.CaptureQueue,Renderer.SyntheticCapture" 49)
-terraengine_add_correctness_slice(Engine.PostProcessFoundation TerraEngine-EngineTests "Renderer.PostProcess.Foundation" 49)
+terraengine_add_correctness_slice(Engine.PostProcessFoundation TerraEngine-EngineTests "Renderer.PostProcess.Foundation" 51)
 # Keep typed settings and rollback separate from the native image-quality runs.
-terraengine_add_correctness_slice(Engine.PostProcessAAContract TerraEngine-EngineTests "Renderer.PostProcess.AA.Contract." 11)
+terraengine_add_correctness_slice(Engine.PostProcessAAContract TerraEngine-EngineTests "Renderer.PostProcess.AA.Contract." 15)
 terraengine_add_correctness_slice(Engine.IndexedGeometryContract TerraEngine-EngineTests "Renderer.IndexedGeometry." 5)
-terraengine_add_correctness_slice(Engine.PostProcessHistoryContract TerraEngine-EngineTests "Renderer.PostProcess.History." 4)
-terraengine_add_correctness_slice(Engine.PostProcessTemporalContract TerraEngine-EngineTests "Renderer.PostProcess.Temporal.Contract." 11)
+terraengine_add_correctness_slice(Engine.PostProcessHistoryContract TerraEngine-EngineTests "Renderer.PostProcess.History." 7)
+terraengine_add_correctness_slice(Engine.PostProcessTemporalContract TerraEngine-EngineTests "Renderer.PostProcess.Temporal.Contract." 17)
 terraengine_add_correctness_slice(Engine.PostProcessLightingContract TerraEngine-EngineTests "Renderer.PostProcess.Lighting." 6)
 terraengine_add_correctness_slice(Engine.PostProcessAuthoringContract TerraEngine-EngineTests "Renderer.PostProcess.Authoring." 26)
 terraengine_add_correctness_slice(Engine.PostProcessCameraAuthoringTransactions TerraEngine-EngineTests "Renderer.PostProcess.CameraAuthoring." 5)
 terraengine_add_correctness_slice(Engine.PostProcessCameraContract TerraEngine-EngineTests "Renderer.PostProcess.Camera.Contract." 8)
 terraengine_add_correctness_slice(Engine.PostProcessingStressContract TerraEngine-EngineTests "Renderer.PostProcess.Stress." 1)
-terraengine_add_correctness_slice(Engine.GraphicsSettingsContract TerraEngine-EngineTests "Scripting.GraphicsSettings." 18)
+terraengine_add_correctness_slice(Engine.GraphicsSettingsContract TerraEngine-EngineTests "Scripting.GraphicsSettings." 28)
 # Counted native-owner policy plus the renderer's real physical-charge adapter.
 terraengine_add_correctness_slice(Engine.ReadbackLifetime TerraEngine-EngineTests "Renderer.ReadbackLifetime,Renderer.SyntheticCapture.FakeReadback" 29)
 # Observe actual producer callbacks and retained publications before extraction.

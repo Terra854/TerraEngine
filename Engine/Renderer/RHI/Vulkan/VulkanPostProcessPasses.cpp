@@ -4,6 +4,7 @@
 #include "VulkanPostProcessLensPresentation.h"
 #include "VulkanPostProcessTemporalView.h"
 #include "VulkanPostProcessScaledCamera.h"
+#include "VulkanPostProcessMsaa.h"
 #include "VulkanPostProcessDepthOfField.h"
 #include "VulkanPostProcessMotionBlur.h"
 #include "VulkanPostProcessScreenSpaceLighting.h"
@@ -408,7 +409,10 @@ namespace TerraEngine::Renderer::Vulkan
 		motionBlur.reset();
 		temporalView.reset();
 		temporalFrameState.reset();
+		coverage.reset();
+		if (nativeRateFramebuffer) vkDestroyFramebuffer(device, nativeRateFramebuffer, nullptr);
 		scaledCamera.reset();
+		cameraRate.reset();
 		screenLighting.reset();
 		if(screenRaster && retireScreenRaster) retireScreenRaster(screenRasterContext, screenRaster);
 		screenRaster.reset();
@@ -468,8 +472,7 @@ namespace TerraEngine::Renderer::Vulkan
 			reason = "The settings candidate belongs to an earlier backend lifetime.";
 			return false;
 		}
-		if((!plan.hdrCamera && !plan.toneAndGrade && !plan.spatialAA && !plan.coverageAA && !plan.presentationEffects && !plan.temporalResolve && !plan.screenSpaceLighting && !plan.customStages && !plan.outputDithering)
-			|| !SupportsPostProcessPlan(plan))
+		if(!plan.HasCameraPasses() || !SupportsPostProcessPlan(plan))
 		{
 			reason = "The active post-processing chain requires qualified native camera attachments.";
 			return false;
@@ -493,9 +496,18 @@ namespace TerraEngine::Renderer::Vulkan
 			GraphicsSettings::ResolveGraphicsAAInternalDimension(outputExtent.width, aa),
 			GraphicsSettings::ResolveGraphicsAAInternalDimension(outputExtent.height, aa)};
 		const bool scaled = aa.upscaling == GraphicsSettings::GraphicsUpscalingMode::Temporal;
-		if(scaled && (!resources.passes.cameraRasterPass || resources.passes.usesVrs
+		if(scaled && (!resources.passes.cameraRasterPass
 			|| presentation.output.diagnosticsView != RenderViewType::Game))
-		{ reason = "Temporal upscaling requires a qualified Game camera with VRS off."; return false; }
+		{ reason = "Temporal upscaling requires a qualified Game camera."; return false; }
+		if (aa.variableRateShading || (aa.sampleCount == 4u && aa.UsesTemporalResolve()))
+		{
+			const auto qualification = GraphicsSettings::QualifyGameViewRasterConfiguration(aa,
+				resources.passes.cameraCapabilities, resources.backendResourceGeneration, internalExtent.width, internalExtent.height);
+			if (qualification != GraphicsSettings::GraphicsRasterQualification::Qualified)
+			{ reason = GraphicsSettings::GraphicsRasterQualificationDetail(qualification); return false; }
+			if (!resources.passes.prepareCameraRaster)
+			{ reason = "The view cannot prepare its exact native camera raster attachments."; return false; }
+		}
 		// An inherited Game root describes its own main output dimensions, not
 		// every Scene or dedicated camera surface that inherits its values.
 		const bool boundView = settings.target.view && presentation.graphicsView
@@ -545,6 +557,8 @@ namespace TerraEngine::Renderer::Vulkan
 		configuration.needsTemporal = plan.temporalResolve;
 		configuration.meshTemporal = plan.temporalResolve && !plan.RequiresEffectGeometry();
 		configuration.needsScaledCamera = scaled;
+		configuration.cameraVariableRateShading = aa.variableRateShading;
+		configuration.cameraSamples = aa.sampleCount == 4u ? VK_SAMPLE_COUNT_4_BIT : VK_SAMPLE_COUNT_1_BIT;
 		// Coverage has already been resolved by rasterization when these stages
 		// run. Only one of the named post-AA algorithms may request a shader.
 		configuration.antiAliasing = plan.spatialAA
@@ -625,21 +639,52 @@ namespace TerraEngine::Renderer::Vulkan
 			request.passCompatibilityId ^= hashAsset(color.curve) * 0x6eed0e9da4d94a4full;
 			request.passCompatibilityId ^= hashAsset(color.lut) * 0xb5ad4eceda1ce2a9ull;
 		}
+		// Keep physical compatibility alongside the structural pass token so
+		// distinct camera resources cannot reuse the same prepared bundle.
+		if (presentation.graphicsCamera && presentation.graphicsView)
+		{
+			PostProcessTargetCompatibility physical;
+			physical.backendResourceGeneration = configuration.backendResourceGeneration;
+			physical.internalWidth = internalExtent.width;
+			physical.internalHeight = internalExtent.height;
+			physical.outputWidth = outputExtent.width;
+			physical.outputHeight = outputExtent.height;
+			physical.colorFormat = resources.sourceFormat;
+			physical.identityFormat = VK_FORMAT_R32G32B32A32_UINT;
+			physical.depthFormat = configuration.depthFormat;
+			physical.rasterSamples = aa.sampleCount == 4u ? VK_SAMPLE_COUNT_4_BIT : VK_SAMPLE_COUNT_1_BIT;
+			physical.variableRateShading = configuration.cameraVariableRateShading;
+			if (physical.variableRateShading)
+			{
+				physical.rateTexelWidth = configuration.cameraCapabilities.tileWidth;
+				physical.rateTexelHeight = configuration.cameraCapabilities.tileHeight;
+				physical.shadingRateProfileGeneration = CameraRateProfileGeneration(resources.rendererGeneration,
+					configuration.cameraSamples);
+			}
+			physical.physicalPassGeneration = resources.sourceTargetGeneration;
+			physical.historyCompatibilityGeneration = configuration.needsTemporal
+				? BuildPostProcessHistoryConfigurationSignature(aa, physical) : 0;
+			request.compatibility = physical;
+		}
 		return true;
 	}
 
 	bool SupportsPostProcessPlan(const PostProcessGraphSettings& plan) noexcept
 	{
-		const bool singleSample = plan.sampleCount == 1u && !plan.coverageAA
-			&& (plan.antiAliasingMode == 0u || (plan.spatialAA && plan.antiAliasingMode <= 3u));
-		const bool coverage = plan.coverageAA && plan.sampleCount == 4u && plan.antiAliasingMode == 4u && !plan.spatialAA;
-		const bool temporal = plan.temporalResolve && plan.sampleCount == 1u && !plan.spatialAA
-			&& ((plan.antiAliasingMode == 5u && plan.internalResolutionScale == 1.0f)
-				|| (plan.antiAliasingMode == 0u && plan.internalResolutionScale == 0.5f));
-		return std::isfinite(plan.fixedExposureCompensation)
-			&& (((singleSample || coverage) && plan.internalResolutionScale == 1.0f) || temporal)
-			&& (!plan.screenSpaceLighting || (singleSample && plan.internalResolutionScale == 1.0f && !plan.motionBlur))
-			&& (!plan.customStages || (singleSample && plan.internalResolutionScale == 1.0f));
+		// Effects describe the order of work. Exact coverage, rate attachment
+		// and motion support belong to the native target factory below this plan.
+		const bool scaled = plan.internalResolutionScale == 0.5f;
+		const bool coverage = plan.antiAliasingMode == 4u;
+		const bool spatial = plan.antiAliasingMode >= 1u && plan.antiAliasingMode <= 3u;
+		const bool temporal = scaled || plan.antiAliasingMode == 5u;
+		const bool nativeEffectInputs = !coverage && !temporal && !plan.variableRateShading;
+		return std::isfinite(plan.fixedExposureCompensation) && plan.antiAliasingMode <= 5u
+			&& (scaled || plan.internalResolutionScale == 1.0f)
+			&& plan.sampleCount == (coverage ? 4u : 1u)
+			&& plan.coverageAA == coverage && plan.spatialAA == spatial && plan.temporalResolve == temporal
+			&& (!plan.screenSpaceLighting || (nativeEffectInputs && !plan.motionBlur))
+			&& (!plan.customStages || nativeEffectInputs)
+			&& (!plan.motionBlur || (!coverage && !scaled && !plan.variableRateShading));
 	}
 
 	bool PreparePostProcessPasses(PostProcessTargetBundle& targets,
@@ -651,6 +696,10 @@ namespace TerraEngine::Renderer::Vulkan
 		// an eligible camera destination for this processing chain.
 		resources->overlayColorAttachmentCount = 2u;
 		resources->device = targets.device;
+		if (configuration.prepareCameraRaster && (configuration.needsScaledCamera || configuration.cameraVariableRateShading
+			|| configuration.cameraSamples == VK_SAMPLE_COUNT_4_BIT)
+			&& !configuration.prepareCameraRaster(configuration.cameraRasterContext, targets, configuration, *resources, reason))
+			return false;
 		VkAttachmentDescription color{};
 		color.format = targets.processing[0].format;
 		color.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -828,16 +877,26 @@ namespace TerraEngine::Renderer::Vulkan
 			const auto* source = current;
 			const auto index = advance();
 			auto depth = configuration.sceneDepth;
-			if(configuration.needsScaledCamera)
+			if(configuration.needsScaledCamera && !resources->scaledCamera)
 			{
 				resources->scaledCamera = PrepareScaledCameraTargets(configuration.physicalDevice,
 					targets.device, targets.allocator, configuration.cameraRasterPass,
 					targets.sceneColor.format, depth.format, targets.internalExtent, reason);
 				if(!resources->scaledCamera) return false;
-				depth = resources->scaledCamera->depth;
+			}
+			if (resources->scaledCamera) depth = resources->scaledCamera->depth;
+			std::optional<MotionRasterDepthSource> motionDepth;
+			if (resources->coverage)
+			{
+				using Attachments = IndexedMsaa4Attachments;
+				const auto& original = resources->coverage->images[Attachments::Depth];
+				motionDepth = MotionRasterDepthSource{
+					{original.image, original.allocation, original.view, {}, original.extent, original.format, original.usage},
+					original.samples, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, resources->coverage};
 			}
 			resources->temporalView = PrepareTemporalViewResources(configuration.physicalDevice, targets,
-				*source, depth, targets.processing[index], effects.motionBlur.Active(), reason, configuration.meshTemporal);
+				*source, depth, targets.processing[index], effects.motionBlur.Active(), reason, configuration.meshTemporal,
+				motionDepth ? &*motionDepth : nullptr);
 			if(!resources->temporalView) return false;
 			resources->temporalView->resolveOutput = index;
 			resources->temporalFrameState = resources->temporalView->frameState;
@@ -1041,8 +1100,10 @@ namespace TerraEngine::Renderer::Vulkan
 		}
 		const auto originalSourceLayout = targets.passes->screenLighting
 			? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		const bool rateRead = bool(targets.passes->cameraRate);
 		Transition(command, source, originalSourceLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-			VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+			VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | (rateRead ? VK_ACCESS_SHADER_READ_BIT : 0u), VK_ACCESS_TRANSFER_READ_BIT,
+			VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | (rateRead ? VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT : 0u), VK_PIPELINE_STAGE_TRANSFER_BIT);
 		// Both destinations are completely overwritten. Discard their previous
 		// contents rather than depending on layouts from a primary that might
 		// later be rejected. The execution dependency still waits for all earlier

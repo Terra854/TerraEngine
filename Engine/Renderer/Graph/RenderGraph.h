@@ -86,6 +86,8 @@ namespace TerraEngine::Renderer {
 	{
 		// Capability approval is separate from requested values. Defaults retain
 		// the legacy graph until actual backend targets and recording are ready.
+		// Coverage, temporal resolve, and spatial filtering describe separate
+		// parts of the camera pipeline.
 		bool executionAvailable = false;
 		bool screenSpaceLighting = false;
 		bool temporalResolve = false;
@@ -102,6 +104,12 @@ namespace TerraEngine::Renderer {
 		// Multisample coverage is resolved by the camera raster pass. The
 		// resulting single-sample image still needs the composition boundary.
 		bool coverageAA = false;
+		bool variableRateShading = false;
+		[[nodiscard]] bool HasCameraPasses() const noexcept
+		{
+			return screenSpaceLighting || temporalResolve || hdrCamera || toneAndGrade || spatialAA
+				|| presentationEffects || coverageAA || variableRateShading || customStages || outputDithering;
+		}
 		std::uint32_t antiAliasingMode = 0u;
 		std::uint32_t sampleCount = 1u;
 		float fixedExposureCompensation = 0.0f;

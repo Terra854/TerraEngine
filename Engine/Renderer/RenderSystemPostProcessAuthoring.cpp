@@ -252,6 +252,8 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 		auto resolvedSettings = owner.controller.Snapshot(live.target);
 		if(!resolvedSettings) resolvedSettings = inherited;
 		std::vector<TerraEngine::UUID> effectAssets;
+		std::shared_ptr<const PostProcessViewAuthoringInput> authoringSource;
+		std::vector<GraphicsSettingId> gameInherited;
 		bool hasAuthoredLayers = camera.profile || sceneProfile;
 		if(hasAuthoredLayers || hasVolumeComponents)
 		{
@@ -295,6 +297,8 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 				auto projected = finished.get();
 				if(!projected.candidate || !IsPostProcessViewAuthoringCurrent(*projected.candidate, live.target, owner.lifecycle,
 					inherited, objects, resources, scenes)) continue;
+				authoringSource = projected.candidate->source;
+				gameInherited = std::move(projected.candidate->resolved.gameInherited);
 				effectAssets = std::move(projected.candidate->resolved.customEffects);
 				auto settings = std::make_shared<GraphicsSettingsSnapshot>(std::move(projected.candidate->resolved.settings));
 				settings->revision = resolvedSettings->revision;
@@ -303,6 +307,20 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 				settings->outputWidth = live.width; settings->outputHeight = live.height;
 				settings->sampleCount = resolvedSettings->sampleCount;
 				settings->postProcessResourceGeneration = resolvedSettings->postProcessResourceGeneration;
+				// Retain only the original command owner when its known affected
+				// values and target still describe this authored projection.
+				const auto& intent = resolvedSettings->acceptedIntent;
+				bool matchingIntent = intent && intent->lifecycle == settings->lifecycle
+					&& ((intent->target.scope == GraphicsScope::Game && !intent->target.camera && !intent->target.view)
+						|| (intent->target.scope == GraphicsScope::Camera && intent->target.camera == live.target.camera
+							&& (!intent->target.view || intent->target.view == live.target.view)));
+				if(matchingIntent) for(const auto id : intent->affectedSettings)
+				{
+					const auto before = std::find_if(resolvedSettings->values.begin(), resolvedSettings->values.end(), [id](const auto& field) { return field.id == id; });
+					const auto after = std::find_if(settings->values.begin(), settings->values.end(), [id](const auto& field) { return field.id == id; });
+					if(before == resolvedSettings->values.end() || after == settings->values.end() || before->value != after->value) { matchingIntent = false; break; }
+				}
+				if(matchingIntent) settings->acceptedIntent = intent;
 				resolvedSettings = std::move(settings);
 			}
 		}
@@ -354,9 +372,23 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 		if(previous != owner.preparedAuthoringViews.end()
 			&& (*previous)->authoringRevision == demand.snapshot->revision && (*previous)->inheritedRevision == inherited->revision
 			&& (*previous)->sourceSettingsRevision == resolvedSettings->revision
+			&& (*previous)->settings->acceptedIntent == resolvedSettings->acceptedIntent
 			&& (*previous)->authoredResourceRevision == (camera.profile ? camera.profile->revision : 0u)
 			&& std::ranges::equal((*previous)->settings->values, resolvedSettings->values,
-				[](const auto& a, const auto& b) { return a.id == b.id && a.value == b.value; })) continue;
+				[](const auto& a, const auto& b) { return a.id == b.id && a.value == b.value; }))
+		{
+			// Identical current values can hide a changed blend weight or a new
+			// same-value authoring layer. Retain fresh copied provenance while
+			// reusing the already-qualified immutable settings/effect resources.
+			if((*previous)->source != authoringSource || (*previous)->gameInherited != gameInherited)
+			{
+				auto refreshed = std::make_shared<PostProcessAuthoringFrame>(**previous);
+				refreshed->source = std::move(authoringSource); refreshed->gameInherited = std::move(gameInherited);
+				refreshed->preparedFromFrameId = publication.frameId;
+				*previous = std::move(refreshed);
+			}
+			continue;
+		}
 		if(!hasAuthoredLayers && demand.snapshot->requestedEffects.empty()
 			&& previous == owner.preparedAuthoringViews.end() && demand.snapshot->revision == 1u) continue;
 		std::vector<PostProcessCustomPassRegistration> registrations;
@@ -391,6 +423,7 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 		ready->sourceSettingsRevision = resolvedSettings->revision;
 		ready->authoredResourceRevision = camera.profile ? camera.profile->revision : 0u;
 		ready->preparedFromFrameId = publication.frameId;
+		ready->source = std::move(authoringSource); ready->gameInherited = std::move(gameInherited);
 		CustomPostProcessAvailability availability;
 		availability.inputMasks.fill(1u << static_cast<std::uint32_t>(CustomPostProcessInputKind::SourceColor));
 		for(const auto& registration : registrations) availability.availableAssets.push_back(registration.descriptor.shaderAssetId);

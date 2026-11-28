@@ -6,7 +6,7 @@ if([string]::IsNullOrWhiteSpace($ArgumentRecorderExecutable)) {
 	# Installed tests resolve only their maintained sibling child. Source runs
 	# supply an explicit installed executable instead of searching personal paths.
 	$suffix=if([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows)){'.exe'}else{''}
-	$ArgumentRecorderExecutable=Join-Path $PSScriptRoot "../CodeQuality/TerraEngine-NativeArgvReceipt$suffix"
+	$ArgumentRecorderExecutable=Join-Path $PSScriptRoot "TerraEngine-NativeArgvReceipt$suffix"
 }
 if(-not (Test-Path -LiteralPath $ArgumentRecorderExecutable -PathType Leaf)) {throw 'Maintained native argv-recorder prerequisite missing; supply -ArgumentRecorderExecutable or install the sibling TerraEngine-NativeArgvReceipt child.'}
 $recorder=[IO.Path]::GetFullPath($ArgumentRecorderExecutable)

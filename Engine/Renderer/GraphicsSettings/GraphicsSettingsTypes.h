@@ -9,6 +9,7 @@
 #include "Utilities/UUID.h"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -137,7 +138,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 	};
 
 	// Stable wire values identify independent coverage, reconstruction and raster
-	// choices. A temporal upscaler owns reconstruction while standalone AA is Off.
+	// choices. Temporal reconstruction can precede an independently selected spatial filter.
 	enum class GraphicsAntiAliasingMode : std::uint32_t { Off = 0, FXAA = 1, SMAA = 2, CMAA2 = 3, MSAA = 4, TAA = 5 };
 	enum class GraphicsUpscalingMode : std::uint32_t { Off = 0, Temporal = 1 };
 
@@ -199,6 +200,14 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		Applied = 5,
 		Rejected = 6,
 		Cancelled = 7
+	};
+
+	// Only a protected output producer may defer physical qualification when
+	// no view consumes a Game configuration. This never grants a GPU certificate.
+	enum class GraphicsResourceQualification : std::uint8_t
+	{
+		Required,
+		DeferredWithoutConsumers
 	};
 
 	enum class GraphicsRequestReason : std::uint32_t
@@ -293,6 +302,38 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		std::string detail;
 	};
 
+	// Native admission records where a write came from. These enums are not
+	// serialized into the managed wire packets or persisted graphics profiles.
+	enum class GraphicsRequestOrigin : std::uint8_t
+	{
+		NativeGraphics,
+		ManagedGameplay,
+		EditorPreview
+	};
+
+	enum class GraphicsRequestSource : std::uint8_t
+	{
+		TypedRequest,
+		QualityPreset,
+		PreferencesRestore,
+		LegacyRenderSettings,
+		LegacyQualityPreset
+	};
+
+	// Optional callback identity is diagnostic provenance, not a new target or
+	// lifetime precondition. Static managed callers need no script binding.
+	// Fixed-size fields avoid retaining managed strings or live scene pointers.
+	struct GraphicsRequestProvenance
+	{
+		GraphicsRequestOrigin origin = GraphicsRequestOrigin::NativeGraphics;
+		GraphicsRequestSource source = GraphicsRequestSource::TypedRequest;
+		TerraEngine::UUID sourceObjectId = TerraEngine::EMPTY_UUID;
+		std::uint64_t objectGeneration = 0;
+		std::uint64_t componentGeneration = 0;
+		std::uint64_t bindingGeneration = 0;
+		std::uint64_t frameOrder = 0;
+	};
+
 	// A reset uses the IDs in resetSettings and removes those explicit overrides.
 	// A patch owns complete values. The controller rejects duplicate IDs and
 	// validates the entire resulting candidate before anything becomes visible.
@@ -305,6 +346,22 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		std::vector<GraphicsSettingValue> patches;
 		std::vector<GraphicsSettingId> resetSettings;
 		std::optional<QualityPreset> preset;
+		GraphicsRequestProvenance provenance{};
+	};
+
+	// One validated command footprint, including explicit same-value writes.
+	// Its target remains the canonical request owner even when a Game write is
+	// projected into camera views. A prepared record is intent only: consumers
+	// must wait for successful protected publication before reconciling overrides.
+	struct GraphicsAcceptedIntent
+	{
+		GraphicsRequestId requestId = 0;
+		std::uint64_t sequence = 0;
+		GraphicsRequestOperation operation = GraphicsRequestOperation::Patch;
+		GraphicsTarget target{};
+		GraphicsLifecycleStamp lifecycle{};
+		GraphicsRequestProvenance provenance{};
+		std::vector<GraphicsSettingId> affectedSettings;
 	};
 
 	// A receipt identifies one ordered request. Zero request/revision/frame IDs
@@ -344,6 +401,9 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		// Native preparation owns these insertion bits. Managed values cannot
 		// set them through an ordinary graphics settings request.
 		std::uint8_t customPostProcessStages = 0u;
+		// This immutable owner identifies the last successful command, not a
+		// per-frame event. Consume each completed candidate in sequence once.
+		std::shared_ptr<const GraphicsAcceptedIntent> acceptedIntent;
 	};
 
 	// Preparation is based on one exact snapshot. The commit boundary compares
@@ -358,6 +418,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		GraphicsActivation activation = GraphicsActivation::Live;
 		GraphicsSettingsSnapshot snapshot{};
 		std::uint64_t preparedResourceGeneration = 0;
+		std::shared_ptr<const GraphicsAcceptedIntent> acceptedIntent;
 	};
 
 	// A named preset is the exact field patch the renderer resolves for that

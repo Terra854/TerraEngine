@@ -732,6 +732,21 @@ namespace TerraEngine::Tests
 			Renderer::BindGraphicsCameraViewProvenance(view, frame, second);
 			context.Expect(Renderer::SelectGraphicsSettingsForView(frame, view) == secondSettings,
 				"The second camera must select its own override independently of insertion order and output number.");
+			// Game View preview overrides only the exact camera registration in
+			// the same immutable frame, even when an output ID was reused.
+			frame.graphicsSettingsLifecycle = game->lifecycle;
+			auto preview = std::make_shared<GraphicsSettingsSnapshot>(*secondSettings);
+			frame.gameViewGraphicsSettings = preview;
+			context.Expect(Renderer::SelectGraphicsSettingsForView(frame, view) == preview,
+				"The effective editor override is the final layer for the displayed Game camera.");
+			Renderer::BindGraphicsCameraViewProvenance(view, frame, first);
+			context.Expect(Renderer::SelectGraphicsSettingsForView(frame, view) == firstSettings,
+				"An editor override for the displayed camera must leave other cameras on their canonical settings.");
+			view.outputKind = RenderOutputKind::MainRuntimeView;
+			Renderer::BindGraphicsCameraViewProvenance(view, frame, second);
+			context.Expect(Renderer::SelectGraphicsSettingsForView(frame, view) == game,
+				"The standalone renderer cannot consume a Game View preview override.");
+			view.outputKind = RenderOutputKind::GameView;
 			for(std::uint32_t stale = 0u; stale != 3u; ++stale)
 			{
 				auto prior = second;
@@ -788,6 +803,57 @@ namespace TerraEngine::Tests
 			frame.publishedGraphicsCameraViews.push_back(frame.publishedGraphicsCameraViews.front());
 			Renderer::BindGraphicsCameraViewProvenance(view, frame, camera);
 			context.Expect(!view.graphicsView, "Duplicate prior registrations cannot prove one authoritative view binding.");
+		});
+
+		registry.Add("Renderer.PostProcess.Foundation.RuntimeResizePlansHistoryBeforeRegisteringTheView", [](TestContext& context) {
+			Renderer::RenderFrameSnapshot frame;
+			GraphicsCameraTarget camera;
+			camera.cameraId[0] = 1u; camera.sceneGeneration = 2u; camera.objectLifetimeGeneration = 3u;
+			camera.componentGeneration = 4u; camera.bindingGeneration = 5u;
+			frame.graphicsCameraIdentities = {camera};
+			auto game = std::make_shared<GraphicsSettingsSnapshot>();
+			game->lifecycle = {1u, 0u, 2u, 3u};
+			frame.graphicsSettings = game;
+			frame.graphicsSettingsLifecycle = game->lifecycle;
+			const GraphicsTarget prior{GraphicsScope::Camera, camera,
+				GraphicsViewIdentity{RenderViewType::Game, 2u, 7u, RenderOutputKind::MainRuntimeView}};
+			frame.publishedGraphicsCameraViews = {{prior, 640u, 360u}};
+			auto planned = std::make_shared<GraphicsSettingsSnapshot>(*game);
+			planned->target = prior;
+			planned->target.view->lifetimeGeneration = 8u;
+			planned->outputWidth = 641u; planned->outputHeight = 361u;
+			planned->internalWidth = 320u; planned->internalHeight = 180u;
+			planned->values = {{GraphicsSettingId::UpscalingMode, std::uint32_t{1u}},
+				{GraphicsSettingId::InternalResolutionScale, 0.5f}};
+			frame.cameraGraphicsSettings = {planned};
+
+			// The worker receives the native-swapchain sentinel. Its protected
+			// frame request carries the actual committed odd-sized extent.
+			Renderer::RenderFrameViewRequest runtime{RenderOutputKind::MainRuntimeView, RenderViewType::Game, {}, 2u};
+			auto nativeRequest = runtime;
+			nativeRequest.targetSize = {641u, 361u};
+			nativeRequest.graphicsCamera = camera;
+			frame.viewRequests = {nativeRequest};
+			Renderer::BindGraphicsCameraViewProvenance(runtime, frame, camera);
+			context.Expect(runtime.targetSize == glm::uvec2{} && runtime.graphicsView == planned->target.view
+				&& Renderer::SelectGraphicsSettingsForView(frame, runtime) == planned,
+				"The runtime must bind its new matching temporal plan without replacing its swapchain route.");
+			context.Expect(frame.publishedGraphicsCameraViews.size() == 1u
+				&& frame.publishedGraphicsCameraViews.front().target == prior && planned->publishedFrameId == 0u,
+				"A planned runtime output must remain private until a valid frame is recorded.");
+
+			// A private plan may only match the typed extent and current backend.
+			++planned->lifecycle.backendResourceGeneration;
+			Renderer::BindGraphicsCameraViewProvenance(runtime, frame, camera);
+			context.Expect(!runtime.graphicsView, "An old view at another extent must not mask a stale runtime plan.");
+			planned->lifecycle = game->lifecycle;
+			planned->internalWidth = 321u;
+			Renderer::BindGraphicsCameraViewProvenance(runtime, frame, camera);
+			context.Expect(!runtime.graphicsView, "The odd native extent must use the rounded-down internal grid.");
+			planned->internalWidth = 320u;
+			frame.viewRequests.push_back(nativeRequest);
+			Renderer::BindGraphicsCameraViewProvenance(runtime, frame, camera);
+			context.Expect(!runtime.graphicsView, "Two physical requests cannot authorize one native camera lifetime.");
 		});
 
 		registry.Add("Renderer.PostProcess.Foundation.HalfExtentCaptureRequiresMatchingTypedConfiguration", [](TestContext& context) {

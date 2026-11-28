@@ -38,6 +38,9 @@
 #include "Engine/Renderer/GraphicsSettings/PostProcessDiagnostics.h"
 #include "Engine/Renderer/Terrain/TerrainRenderProxyRegistry.h"
 #include "Engine/Renderer/RHI/Vulkan/VulkanContext.h"
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#endif
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Scene/SceneGraphRuntime.h"
 #include "Engine/Scene/Serializer.h"
@@ -3115,9 +3118,26 @@ void MainEditorSubsystem::CaptureViewportDrawDataUses()
 			}
 		}
 	}
+	bool inspectViewportEvidence = trace != nullptr;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	// Test runs observe the ordinary docked Game image; they never insert a
+	// draw or registers a substitute texture. Normal builds keep the old path.
+	const auto* matrixRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT");
+	const auto* matrixNonce = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_RUN_NONCE");
+	const auto* matrixHost = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_HOST_TYPE");
+	const auto* sequenceHost = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_SEQUENCE_HOST_TYPE");
+	const bool observeTestGame = (matrixRoot && *matrixRoot && matrixNonce && *matrixNonce
+		&& matrixHost && std::strcmp(matrixHost, "EditorGameView") == 0)
+		|| (TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled()
+			&& sequenceHost && std::strcmp(sequenceHost, "EditorGameView") == 0);
+	inspectViewportEvidence |= observeTestGame;
+	if (observeTestGame && !vulkan)
+		if (auto* renderer = ctx && ctx->engine ? ctx->engine->GetSystem<RenderSystem>() : nullptr)
+			vulkan = dynamic_cast<VulkanContext*>(renderer->GetContext());
+#endif
 	if (drawData == nullptr) return;
-	const float framebufferWidth = trace ? drawData->DisplaySize.x * drawData->FramebufferScale.x : 0.0f;
-	const float framebufferHeight = trace ? drawData->DisplaySize.y * drawData->FramebufferScale.y : 0.0f;
+	const float framebufferWidth = inspectViewportEvidence ? drawData->DisplaySize.x * drawData->FramebufferScale.x : 0.0f;
+	const float framebufferHeight = inspectViewportEvidence ? drawData->DisplaySize.y * drawData->FramebufferScale.y : 0.0f;
 	const bool usableFramebuffer = std::isfinite(framebufferWidth) && std::isfinite(framebufferHeight)
 		&& framebufferWidth >= 1.0f && framebufferHeight >= 1.0f
 		&& framebufferWidth < static_cast<float>(std::numeric_limits<std::uint32_t>::max())
@@ -3140,7 +3160,7 @@ void MainEditorSubsystem::CaptureViewportDrawDataUses()
 		{
 			void* descriptor = reinterpret_cast<void*>(command.GetTexID());
 			viewportTextures.MarkDrawDataUse(descriptor);
-			if (!trace || !usableFramebuffer || command.ElemCount == 0 || command.UserCallback != nullptr) continue;
+			if (!inspectViewportEvidence || !usableFramebuffer || command.ElemCount == 0 || command.UserCallback != nullptr) continue;
 			std::array<float, 4> clip{
 				(command.ClipRect.x - drawData->DisplayPos.x) * drawData->FramebufferScale.x,
 				(command.ClipRect.y - drawData->DisplayPos.y) * drawData->FramebufferScale.y,
@@ -3151,7 +3171,16 @@ void MainEditorSubsystem::CaptureViewportDrawDataUses()
 			clip[2] = std::min(framebufferWidth, clip[2]); clip[3] = std::min(framebufferHeight, clip[3]);
 			if (clip[2] - clip[0] < 1.0f || clip[3] - clip[1] < 1.0f) continue;
 			const auto registration = viewportTextures.FindDescriptor(descriptor);
-			if (!registration || registration->kind != TerraEngine::Editor::ViewportTextureKind::Scene) continue;
+			if (!registration) continue;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+			if (observeTestGame && vulkan && registration->kind == TerraEngine::Editor::ViewportTextureKind::Game)
+			{
+				// This is the actual retained descriptor referenced by a nonempty,
+				// unclipped UI command. Native code joins it to queue acceptance.
+				vulkan->ObserveGameViewGraphicsEditorSample(registration->imageView, registration->resourceGeneration);
+			}
+#endif
+			if (!trace || registration->kind != TerraEngine::Editor::ViewportTextureKind::Scene) continue;
 			++trace->sceneCommandCount;
 			auto found = std::find_if(trace->samples.begin(), trace->samples.begin() + trace->sampleCount,
 				[descriptor](const auto& sample) { return sample.registration.descriptor == descriptor; });

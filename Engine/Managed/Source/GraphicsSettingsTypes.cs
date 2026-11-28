@@ -85,10 +85,8 @@ namespace TerraEngine
 	/// <summary>Selects standalone AA. Query actual target support before combining with reconstruction.</summary>
 	public enum GraphicsAntiAliasingMode : uint { Off = 0, FXAA = 1, SMAA = 2, CMAA2 = 3, MSAA = 4, TAA = 5 }
 
-	/// <summary>Selects independent reconstruction; temporal upscaling requires standalone AA Off.</summary>
+	/// <summary>Selects independent reconstruction; exact target capabilities qualify its combination with AA and VRS.</summary>
 	public enum GraphicsUpscalingMode : uint { Off = 0, Temporal = 1 }
-
-	/// <summary>Selects a real supported raster path without a validation or debug route override.</summary>
 
 	/// <summary>Selects a fixed or adaptive exposure in a graphics settings batch.</summary>
 	public enum GraphicsExposureMode : uint { Legacy = 0, Fixed = 1, Automatic = 2 }

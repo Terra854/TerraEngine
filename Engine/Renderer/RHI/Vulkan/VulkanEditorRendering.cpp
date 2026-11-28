@@ -89,6 +89,11 @@ TerraEngine::Renderer::Vulkan::EditorPresentResult VulkanContext::PresentEditor(
 	std::function<void(void*)> renderUI, bool captureWindowProof) {
 	std::lock_guard<std::recursive_mutex> stateLock(impl->deviceStateMutex);
 	using namespace TerraEngine::Renderer::Vulkan;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// A new UI attempt must observe its own draw data. Failed or skipped
+	// attempts cannot donate descriptor proof to a later same-slot submission.
+	impl->AcceptGameViewGraphicsEditorSample(impl->currentFrame, 0u);
+#endif
 	EditorPresentResult result{};
 	if (!impl->editorMode || !impl->initialized || impl->deviceLost) {
 		result.outcome = impl->deviceLost ? EditorPresentOutcome::DeviceLost : EditorPresentOutcome::Skipped;
@@ -120,6 +125,9 @@ TerraEngine::Renderer::Vulkan::EditorPresentResult VulkanContext::PresentEditor(
 	}
 	// The project hub can present without BeginFrame. Settle this slot before
 	// its reset even on that path so a skipped acquisition cannot strand owners.
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	impl->CompleteGameViewGraphicsCapture(impl->currentFrame, impl->inFlightFences[impl->currentFrame]);
+#endif
 	if (!impl->postProcessTargets.empty() || !impl->retiredPostProcessTargets.empty()) {
 		impl->ObservePostProcessFrameCompletion(impl->currentFrame, impl->inFlightFences[impl->currentFrame]);
 		impl->DrainRetiredPostProcessTargets();
@@ -458,6 +466,12 @@ TerraEngine::Renderer::Vulkan::EditorPresentResult VulkanContext::PresentEditor(
 	}
 
 	result.submissionSerial = impl->editorCompletionTracker.RecordSubmission(impl->currentFrame);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// Only the successful ordinary UI submission can accept the observed Game
+	// descriptor. Its readback receives this very frame-slot fence below.
+	if (result.submissionSerial != 0u)
+		impl->AcceptGameViewGraphicsEditorSample(impl->currentFrame, result.submissionSerial);
+#endif
 	// UI submission fences the accepted offscreen scene commands in queue order.
 	impl->MarkPostProcessCommandsSubmitted({}, impl->currentFrame, impl->inFlightFences[impl->currentFrame]);
 	// Finished-image UI descriptors can outlive the target replacement. Record

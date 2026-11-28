@@ -16,8 +16,35 @@ param(
 	[Parameter(Mandatory)][string]$OutputDirectory,
 	[ValidateRange(1024,65535)][int]$McpPort = 43207,
 	[ValidateRange(60,1800)][int]$TimeoutSeconds = 300,
-	[switch]$SpatialAA
+	[switch]$SpatialAA,
+	[switch]$GameViewGraphicsMatrix,
+	[switch]$GameViewGraphicsPrecedence,
+	[switch]$SensitiveRateWitness,
+	[string]$MatrixProjectRoot = '',
+	[string]$MatrixScene = 'Assets/Scenes/MovingEdges.tescene'
 )
+if ($SensitiveRateWitness -and !$GameViewGraphicsMatrix) { throw 'The sensitive-rate fixture requires the Game View graphics matrix.' }
+if ($GameViewGraphicsPrecedence) {
+	if ($SpatialAA -or $GameViewGraphicsMatrix) { throw 'Select one independent installed fixture lane.' }
+	Import-Module (Join-Path $PSScriptRoot 'GameViewGraphicsPrecedence.psm1') -Force
+	$precedenceTimeout = if ($PSBoundParameters.ContainsKey('TimeoutSeconds')) { $TimeoutSeconds } else { 900 }
+	$result = Invoke-GameViewGraphicsPrecedence -InstallRoot $InstallRoot -OutputDirectory $OutputDirectory -McpPort $McpPort -TimeoutSeconds $precedenceTimeout
+	Write-Output $result.evidence
+	if ($result.status -ceq 'Failed') { exit 1 }
+	if ($result.status -ceq 'Unverified') { exit 2 }
+	return
+}
+if ($GameViewGraphicsMatrix) {
+	if ($SpatialAA) { throw 'Select one independent installed fixture lane.' }
+	Import-Module (Join-Path $PSScriptRoot 'GameViewGraphicsMatrix.psm1') -Force
+	$matrixTimeout = if ($PSBoundParameters.ContainsKey('TimeoutSeconds')) { $TimeoutSeconds } else { 900 }
+	$result = Invoke-GameViewGraphicsMatrix -InstallRoot $InstallRoot -OutputDirectory $OutputDirectory -McpPort $McpPort `
+		-TimeoutSeconds $matrixTimeout -MatrixProjectRoot $MatrixProjectRoot -MatrixScene $MatrixScene -SensitiveRateWitness:$SensitiveRateWitness
+	Write-Output $result.evidence
+	if ($result.status -ceq 'Failed') { exit 1 }
+	if ($result.status -ceq 'Unverified') { exit 2 }
+	return
+}
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $install = [IO.Path]::GetFullPath($InstallRoot)

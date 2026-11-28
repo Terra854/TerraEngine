@@ -139,6 +139,8 @@ private:
 	glm::vec3 m_ReservedPoseRotation{0.0f};
 	bool m_ReservedPoseOrthographic = false;
 	float m_ReservedPoseFov = 0.0f;
+	// Orthographic zoom changes projection without moving the canonical camera.
+	float m_ReservedPoseOrthographicHeight = 0.0f;
 	bool m_LastSubmittedPoseValid = false;
 	TerraEngine::Scene::WorldPosition m_LastSubmittedPosePosition{};
 	glm::mat4 m_LastSubmittedView{1.0f};

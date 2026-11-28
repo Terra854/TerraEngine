@@ -6,6 +6,9 @@
 
 #include "SystemScheduler.h"
 #include "FrameWorkloadProfiling.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#endif
 
 #include "Core/Object/ObjectManager.h"
 #include "Core/SystemBase.h"
@@ -370,6 +373,15 @@ namespace TerraEngine::Scheduling {
 			{ "GraphicsSettingsRequestQueue", "Owned typed graphics settings requests and their target lifetimes.", "The protected renderer admits a copied request for worker validation." },
 			{ "GraphicsSettingsPreparedCandidates", "Immutable validated settings candidates and native resource preparation receipts.", "Workers prepare copied CPU settings. The protected renderer validates native resource receipts before committing." },
 			{ "GraphicsSettingsEffectiveSnapshots", "Immutable game and camera graphics settings used by a sealed view.", "Only protected renderer publication replaces an effective snapshot." },
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			{ "GameViewTemporalReplayPermit", "Validation-only frozen pose and authorization for one normal Game frame.", "Only the protected post-Animation boundary arms a permit. A real queue submission consumes it." },
+#endif
+			// The preview has its own queue and immutable publication. Its native
+			// completion can settle only the captured camera and target lifetime.
+			{ "GameViewGraphicsRequestQueue", "Typed editor Game View preview edits for the current project and camera.", "Editor PostFrame queues edits. The next protected renderer capture drains them." },
+			{ "GameViewGraphicsPreparedCandidate", "Copied preview settings paired with the exact Game View raster target.", "Protected renderer capture prepares the candidate before native resource qualification." },
+			{ "GameViewGraphicsNativeCompletion", "Native qualification for one prepared preview candidate.", "Backend commit records the result for protected renderer capture to consume." },
+			{ "GameViewGraphicsPublication", "Immutable accepted Game View settings, sources, extents, and edit status.", "Protected renderer capture publishes the whole snapshot. Editor PostFrame only reads it." },
 			// Transient validation has its own ingress and copied publication. Register
 			// every declared resource so the production startup validator can prove
 			// worker preparation does not read a mutable automation request directly.
@@ -1335,6 +1347,23 @@ namespace TerraEngine::Scheduling {
 				|| (physicsPublicationState.active && physicsPublicationPending);
 			workload.reads = { "SceneMutationQueue" };
 			workload.writes = { "SceneMutationQueue" };
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			// Only an opted-in Testing host owns fixture input at these existing
+			// barriers. Report its actual live resources in frame diagnostics.
+			if(TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled())
+			{
+				if(point.name == "After Scripting")
+				{
+					workload.reads.insert(workload.reads.end(), {"ObjectManager", "GraphicsSettingsEffectiveSnapshots", "Window", kResourceAnimationAuthorityFrame});
+					workload.writes.insert(workload.writes.end(), {"ObjectManager", "SceneGraph", kResourceAnimationCommandQueues, "Window", "GameViewTemporalReplayPermit"});
+				}
+				else if(point.name == "Before Physics")
+				{
+					workload.reads.insert(workload.reads.end(), {"ObjectManager", kResourceAnimationAuthorityFrame, kResourceAnimationCommandQueues});
+					workload.writes.push_back("GameViewTemporalReplayPermit");
+				}
+			}
+#endif
 			// Flushes use the same reserved global order blocks as system workloads.
 			// This keeps an After-Phase flush after every local workload in that phase.
 			workload.executionOrder = executionOrder * 1024U;

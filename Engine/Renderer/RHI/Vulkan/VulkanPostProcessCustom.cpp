@@ -151,30 +151,6 @@ namespace TerraEngine::Renderer::Vulkan
 			if(offset>=shader.stringTable.size()) return {};const auto value=shader.stringTable.substr(offset);
 			const auto end=value.find('\0');return end==std::string_view::npos?std::string_view{}:value.substr(0,end);
 		}
-		// Bounded entry check on the supplied actual module, not a filename or
-		// metadata claim. Full validation remains the shader compiler/device lane.
-		bool Entry(std::span<const std::uint32_t> words,std::uint32_t model,std::string_view name)
-		{
-			if(words.size()<5||words[0]!=0x07230203u) return false;
-			bool found=false;
-			for(std::size_t i=5;i<words.size();)
-			{
-				const auto count=words[i]>>16,op=words[i]&0xffffu;if(!count||count>words.size()-i) return false;
-				if(op==15)
-				{
-					if(count<4) return false;
-					const auto* text=reinterpret_cast<const char*>(&words[i+3]);const auto limit=(count-3)*4;
-					const auto* end=static_cast<const char*>(std::memchr(text,0,limit));if(!end) return false;
-					if(words[i+1]==model&&std::string_view(text,static_cast<std::size_t>(end-text))==name) { if(found) return false; found=true; }
-				}
-				// The bundled vertex-free stage must not sneak in descriptor or
-				// push-constant obligations absent from the custom fragment schema.
-				if(model==0&&((op==71&&count>=3&&(words[i+2]==33||words[i+2]==34))
-					||(op==59&&count>=4&&words[i+3]==9))) return false;
-				i+=count;
-			}
-			return found;
-		}
 		struct Modules
 		{
 			VkDevice device;VkShaderModule vertex=VK_NULL_HANDLE,fragment=VK_NULL_HANDLE;
@@ -231,7 +207,8 @@ namespace TerraEngine::Renderer::Vulkan
 				"Custom pass requires the exact published SPIR-V fragment entry.");
 			std::vector<std::uint32_t> fragment(shader.bytecode.size()/4);
 			if(!fragment.empty()) std::memcpy(fragment.data(),shader.bytecode.data(),shader.bytecode.size());
-			Require(Entry(fragment,4,d.entryPoint)&&Entry(info.fullscreenVertex,0,"main"),"Custom fragment or bundled fullscreen vertex module has an invalid entry.");
+			Require(Detail::ValidateCustomPostProcessEntry(fragment,4,d.entryPoint,false)&&ValidateCustomFullscreenMeshModule(info.fullscreenVertex),
+				"Custom fragment or bundled resource-free fullscreen mesh module has an invalid entry or ABI.");
 			Resource::PostProcessEffectParameterReflection reflection;
 			Require(Resource::ReflectPostProcessEffectParameters(shader,reflection,reason)&&reflection.parameterBytes==d.parameterBytes
 				&&reflection.parameters.size()==d.parameters.size(),"Custom parameter layout no longer matches its compiled SPIR-V.");

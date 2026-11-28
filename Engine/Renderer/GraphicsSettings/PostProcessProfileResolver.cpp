@@ -57,6 +57,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 						|| !ValidValue(descriptor, descriptor.defaultValue))
 						Reject(GraphicsRequestReason::InvalidSetting, "The copied catalog has duplicate IDs or invalid defaults.");
 					values.emplace(descriptor.id, descriptor.defaultValue);
+					gameInherited.insert(descriptor.id);
 				}
 				if (catalog.empty()) Reject(GraphicsRequestReason::InvalidSetting, "The copied setting catalog is empty.");
 				// Defaults/preset are inherited native state. Authored camera layers
@@ -79,6 +80,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				result.settings.revision = input.baseRevision;
 				for (auto& [id, value] : values) result.settings.values.push_back({id, std::move(value)});
 				result.customEffects = std::move(effects);
+				result.gameInherited.assign(gameInherited.begin(), gameInherited.end());
 				const auto* low = Find(result.settings.values, GraphicsSettingId::AutoExposureMinEV);
 				const auto* high = Find(result.settings.values, GraphicsSettingId::AutoExposureMaxEV);
 				if ((low && !std::holds_alternative<float>(*low)) || (high && !std::holds_alternative<float>(*high)))
@@ -97,6 +99,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			std::map<GraphicsSettingId, const GraphicsSettingDescriptor*> catalog;
 			std::map<GraphicsSettingId, GraphicsValue> values;
 			std::vector<TerraEngine::UUID> effects;
+			std::set<GraphicsSettingId> gameInherited;
 
 			static const GraphicsValue* Find(const std::vector<GraphicsSettingValue>& fields, GraphicsSettingId id)
 			{
@@ -130,6 +133,9 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				{
 					if (!seen.insert(field.id).second) Reject(GraphicsRequestReason::InvalidSetting, "One layer contains duplicate setting IDs.");
 					Validate(field, authored); values[field.id] = field.value;
+					// Same-value authored writes are still authoritative dependency
+					// changes; comparing final numbers would lose their provenance.
+					if(authored) gameInherited.erase(field.id);
 				}
 			}
 
@@ -159,8 +165,11 @@ namespace TerraEngine::Renderer::GraphicsSettings
 						// finite opposite-sign float endpoints, then revalidate ranges.
 						float blended = static_cast<float>(double(*previous) * (1.0 - double(weight)) + double(*scalar) * double(weight));
 						Validate({id, blended}, true); values[id] = blended;
+						// A partial blend retains an existing dependency but cannot
+						// restore one removed by an earlier fully authored layer.
+						if(weight >= 1.0f) gameInherited.erase(id);
 					}
-					else if (weight >= 0.5f) { Validate({id, *value}, true); values[id] = *value; }
+					else if (weight >= 0.5f) { Validate({id, *value}, true); values[id] = *value; gameInherited.erase(id); }
 				}
 				std::set<TerraEngine::UUID> references;
 				for (const auto& id : profile.customEffects)
@@ -228,7 +237,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 					else if (descriptor.valueKind == GraphicsValueKind::Unsigned32
 						&& std::find(descriptor.options.begin(), descriptor.options.end(), GraphicsValue{std::uint32_t{0}}) != descriptor.options.end()) off = std::uint32_t{0};
 					else Reject(GraphicsRequestReason::InvalidValue, "A player disable requires a declared Boolean or enum Off value.");
-					Validate({id, off}, true); values[id] = std::move(off);
+					Validate({id, off}, true); values[id] = std::move(off); gameInherited.erase(id);
 				}
 			}
 		};

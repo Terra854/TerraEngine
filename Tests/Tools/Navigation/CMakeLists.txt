@@ -1,4 +1,20 @@
 # Real-engine navigation evidence runner used only by installed acceptance.
+if(WIN32)
+	# The navigation argument test records the actual Windows child argv.
+	add_executable(TerraEngine-NativeArgvReceipt Fixtures/NativeArgvReceipt.cpp)
+	target_compile_features(TerraEngine-NativeArgvReceipt PRIVATE cxx_std_20)
+	target_include_directories(TerraEngine-NativeArgvReceipt PRIVATE
+		"${PROJECT_SOURCE_DIR}/External/json/single_include")
+	target_link_libraries(TerraEngine-NativeArgvReceipt PRIVATE user32)
+	if(MSVC)
+		set_property(TARGET TerraEngine-NativeArgvReceipt PROPERTY
+			MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+	endif()
+	# Match the installed protocol script's location under the Testing tree.
+	install(TARGETS TerraEngine-NativeArgvReceipt
+		RUNTIME DESTINATION "${CMAKE_BINARY_DIR}/Build/Tests/Tools/Navigation")
+endif()
+
 # Capture compiler provenance at configure time; the installed runner cannot
 # infer a compiler version from whatever happens to be on the user's PATH.
 # Developer shells may omit Git from PATH. Resolve its executable once rather

@@ -55,6 +55,22 @@ namespace TerraEngine::Renderer
 		bool staleReferenceFrame = false;
 	};
 
+	// Value-only identity captured before native preparation. Camera/view lifetimes
+	// come from the protected owner; workers never reconstruct them from live ECS.
+	// Pass/history generations are owner-issued compatibility epochs, not Vulkan
+	// handles or hashes. A completion must match every field before publication.
+	struct GraphicsCameraCandidateIdentity
+	{
+		GraphicsSettings::GraphicsTarget target{};
+		GraphicsSettings::GraphicsLifecycleStamp lifecycle{};
+		GraphicsSettings::GraphicsRevision settingsRevision = 0;
+		std::uint32_t internalWidth = 0, internalHeight = 0;
+		std::uint32_t outputWidth = 0, outputHeight = 0;
+		std::uint64_t physicalPassGeneration = 0;
+		std::uint64_t historyCompatibilityGeneration = 0;
+		bool operator==(const GraphicsCameraCandidateIdentity&) const = default;
+	};
+
 	// Evidence from an accepted camera presentation. The protected owner assigns
 	// a stable view lifetime and keeps these registrations only while eligible.
 	struct PublishedGraphicsCameraView
@@ -63,6 +79,9 @@ namespace TerraEngine::Renderer
 		std::uint32_t width = 0, height = 0;
 		std::uint32_t publicationIndex = 0;
 		std::uint32_t spatialAAModeMask = 1u;
+		// Absent for legacy registrations. Native qualification supplies this exact
+		// footprint before the protected boundary replaces an accepted candidate.
+		std::optional<GraphicsCameraCandidateIdentity> candidateIdentity;
 	};
 
 	struct RenderFrameSnapshot
@@ -100,6 +119,8 @@ namespace TerraEngine::Renderer
 		std::optional<GraphicsSettings::GraphicsViewIdentity> sceneGraphicsView;
 		std::vector<std::shared_ptr<const GraphicsSettings::GraphicsSettingsSnapshot>> cameraGraphicsSettings;
 		std::vector<std::shared_ptr<const GraphicsSettings::PostProcessAuthoringFrame>> cameraPostProcessAuthoring;
+		// Only the bound editor Game output may consume this qualified preview.
+		std::shared_ptr<const GraphicsSettings::GraphicsSettingsSnapshot> gameViewGraphicsSettings;
 		std::vector<GraphicsSettings::GraphicsCameraTarget> graphicsCameraIdentities;
 		std::vector<PublishedGraphicsCameraView> publishedGraphicsCameraViews;
 		// Committed values can outlive a backend rebuild. The current captured

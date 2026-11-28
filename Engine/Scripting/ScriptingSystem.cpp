@@ -1695,6 +1695,9 @@ TerraEngine::Scheduling::SystemDeclaration ScriptingSystem::SchedulerDeclaration
 	declaration.reads = { "SceneGraph", "Resources", "RuntimeTime",
 		// Settings queries retain the most recent immutable renderer publication.
 		"GraphicsSettingsEffectiveSnapshots",
+		// The authored camera/effect bridge has its own copied publications and
+		// scene outcomes; ordinary graphics snapshots do not cover these reads.
+		"PostProcessAuthoringPublications", "PostProcessAuthoringSceneReceipts",
 		TerraEngine::Scheduling::kResourceAnimationManagedCallbackBatches,
 		TerraEngine::Scheduling::kResourceLocomotionComponents,
 		TerraEngine::Scheduling::kResourcePhysicsCharacterStatePackets,
@@ -1709,6 +1712,7 @@ TerraEngine::Scheduling::SystemDeclaration ScriptingSystem::SchedulerDeclaration
 		TerraEngine::Scheduling::kResourceAnimationRagdollMappings };
 	declaration.writes = { "Scripting", "ObjectManager", "SceneMutationQueue", "RuntimeTimeQueue",
 		"GraphicsSettingsRequestQueue", TerraEngine::Scheduling::kResourceRuntimeRenderSettingsQueue,
+		"PostProcessAuthoringRequestQueue",
 		TerraEngine::Scheduling::kResourceLocomotionCommands,
 		TerraEngine::Scheduling::kResourceLocomotionAuthority,
 		TerraEngine::Scheduling::kResourceLocomotionObservations,

@@ -858,7 +858,7 @@ terraengine_add_correctness_slice(Editor.AudioControlPersistence TerraEngine-Edi
 
 # Decode the actual MCP image item and retain the existing rejection cases.
 terraengine_add_correctness_slice(Editor.RenderCaptureContracts TerraEngine-EditorTests Editor.MCP.CameraImages 14)
-terraengine_add_correctness_slice(Editor.PostProcessView TerraEngine-EditorTests PostProcess.View 3)
+terraengine_add_correctness_slice(Editor.PostProcessView TerraEngine-EditorTests PostProcess.View 19)
 
 # Review regressions invoke real MainEditor, window drawing and authoring code.
 # Reuse the maintained application source/link closure, replacing only its
@@ -933,7 +933,7 @@ if(WIN32)
 	# The real compiler process seam needs an actual native child to test handle
 	# ownership; keep it beside the runner in both maintained layouts.
 	add_executable(TerraEngineCompilerProcessFixture
-		${CMAKE_SOURCE_DIR}/Tests/Tools/CodeQuality/Fixtures/CompilerProcess/CompilerProcessChild.cpp)
+		${CMAKE_SOURCE_DIR}/Tests/Editor/AssetPipeline/Fixtures/CompilerProcessChild.cpp)
 	target_compile_features(TerraEngineCompilerProcessFixture PRIVATE cxx_std_20)
 	set_target_properties(TerraEngineCompilerProcessFixture PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 	add_dependencies(TerraEngine-EditorReviewTests TerraEngineCompilerProcessFixture)

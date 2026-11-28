@@ -100,7 +100,7 @@ VulkanContext::GetPostProcessDiagnostics(
 	// have an active prior setting, whose GPU duration belongs to that setting.
 	if(correlatedRequest && correlatedRequest->state == GraphicsRequestState::Rejected
 		&& std::any_of(correlatedRequest->affectedSettings.begin(), correlatedRequest->affectedSettings.end(),
-			[](const auto id) { return id >= GraphicsSettingId::AntiAliasingMode; }))
+			IsCameraPostProcessSetting))
 	{
 		diagnostic.state = PostProcessEffectState::Rejected;
 		diagnostic.reason = correlatedRequest->reason == GraphicsRequestReason::Unsupported

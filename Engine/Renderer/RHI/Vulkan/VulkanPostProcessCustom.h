@@ -4,10 +4,53 @@
 #include "VulkanPostProcessHistory.h"
 #include <volk.h>
 #include <cstddef>
+#include <cstring>
 #include <optional>
+#include <span>
+#include <string_view>
 
 namespace TerraEngine::Renderer::Vulkan
 {
+	namespace Detail
+	{
+		// Shared bounded entry parser for the actual fragment and fullscreen
+		// module. The resource-free path also requires exactly one entry point.
+		inline bool ValidateCustomPostProcessEntry(std::span<const std::uint32_t> words,
+			std::uint32_t model, std::string_view expected, bool resourceFree) noexcept
+		{
+			if(words.size() < 5 || words[0] != 0x07230203u) return false;
+			bool found = false;
+			for(std::size_t offset = 5; offset < words.size();)
+			{
+				const auto count = words[offset] >> 16u, opcode = words[offset] & 0xffffu;
+				if(!count || count > words.size() - offset) return false;
+				if(opcode == 15u) // OpEntryPoint
+				{
+					if(count < 4) return false;
+					const auto* name = reinterpret_cast<const char*>(&words[offset + 3]);
+					const auto* end = static_cast<const char*>(std::memchr(name, 0, (count - 3u) * sizeof(std::uint32_t)));
+					if(!end) return false;
+					const bool matches = words[offset + 1] == model && std::string_view(name, static_cast<std::size_t>(end - name)) == expected;
+					if(resourceFree && !matches) return false;
+					if(matches) { if(found) return false; found = true; }
+				}
+				// Binding/DescriptorSet decorations and PushConstant variables are
+				// obligations absent from the bundled fullscreen stage's ABI.
+				if(resourceFree && ((opcode == 71u && count >= 3 && (words[offset + 2] == 33u || words[offset + 2] == 34u))
+					|| (opcode == 59u && count >= 4 && words[offset + 3] == 9u))) return false;
+				offset += count;
+			}
+			return found;
+		}
+	}
+	// MeshEXT is the execution model emitted by the bundled Vulkan fullscreen
+	// shader. This CPU ABI check precedes native object creation; it does not
+	// replace compiler SPIR-V validation or actual device feature qualification.
+	[[nodiscard]] inline bool ValidateCustomFullscreenMeshModule(std::span<const std::uint32_t> words) noexcept
+	{
+		constexpr std::uint32_t meshExecutionModel = 5365u;
+		return Detail::ValidateCustomPostProcessEntry(words, meshExecutionModel, "main", true);
+	}
 	enum class CustomPostProcessDepthEncoding : std::uint8_t { None,VulkanStandardZ };
 	// Motion float4 = previousUV-currentUV, previous device depth, validity.
 	enum class CustomPostProcessMotionEncoding : std::uint8_t { None,PreviousUvDeltaDepthValidity };
@@ -44,7 +87,8 @@ namespace TerraEngine::Renderer::Vulkan
 		VkPhysicalDevice physicalDevice=VK_NULL_HANDLE;
 		VkDevice device=VK_NULL_HANDLE;
 		std::shared_ptr<const PreparedPostProcessCustomPass> prepared;
-		// Exact installed fullscreen mesh SPIR-V, entry main.
+		// Exact installed fullscreen MeshEXT SPIR-V, entry main. The legacy
+		// field name remains compatible with the chain/view creation packets.
 		std::span<const std::uint32_t> fullscreenVertex;
 		CustomPostProcessStage stage=CustomPostProcessStage::HdrScene;
 		CustomPostProcessDomain domain=CustomPostProcessDomain::LinearHdr;

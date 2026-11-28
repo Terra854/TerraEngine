@@ -180,10 +180,19 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				descriptor.minimum=1u; descriptor.maximum=capabilities.maxAnisotropy;
 				for(std::uint32_t option : {1u,2u,4u,8u,16u}) if(option <= capabilities.maxAnisotropy) descriptor.options.emplace_back(option);
 				descriptor.activation=GraphicsActivation::Rebuild; break;
-			case GraphicsSettingId::VariableRateShading: case GraphicsSettingId::ValidationEnabled:
+			case GraphicsSettingId::VariableRateShading:
+				descriptor.activation=GraphicsActivation::Rebuild;
+				descriptor.cameraScope=true;
+				descriptor.options.emplace_back(false);
+				if(capabilities.vrsSupported) descriptor.options.emplace_back(true);
+				descriptor.detail=capabilities.vrsSupported
+					? "The camera rebuild qualifies the exact coverage count and fragment rates."
+					: "The Vulkan adapter has no qualified per-view fragment shading rate attachment.";
+				break;
+			case GraphicsSettingId::ValidationEnabled:
 				descriptor.activation=GraphicsActivation::NextLaunch;
 				descriptor.options.emplace_back(false);
-				if(field.id == GraphicsSettingId::VariableRateShading ? capabilities.vrsSupported : capabilities.validationSupported) descriptor.options.emplace_back(true);
+				if(capabilities.validationSupported) descriptor.options.emplace_back(true);
 				descriptor.detail="Activation requires Vulkan backend initialization; current native effective state must be queried separately."; break;
 			case GraphicsSettingId::DebugEnabled: case GraphicsSettingId::VirtualGeometryDebugVisualizationMode:
 				descriptor.activation=GraphicsActivation::DevelopmentOnly; descriptor.available=capabilities.developmentDiagnostics;
@@ -243,7 +252,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			if(mode == 0 || (capabilities.spatialAAModeMask & (1u << mode)) != 0) aa.options.emplace_back(mode);
 		if(capabilities.msaa4Supported) aa.options.emplace_back(std::uint32_t{4});
 		if(capabilities.taaSupported) aa.options.emplace_back(std::uint32_t{5});
-		aa.detail = "4x MSAA, TAA and temporal upscaling support mesh raster with VRS off.";
+		aa.detail = "The selected mesh raster and AA passes are qualified for the active camera.";
 		catalog.push_back(std::move(aa));
 		const bool upscaleSupported = capabilities.temporalUpscalingSupported;
 		for(const auto id : {GraphicsSettingId::InternalResolutionScale, GraphicsSettingId::UpscalingMode,
@@ -263,7 +272,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				field.minimum = 0.5f; field.maximum = 1.0f;
 				field.options = {1.0f};
 				if(upscaleSupported) field.options.emplace_back(0.5f);
-				field.detail = "Half width and height requires temporal upscaling with standalone AA Off.";
+				field.detail = "Temporal upscaling renders at half width and height.";
 			}
 			else if(id == GraphicsSettingId::UpscalingSharpness)
 			{
@@ -282,7 +291,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				field.options = {std::uint32_t{0}};
 				field.name = "postProcess.upscalingMode";
 				if(upscaleSupported) field.options.emplace_back(std::uint32_t{1});
-				field.detail = "Temporal upscaling requires VRS off, half internal extent and standalone AA Off.";
+				field.detail = "Temporal upscaling preserves the selected AA and VRS when the camera qualifies them.";
 			}
 			catalog.push_back(std::move(field));
 		}
@@ -323,10 +332,9 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			return GraphicsRequestReason::Unsupported;
 		return GraphicsRequestReason::None;
 	}
-	GraphicsRequestReason ResolveGraphicsAAConfiguration(std::span<const GraphicsSettingValue> values, GraphicsAAConfiguration& configuration) noexcept
+	GraphicsRequestReason DeriveGraphicsAAConfiguration(std::span<const GraphicsSettingValue> values, GraphicsAAConfiguration& configuration) noexcept
 	{
 		GraphicsAAConfiguration next;
-		bool vrs = false;
 		for(const auto& field : values)
 		{
 			if(field.id == GraphicsSettingId::AntiAliasingMode || field.id == GraphicsSettingId::UpscalingMode)
@@ -346,22 +354,68 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			{
 				const auto* enabled = std::get_if<bool>(&field.value);
 				if(!enabled) return GraphicsRequestReason::InvalidValue;
-				vrs = *enabled;
+				next.variableRateShading = *enabled;
 			}
 		}
 		if(next.internalScale <= 0.0f || next.sharpening < 0.0f || next.sharpening > 1.0f) return GraphicsRequestReason::InvalidValue;
 		const bool upscale = next.upscaling == GraphicsUpscalingMode::Temporal;
-		const bool coverage = next.antiAliasing == GraphicsAntiAliasingMode::MSAA;
-		const bool temporal = next.antiAliasing == GraphicsAntiAliasingMode::TAA;
-		// Qualify the complete tuple before deriving any new effective metadata.
-		// Additional renderer/VRS combinations must be implemented and qualified
-		// explicitly before expanding these initial supported configurations.
-		if(vrs && (coverage || temporal || upscale)) return GraphicsRequestReason::Unsupported;
-		if(upscale ? (next.antiAliasing != GraphicsAntiAliasingMode::Off || next.internalScale != 0.5f)
+		if(upscale ? next.internalScale != 0.5f
 			: (next.internalScale != 1.0f || next.sharpening != 0.0f)) return GraphicsRequestReason::Unsupported;
-		next.sampleCount = coverage ? 4u : 1u;
+		next.sampleCount = next.antiAliasing == GraphicsAntiAliasingMode::MSAA ? 4u : 1u;
 		configuration = next;
 		return GraphicsRequestReason::None;
+	}
+
+	GraphicsRasterQualification QualifyGameViewRasterConfiguration(const GraphicsAAConfiguration& configuration,
+		const GraphicsCameraRasterCapabilities& capabilities, std::uint64_t expectedBackendGeneration,
+		std::uint32_t rasterWidth, std::uint32_t rasterHeight) noexcept
+	{
+		if (!expectedBackendGeneration || capabilities.backendResourceGeneration != expectedBackendGeneration)
+			return GraphicsRasterQualification::StaleDevice;
+		if (!rasterWidth || !rasterHeight) return GraphicsRasterQualification::InvalidExtent;
+		if (configuration.sampleCount == 4u)
+		{
+			if (!capabilities.coverage4Qualified) return GraphicsRasterQualification::Coverage4Unavailable;
+			if (configuration.UsesTemporalResolve() && !capabilities.sampleZeroMotion4Qualified)
+				return GraphicsRasterQualification::Motion4Unavailable;
+		}
+		if (!configuration.variableRateShading) return GraphicsRasterQualification::Qualified;
+		if (!capabilities.vrsAttachmentQualified || !capabilities.tileWidth || !capabilities.tileHeight)
+			return GraphicsRasterQualification::VrsAttachmentUnavailable;
+		// Only legal 1/2/4-pixel axes are encoded. Require a fine seed and an
+		// actual coarse option for this exact coverage count, never a 1x guess.
+		constexpr std::uint32_t kCoarseCodeMask = 0x776u;
+		const auto rateMask = configuration.sampleCount == 4u ? capabilities.rateCodeMask4 : capabilities.rateCodeMask1;
+		if (!(rateMask & 1u) || !(rateMask & kCoarseCodeMask))
+			return GraphicsRasterQualification::VrsRatePairUnavailable;
+		const auto tileCount = [](std::uint32_t pixels, std::uint32_t tile) { return 1u + (pixels - 1u) / tile; };
+		if (tileCount(rasterWidth, capabilities.tileWidth) > capabilities.maxRateImageWidth
+			|| tileCount(rasterHeight, capabilities.tileHeight) > capabilities.maxRateImageHeight)
+			return GraphicsRasterQualification::VrsExtentUnavailable;
+		return GraphicsRasterQualification::Qualified;
+	}
+
+	const char* GraphicsRasterQualificationDetail(GraphicsRasterQualification reason) noexcept
+	{
+		switch (reason)
+		{
+		case GraphicsRasterQualification::Qualified: return "";
+		case GraphicsRasterQualification::StaleDevice: return "The camera raster capability belongs to a replaced Vulkan device.";
+		case GraphicsRasterQualification::InvalidExtent: return "The camera has no active raster extent.";
+		case GraphicsRasterQualification::Coverage4Unavailable: return "The required four-sample camera attachments are unavailable.";
+		case GraphicsRasterQualification::Motion4Unavailable: return "Four-sample temporal reconstruction requires sample-zero depth and matching sample-frequency motion.";
+		case GraphicsRasterQualification::VrsAttachmentUnavailable: return "A compute-writable fragment shading rate attachment is unavailable.";
+		case GraphicsRasterQualification::VrsRatePairUnavailable: return "The device has no qualified coarse fragment rate for this camera coverage count.";
+		case GraphicsRasterQualification::VrsExtentUnavailable: return "The camera raster exceeds the supported shading rate attachment extent.";
+		}
+		return "The camera raster configuration is unavailable.";
+	}
+
+	GraphicsRequestReason ResolveGraphicsAAConfiguration(std::span<const GraphicsSettingValue> values, GraphicsAAConfiguration& configuration) noexcept
+	{
+		// Logical admission is independent of the current GPU. The exact-view
+		// factory qualifies coverage, motion, formats and fragment-rate pairs.
+		return DeriveGraphicsAAConfiguration(values, configuration);
 	}
 	std::uint32_t ResolveGraphicsAAInternalDimension(std::uint32_t outputDimension, const GraphicsAAConfiguration& configuration) noexcept
 	{
@@ -474,9 +528,9 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		{
 			RenderSettings resolved; ApplyLegacyQualityPreset(resolved,preset);
 			GraphicsPresetDefinition definition; definition.preset=preset;
-			// VRS is the thirteenth legacy field, but requires backend startup. A
-			// named runtime preset must remain usable as one live/rebuild request.
-			for(std::size_t index=0;index<12u;++index) definition.values.push_back({bindings[index].id,bindings[index].read(resolved,true,{})});
+			// The legacy preset includes the now-live VRS field. Keep its explicit
+			// value in the same accepted footprint as the other preset members.
+			for(std::size_t index=0;index<13u;++index) definition.values.push_back({bindings[index].id,bindings[index].read(resolved,true,{})});
 			presets.push_back(std::move(definition));
 		}
 		return presets;

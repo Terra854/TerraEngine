@@ -2,11 +2,13 @@
 
 #include <volk.h>
 #include <vk_mem_alloc.h>
+#include "VulkanCameraRasterConfiguration.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -34,7 +36,7 @@ namespace TerraEngine::Renderer::Vulkan
 	// Build the raster subpass with color and depth resolves. The caller owns
 	// the pass and records the identity resolve after rasterization.
 	VkResult CreateIndexedMsaa4RenderPass(VkDevice device, const IndexedMsaa4Attachments& attachments,
-		VkRenderPass& renderPass) noexcept;
+		VkRenderPass& renderPass, const CameraRasterRateAttachment* rate = nullptr) noexcept;
 
 	// These are copied facts from the existing protected single-sample image
 	// owner. Vulkan cannot introspect a handle's creation usage/sample count.
@@ -60,6 +62,9 @@ namespace TerraEngine::Renderer::Vulkan
 		VkRenderPass renderPass = VK_NULL_HANDLE;
 		VkFramebuffer framebuffer = VK_NULL_HANDLE;
 		bool ownsRenderPass = false;
+		std::optional<CameraRasterRateAttachment> shadingRate;
+		// Retain exact internal resolved attachments (for example scaled targets).
+		std::shared_ptr<const void> resolvedImageOwner;
 		std::array<IndexedMsaa4Image, IndexedMsaa4Attachments::Count> images{};
 		IndexedMsaa4BorrowedImage identityDestination;
 		VkImageLayout identityFinalLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
@@ -88,6 +93,12 @@ namespace TerraEngine::Renderer::Vulkan
 		bool takeRenderPassOwnership = false;
 		std::span<const std::uint32_t> identityShader;
 		std::span<const std::uint32_t> hiZSeedShader;
+		std::optional<CameraRasterRateAttachment> shadingRate;
+		// Optional only for native value-owned targets pinned through the outer
+		// bundle's borrowedOffscreenImage and completion/texture retirement ledger.
+		std::shared_ptr<const void> resolvedImageOwner;
+		// Owner-issued lifetime token for protected exact pipeline registration.
+		std::uint64_t physicalPassGeneration = 0;
 	};
 
 	// Creates no submissions, waits or initialization commands. The caller must

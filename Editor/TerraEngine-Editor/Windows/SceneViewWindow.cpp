@@ -954,6 +954,7 @@ bool SceneViewWindow::SetAutomationCamera(
 		m_ReservedPoseRotation = rotation;
 		m_ReservedPoseOrthographic = m_ToolState.projectionMode == SceneOverlay::ProjectionMode::Orthographic;
 		m_ReservedPoseFov = m_Fov;
+		m_ReservedPoseOrthographicHeight = m_OrthographicHeight;
 	}
 	m_CameraRot = rotation;
 	m_CameraPosition = normalizedPosition.position;
@@ -2692,6 +2693,9 @@ void SceneViewWindow::OnGui() {
 	{
 		const bool reservedInputMatches = m_PoseReservationPending && m_ReservedPosePosition == m_CameraPosition
 			&& m_ReservedPoseRotation == m_CameraRot && m_ReservedPoseOrthographic == orthographic && m_ReservedPoseFov == m_Fov
+			// A same-frame orthographic wheel zoom must receive its own input
+			// sequence instead of inheriting the preceding automation reservation.
+			&& (!orthographic || m_ReservedPoseOrthographicHeight == m_OrthographicHeight)
 			&& (!m_LastSubmittedPoseValid || m_LastSubmittedViewport == viewportSize);
 		// A later interactive edit must not inherit an automation pose receipt.
 		if (!reservedInputMatches && m_QueuedPoseSequence != std::numeric_limits<std::uint64_t>::max()) ++m_QueuedPoseSequence;

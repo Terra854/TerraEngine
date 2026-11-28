@@ -13,8 +13,16 @@
 #include "VulkanPostProcessMsaa.h"
 #include "VulkanPostProcessTemporalView.h"
 #include "VulkanPostProcessScaledCamera.h"
+#include "VulkanViewShadingRate.h"
+#include "VulkanCameraRasterConfiguration.h"
 #include "VulkanPostProcessScreenSpaceRaster.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsCatalog.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewRateWitnessGpu.h"
+#include "Tests/Support/PostProcessing/GameViewHudRateWitness.h"
+#include "Tests/Support/PostProcessing/GameViewGraphicsFixtureControls.h"
+#include "Tests/Support/PostProcessing/GameViewPerformanceTelemetry.h"
+#endif
 
 #include <atomic>
 
@@ -90,6 +98,125 @@ namespace TerraEngine::Tests::Review
 	}
 }
 
+bool VulkanContext::Impl::PrepareExactGameViewRaster(void* context, const PostProcessTargetBundle& target,
+	const TerraEngine::Renderer::Vulkan::PostProcessPassConfiguration& configuration,
+	TerraEngine::Renderer::Vulkan::PostProcessPassResources& passes, std::string& reason)
+{
+	using namespace TerraEngine::Renderer::Vulkan;
+	auto& owner = *static_cast<Impl*>(context);
+	const auto extent = target.internalExtent;
+	const auto samples = configuration.cameraSamples;
+	const auto colorFormat = target.sceneColor.format;
+	const auto depthFormat = configuration.depthFormat;
+	const bool multisample = samples == VK_SAMPLE_COUNT_4_BIT;
+	if (configuration.needsScaledCamera)
+	{
+		// These are resolved single-sample images. No temporal descriptor or
+		// shading-rate producer can bind before their exact owner exists.
+		ScaledCameraCreateInfo resolved;
+		resolved.physicalDevice = owner.physicalDevice;
+		resolved.device = owner.device;
+		resolved.allocator = owner.allocator;
+		resolved.colorFormat = colorFormat;
+		resolved.depthFormat = depthFormat;
+		resolved.internalExtent = extent;
+		resolved.prepareFramebuffer = false;
+		passes.scaledCamera = PrepareScaledCameraTargets(resolved, reason);
+		if (!passes.scaledCamera) return false;
+	}
+	const auto& color = passes.scaledCamera ? passes.scaledCamera->color : configuration.sceneColorSource;
+	const auto& identity = passes.scaledCamera ? passes.scaledCamera->identity : configuration.sceneIdentity;
+	const auto& depth = passes.scaledCamera ? passes.scaledCamera->depth : configuration.sceneDepth;
+	std::optional<CameraRasterRateAttachment> rate;
+	const auto profile = CameraRateProfileGeneration(owner.renderSessionGeneration, samples);
+	if (configuration.cameraVariableRateShading)
+	{
+		ViewShadingRateCreateInfo create;
+		create.physicalDevice = owner.physicalDevice;
+		create.device = owner.device;
+		create.allocator = owner.allocator;
+		create.sourceImage = color.image;
+		create.sourceView = color.view;
+		create.sourceFormat = color.format;
+		create.sourceUsage = color.usage;
+		create.sourceExtent = color.extent;
+		create.capabilities = configuration.cameraCapabilities;
+		create.rasterSamples = samples;
+		create.profileGeneration = profile;
+		passes.cameraRate = CreateViewShadingRateResources(create, reason);
+		if (!passes.cameraRate) return false;
+		const auto& nativeRate = *passes.cameraRate;
+		rate = CameraRasterRateAttachment{owner.device, nativeRate.image, nativeRate.view, nativeRate.rasterExtent,
+			nativeRate.rateExtent, nativeRate.tileSize, samples, profile, nativeRate.allowedCodeMask, passes.cameraRate};
+	}
+	auto pass = configuration.cameraRasterPass;
+	if (rate)
+	{
+		// Cache only device-compatible passes. Framebuffers and tile textures
+		// remain private to each exact view and its physical extent.
+		auto& cached = owner.gameViewRateRenderPasses[multisample ? 1 : 0];
+		if (!cached)
+		{
+			const auto result = multisample
+				? CreateIndexedMsaa4RenderPass(owner.device, DescribeIndexedMsaa4Attachments(colorFormat, depthFormat), cached, &*rate)
+				: CreateCameraSingleSampleRenderPass(owner.device, colorFormat, depthFormat, cached, &*rate);
+			if (result != VK_SUCCESS) { reason = "The exact fragment-rate camera render pass could not be created."; return false; }
+		}
+		pass = cached;
+	}
+	else if (multisample)
+		pass = owner.EnsureIndexedMsaaRenderPass(reason);
+	if (!pass) return false;
+	passes.cameraRasterPass = pass;
+	if (multisample)
+	{
+		const auto borrow = [](const PostProcessTargetImage& image) {
+			return IndexedMsaa4BorrowedImage{image.image, image.view, image.format, image.usage, VK_SAMPLE_COUNT_1_BIT, image.extent};
+		};
+		IndexedMsaa4CreateInfo create;
+		create.physicalDevice = owner.physicalDevice;
+		create.device = owner.device;
+		create.allocator = owner.allocator;
+		create.extent = extent;
+		create.resolvedColor = borrow(color);
+		create.resolvedDepth = borrow(depth);
+		create.destinationIdentity = borrow(identity);
+		create.identityFinalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+		create.compatibleRenderPass = pass;
+		create.shadingRate = rate;
+		create.resolvedImageOwner = passes.scaledCamera;
+		create.physicalPassGeneration = profile;
+		return owner.PrepareIndexedMsaaTargets(create, passes, reason);
+	}
+	if (rate)
+	{
+		IndexedRasterPassCompatibility compatible{};
+		compatible.colorFormat = colorFormat;
+		compatible.identityFormat = VK_FORMAT_R32G32B32A32_UINT;
+		compatible.depthFormat = depthFormat;
+		compatible.usesVrsAttachment = true;
+		compatible.shadingRateTexelSize = rate->texelSize;
+		compatible.shadingRateProfileGeneration = profile;
+		compatible.physicalPassGeneration = profile;
+		owner.indexedRasterPasses.insert_or_assign(pass, std::move(compatible));
+	}
+	if (passes.scaledCamera) return PrepareScaledCameraFramebuffer(*passes.scaledCamera, pass, rate, reason);
+	if (!rate) return true;
+	// The bundle's borrowedOffscreenImage protects these native destination
+	// attachments through editor sampling, queue completion, and retirement.
+	const std::array views{color.view, identity.view, depth.view, rate->view};
+	VkFramebufferCreateInfo framebuffer{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
+	framebuffer.renderPass = pass;
+	framebuffer.attachmentCount = static_cast<std::uint32_t>(views.size());
+	framebuffer.pAttachments = views.data();
+	framebuffer.width = extent.width;
+	framebuffer.height = extent.height;
+	framebuffer.layers = 1u;
+	if (vkCreateFramebuffer(owner.device, &framebuffer, nullptr, &passes.nativeRateFramebuffer) != VK_SUCCESS)
+	{ reason = "The native fragment-rate camera framebuffer could not be prepared."; return false; }
+	return true;
+}
+
 bool VulkanContext::PrepareFixedExposureView(
 	const TerraEngine::Renderer::RenderViewPresentationInput& presentation,
 	const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot& candidate, std::string& reason)
@@ -133,7 +260,7 @@ bool VulkanContext::PreparePostProcessView(
 		reason = "The renderer cannot prepare the requested settings for this camera effect.";
 		return false;
 	}
-	if(!plan.hdrCamera && !plan.toneAndGrade && !plan.spatialAA && !plan.coverageAA && !plan.presentationEffects && !plan.temporalResolve && !plan.screenSpaceLighting && !plan.customStages && !plan.outputDithering)
+	if(!plan.HasCameraPasses())
 	{
 		// Disabling the color chain needs no image allocation or processing pass.
 		reason.clear();
@@ -190,14 +317,17 @@ bool VulkanContext::PreparePostProcessView(
 	resources.passes.sceneDepth.extent = source.extent;
 	resources.passes.sceneDepth.format = impl->FindDepthFormat();
 	resources.passes.sceneDepth.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+	resources.passes.cameraCapabilities = ReadGraphicsCatalogCapabilities(!impl->editorMode).cameraRaster;
+	resources.passes.prepareCameraRaster = &Impl::PrepareExactGameViewRaster;
+	resources.passes.cameraRasterContext = impl.get();
+	resources.passes.sceneColorSource = {source.image, source.allocation, source.view, {}, source.extent,
+		impl->offscreenColorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT};
+	resources.passes.sceneIdentity = {source.visibilityIdentity.image, source.visibilityIdentity.allocation, source.visibilityIdentity.view,
+		{}, source.extent, VK_FORMAT_R32G32B32A32_UINT, source.visibilityIdentity.usage};
 	if(plan.screenSpaceLighting)
 	{
 		resources.passes.retireScreenRaster = &Impl::RetirePostProcessScreenRaster;
 		resources.passes.screenRasterContext = impl.get();
-		resources.passes.sceneColorSource = {source.image, source.allocation, source.view, {}, source.extent,
-			impl->offscreenColorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT};
-		resources.passes.sceneIdentity = {source.visibilityIdentity.image, source.visibilityIdentity.allocation, source.visibilityIdentity.view,
-			{}, source.extent, VK_FORMAT_R32G32B32A32_UINT, source.visibilityIdentity.usage};
 	}
 	PostProcessTargetRequest request;
 	PostProcessPassConfiguration configuration;
@@ -220,8 +350,6 @@ bool VulkanContext::PreparePostProcessView(
 			}
 			targetCandidate.borrowedOffscreenImage = source.image;
 			if(!failure.empty() || !PreparePostProcessPasses(targetCandidate, configuration, failure)) return false;
-			if(plan.coverageAA && !impl->PrepareIndexedMsaaTargets(source, *targetCandidate.passes, failure))
-				return false;
 			if(presentation.output.diagnosticsView == RenderViewType::Game)
 			{
 				impl->CreateUIPipelines(targetCandidate.passes->overlayPass, targetCandidate.passes.get());
@@ -497,13 +625,11 @@ void VulkanContext::RenderFrame(
 		|| (presentation.graphicsView && presentation.graphicsView->lifetimeGeneration != 0);
 	const bool processingEnabled = currentProcessingOwner && viewRegistered
 		&& postProcessPlan.executionAvailable
-		&& (postProcessPlan.hdrCamera || postProcessPlan.toneAndGrade || postProcessPlan.spatialAA
-			|| postProcessPlan.coverageAA || postProcessPlan.presentationEffects || postProcessPlan.temporalResolve
-			|| postProcessPlan.screenSpaceLighting || postProcessPlan.customStages || postProcessPlan.outputDithering);
+		&& postProcessPlan.HasCameraPasses();
 	using namespace TerraEngine::Renderer::GraphicsSettings;
 	const bool indexedRequested = processingEnabled && postProcessPlan.RequiresEffectGeometry();
 	GraphicsAAConfiguration rasterSettings;
-	if(processingEnabled && postProcessPlan.temporalResolve)
+	if(processingEnabled)
 		ResolveGraphicsAAConfiguration(presentation.graphicsSettings->values, rasterSettings);
 	const bool processingRuntimeOutput = processingEnabled && !impl->editorMode && !renderingDedicatedCaptureTarget;
 	const bool renderingOffscreenScene = impl->editorMode || renderingDedicatedCaptureTarget || processingEnabled;
@@ -862,11 +988,6 @@ void VulkanContext::RenderFrame(
 		? impl->offscreenRenderPass
 		: impl->renderPass;
 	const bool coverageAA = processingEnabled && postProcessPlan.coverageAA;
-	if(coverageAA)
-	{
-		std::string reason;
-		currentPass = impl->EnsureIndexedMsaaRenderPass(reason);
-	}
 	if (currentPass == VK_NULL_HANDLE) {
 		TERRAENGINE_LOG(LogLevel::Warning, "Skipping Vulkan draw submission because the active render pass is not ready.");
 		return;
@@ -946,14 +1067,18 @@ void VulkanContext::RenderFrame(
 		resources.passes.sceneDepth.extent = source.extent;
 		resources.passes.sceneDepth.format = impl->FindDepthFormat();
 		resources.passes.sceneDepth.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+		resources.passes.prepareCameraRaster = &Impl::PrepareExactGameViewRaster;
+		resources.passes.cameraRasterContext = impl.get();
+		resources.passes.cameraCapabilities = impl->gameViewRasterCapabilities;
+		resources.passes.cameraCapabilities.backendResourceGeneration = impl->backendResourceGeneration;
+		resources.passes.sceneColorSource = {source.image, source.allocation, source.view, {}, source.extent,
+			impl->offscreenColorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT};
+		resources.passes.sceneIdentity = {source.visibilityIdentity.image, source.visibilityIdentity.allocation, source.visibilityIdentity.view,
+			{}, source.extent, VK_FORMAT_R32G32B32A32_UINT, source.visibilityIdentity.usage};
 		if(screenLightingRequested)
 		{
 			resources.passes.retireScreenRaster = &Impl::RetirePostProcessScreenRaster;
 			resources.passes.screenRasterContext = impl.get();
-			resources.passes.sceneColorSource = {source.image, source.allocation, source.view, {}, source.extent,
-				impl->offscreenColorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT};
-			resources.passes.sceneIdentity = {source.visibilityIdentity.image, source.visibilityIdentity.allocation, source.visibilityIdentity.view,
-				{}, source.extent, VK_FORMAT_R32G32B32A32_UINT, source.visibilityIdentity.usage};
 		}
 		PostProcessTargetRequest request;
 		PostProcessPassConfiguration configuration;
@@ -980,7 +1105,6 @@ void VulkanContext::RenderFrame(
 				}
 				candidate.borrowedOffscreenImage = source.image;
 				if(!failure.empty() || !PreparePostProcessPasses(candidate, configuration, failure)) return false;
-				if(coverageAA && !impl->PrepareIndexedMsaaTargets(source, *candidate.passes, failure)) return false;
 				if(view == ViewType::Game)
 				{
 					impl->CreateUIPipelines(candidate.passes->overlayPass, candidate.passes.get());
@@ -999,6 +1123,9 @@ void VulkanContext::RenderFrame(
 	}
 	const auto* coverage = coverageAA && postProcessTargets ? postProcessTargets->passes->coverage.get() : nullptr;
 	if(coverageAA && !coverage) return; // Require a complete, certified coverage owner.
+	if (postProcessTargets && postProcessTargets->passes->cameraRasterPass)
+		cameraRasterPass = currentPass = postProcessTargets->passes->cameraRasterPass;
+	const auto cameraRate = postProcessTargets ? postProcessTargets->passes->cameraRate : nullptr;
 	const auto temporalView = postProcessTargets ? postProcessTargets->passes->temporalView : nullptr;
 	const bool meshTemporal = temporalView && temporalView->meshMotion;
 	const auto screenRaster = postProcessTargets ? postProcessTargets->passes->screenRaster : nullptr;
@@ -1044,6 +1171,43 @@ void VulkanContext::RenderFrame(
 		}
 	}
 
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// The instrumented variant is used only for a pinned fixture mask from
+	// the very same live native view. An absent mask leaves ordinary rendering.
+	std::shared_ptr<TerraEngine::TestSupport::GameViewRateWitnessGpu> rateWitness;
+	if (cameraRate && postProcessTargets && !renderingDedicatedCaptureTarget && view == ViewType::Game)
+	{
+		RecordedGraphicsView probe;
+		probe.publicationIndex = publicationIndex;
+		probe.width = nativeOutputExtent.width;
+		probe.height = nativeOutputExtent.height;
+		probe.internalWidth = activeRenderExtent.width;
+		probe.internalHeight = activeRenderExtent.height;
+		probe.antiAliasingMode = postProcessPlan.antiAliasingMode;
+		probe.upscalingMode = scaledCamera ? 1u : 0u;
+		probe.rasterSampleCount = coverage ? 4u : 1u;
+		probe.rasterTargetGeneration = postProcessTargets->generation;
+		probe.actualRateAttachment = true;
+		probe.rateCodeMask = cameraRate->allowedCodeMask;
+		probe.rateInputFrame = postProcessTargets->passes->rateInputFrame;
+		rateWitness = impl->PrepareGameViewGraphicsRateWitness(publication, probe,
+			impl->GetStatsSlotIndex(impl->currentFrame, view), postProcessTargets->generation);
+	}
+	const auto witnessShader = rateWitness ? impl->GetGameViewGraphicsWitnessShader() : nullptr;
+	struct ValidationCaptureSettlement
+	{
+		Impl& owner;
+		VkCommandBuffer command = VK_NULL_HANDLE;
+		bool queued = false;
+		~ValidationCaptureSettlement()
+		{
+			if (!queued) owner.DiscardGameViewGraphicsCapture(std::span<const VkCommandBuffer>(&command, 1));
+		}
+	} validationCapture{*impl};
+#endif
+
+	using TerraEngine::Renderer::Vulkan::CameraRasterShadingPolicy;
+	using TerraEngine::Renderer::Vulkan::SelectCameraRasterShadingPolicy;
 	struct DrawResourcePreparationKey
 	{
 		TerraEngine::UUID meshId = TerraEngine::EMPTY_UUID;
@@ -1052,6 +1216,7 @@ void VulkanContext::RenderFrame(
 		VkRenderPass renderPass = VK_NULL_HANDLE;
 		std::uint32_t materialFlags = 0u;
 		bool conventionalVisibilityIdentity = false;
+		CameraRasterShadingPolicy shadingPolicy = CameraRasterShadingPolicy::Fine;
 
 		bool operator==(const DrawResourcePreparationKey&) const = default;
 	};
@@ -1068,6 +1233,7 @@ void VulkanContext::RenderFrame(
 			combine(std::hash<TerraEngine::UUID>{}(value.collectionId));
 			combine(std::hash<VkRenderPass>{}(value.renderPass));
 			combine(std::hash<std::uint32_t>{}(value.materialFlags));
+			combine(static_cast<std::size_t>(value.shadingPolicy));
 			combine(std::hash<bool>{}(value.conventionalVisibilityIdentity));
 			return hash;
 		}
@@ -1094,11 +1260,52 @@ void VulkanContext::RenderFrame(
 	std::unordered_map<DrawResourcePreparationKey, FramePipelinePreparation, DrawResourcePreparationKeyHash> preparedFramePipelines;
 	preparedFramePipelines.reserve(std::min<std::size_t>(drawResourceUpperBound, 16U));
 	auto& drawResources = ResourceManager::Instance();
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// Instrumentation is optional. A driver/layout failure falls back to the
+	// ordinary collection for this recording, preserving every real scene draw.
+	std::unordered_set<TerraEngine::UUID> unavailableWitnessCollections;
+#endif
+	// Classify the exact material owner uploaded to the SSBO, never a later CPU
+	// edit. Both built-in task and mesh variants implement the same surface.
+	const auto shadingPolicyForMaterial = [&](VkRenderPass pass, TerraEngine::UUID collection, const Material& material) {
+		return SelectCameraRasterShadingPolicy(pass == cameraRasterPass && cameraRate,
+			material.header.alphaMode == static_cast<std::uint32_t>(AlphaMode::Opaque),
+			collection == defaultMeshCollectionId || collection == defaultTaskCollectionId,
+			(material.header.flags & static_cast<std::uint32_t>(MaterialFlags::TerrainLayerBlend)) != 0u);
+	};
 	// Camera coverage changes the mesh pipeline sample state. Shadow passes
 	// keep their own single-sample pipeline even when the camera uses MSAA.
-	const auto meshRasterForPass = [&](VkRenderPass pass) {
+	const auto meshRasterForPass = [&](VkRenderPass pass, TerraEngine::UUID collection, CameraRasterShadingPolicy shadingPolicy) {
 		VulkanRasterPipelineConfiguration raster;
-		if(coverageAA && pass == cameraRasterPass) raster.samples = VK_SAMPLE_COUNT_4_BIT;
+		if (pass != cameraRasterPass) return raster;
+		if (coverageAA) raster.samples = VK_SAMPLE_COUNT_4_BIT;
+		if (cameraRate || coverageAA)
+		{
+			const auto exact = impl->indexedRasterPasses.find(pass);
+			if (exact != impl->indexedRasterPasses.end())
+			{
+				const auto& attachment = exact->second;
+				raster.qualifiedPass = pass;
+				raster.attachmentFormats = {attachment.colorFormat, attachment.identityFormat, attachment.depthFormat};
+				// The pass still owns its physical rate image for every draw. Fine
+				// surfaces select KEEP rather than replacing their 1x1 pipeline rate.
+				raster.usesVrsAttachment = attachment.usesVrsAttachment
+					&& shadingPolicy == CameraRasterShadingPolicy::QualifiedOpaqueAttachment;
+				raster.shadingRateTexelSize = attachment.shadingRateTexelSize;
+				raster.shadingRateProfileGeneration = attachment.shadingRateProfileGeneration;
+				raster.physicalPassGeneration = attachment.physicalPassGeneration;
+			}
+		}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if (rateWitness && witnessShader && (collection == defaultMeshCollectionId || collection == defaultTaskCollectionId)
+			&& !unavailableWitnessCollections.contains(collection)
+			&& impl->CanUseGameViewRateWitness(collection, *witnessShader))
+		{
+			raster.rateWitnessRequested = true;
+			raster.rateWitnessShaderGeneration = impl->backendResourceGeneration;
+			raster.rateWitnessFragment = witnessShader;
+		}
+#endif
 		return raster;
 	};
 	const auto EnsureCurrentFramePipeline = [&](const DrawResourcePreparationKey& selection, FramePipelinePreparation& prepared) {
@@ -1106,10 +1313,28 @@ void VulkanContext::RenderFrame(
 		// another mesh in this view. Failed preparation stays eligible for retry.
 		const auto generation = drawResources.GetRendererResourcePublicationGeneration();
 		if (prepared.ensuredGeneration == generation) return true;
-		const auto raster = meshRasterForPass(selection.renderPass);
+		auto raster = meshRasterForPass(selection.renderPass, selection.collectionId, selection.shadingPolicy);
 		impl->EnsurePipeline(selection.collectionId, selection.renderPass, selection.materialFlags,
 			selection.conventionalVisibilityIdentity, raster);
-		const auto pass = impl->pipelineCache.find(selection.renderPass);
+		auto pass = impl->pipelineCache.find(selection.renderPass);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(raster.rateWitnessRequested)
+		{
+			const auto witnessKey = impl->BuildPipelineKey(selection.collectionId, selection.materialFlags,
+				selection.conventionalVisibilityIdentity, raster);
+			const bool usable = pass != impl->pipelineCache.end() && witnessKey
+				&& pass->second.contains(*witnessKey) && pass->second.at(*witnessKey).pipeline
+				&& pass->second.at(*witnessKey).layout;
+			if(!usable)
+			{
+				unavailableWitnessCollections.insert(selection.collectionId);
+				raster = meshRasterForPass(selection.renderPass, selection.collectionId, selection.shadingPolicy);
+				impl->EnsurePipeline(selection.collectionId, selection.renderPass, selection.materialFlags,
+					selection.conventionalVisibilityIdentity, raster);
+				pass = impl->pipelineCache.find(selection.renderPass);
+			}
+		}
+#endif
 		if (pass == impl->pipelineCache.end()) return false;
 		const auto exactKey = impl->BuildPipelineKey(selection.collectionId, selection.materialFlags,
 			selection.conventionalVisibilityIdentity, raster);
@@ -1119,10 +1344,12 @@ void VulkanContext::RenderFrame(
 		if (generation == drawResources.GetRendererResourcePublicationGeneration()) prepared.ensuredGeneration = generation;
 		return true;
 	};
-	const auto PrepareFramePipeline = [&](TerraEngine::UUID collection, VkRenderPass pass, std::uint32_t flags) {
+	const auto PrepareFramePipeline = [&](TerraEngine::UUID collection, VkRenderPass pass, const Material& material) {
+		const auto flags = material.header.flags;
+		const auto shadingPolicy = shadingPolicyForMaterial(pass, collection, material);
 		if (indexedRaster && pass == cameraRasterPass) return; // Indexed uses an exact prepared key below.
 		const bool identity = impl->UsesConventionalVisibilityAttachments(pass);
-		const DrawResourcePreparationKey selection{TerraEngine::EMPTY_UUID, TerraEngine::EMPTY_UUID, collection, pass, flags, identity};
+		const DrawResourcePreparationKey selection{TerraEngine::EMPTY_UUID, TerraEngine::EMPTY_UUID, collection, pass, flags, identity, shadingPolicy};
 		auto& prepared = preparedFramePipelines[selection];
 		const auto generation = drawResources.GetRendererResourcePublicationGeneration();
 		if (prepared.sealedGeneration == generation) return;
@@ -1131,8 +1358,22 @@ void VulkanContext::RenderFrame(
 		if (cachedPass == impl->pipelineCache.end()) return;
 		VulkanPipeline* selected = nullptr;
 		std::uint64_t selectedGeneration = 0;
-		const auto samples = meshRasterForPass(pass).samples;
+		const auto requestedRaster = meshRasterForPass(pass, collection, shadingPolicy);
+		const auto samples = requestedRaster.samples;
 		for (auto& [key, pipeline] : cachedPass->second) {
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			if (key.rateWitnessShaderGeneration != requestedRaster.rateWitnessShaderGeneration) continue;
+#endif
+			// A historical shader remains usable only for the same exact physical
+			// pass and effective rate. In particular fine must never reuse coarse.
+			if (key.usesVrsAttachment != requestedRaster.usesVrsAttachment
+				|| key.shadingRateTexelWidth != requestedRaster.shadingRateTexelSize.width
+				|| key.shadingRateTexelHeight != requestedRaster.shadingRateTexelSize.height
+				|| key.shadingRateProfileGeneration != requestedRaster.shadingRateProfileGeneration
+				|| key.physicalPassGeneration != requestedRaster.physicalPassGeneration
+				|| key.rasterAttachmentFormats[0] != static_cast<std::uint32_t>(requestedRaster.attachmentFormats[0])
+				|| key.rasterAttachmentFormats[1] != static_cast<std::uint32_t>(requestedRaster.attachmentFormats[1])
+				|| key.rasterAttachmentFormats[2] != static_cast<std::uint32_t>(requestedRaster.attachmentFormats[2])) continue;
 			if (key.shaderCollectionId == collection && key.materialFlags == flags && key.usesConventionalVisibilityIdentity == identity
 				&& pipeline.rasterRoute == VulkanRasterRoute::MeshTasks && pipeline.rasterSamples == samples
 				&& pipeline.pipeline != VK_NULL_HANDLE && pipeline.layout != VK_NULL_HANDLE
@@ -1234,7 +1475,7 @@ void VulkanContext::RenderFrame(
 			collectionId,
 			preparationPass,
 			material->header.flags,
-			preparationUsesConventionalVisibilityIdentity};
+			preparationUsesConventionalVisibilityIdentity, shadingPolicyForMaterial(preparationPass, collectionId, *material)};
 		if(lastPreparedResourceKey.has_value()
 			&& *lastPreparedResourceKey == preparationKey)
 		{
@@ -1252,7 +1493,7 @@ void VulkanContext::RenderFrame(
 		// independent.
 		impl->EnsureMesh(command.meshId);
 		const DrawResourcePreparationKey selection{TerraEngine::EMPTY_UUID, TerraEngine::EMPTY_UUID,
-			collectionId, preparationPass, material->header.flags, preparationUsesConventionalVisibilityIdentity};
+			collectionId, preparationPass, material->header.flags, preparationUsesConventionalVisibilityIdentity, shadingPolicyForMaterial(preparationPass, collectionId, *material)};
 		const bool pipelineReady = EnsureCurrentFramePipeline(selection, preparedFramePipelines[selection]);
 		PrepareMaterialOnce(collectionId, command.materialId, material);
 
@@ -1347,10 +1588,10 @@ void VulkanContext::RenderFrame(
 			if (uploaded == impl->materialSourceOwners.end() || !uploaded->second) continue;
 			auto collection = resolveSurfaceCollection(uploaded->second->header.shaderCollectionId);
 			if (collection == TerraEngine::EMPTY_UUID) collection = defaultMeshCollectionId;
-			PrepareFramePipeline(collection, key.renderPass, uploaded->second->header.flags);
+			PrepareFramePipeline(collection, key.renderPass, *uploaded->second);
 			if (collection == defaultMeshCollectionId || collection == defaultTaskCollectionId) {
-				PrepareFramePipeline(defaultMeshCollectionId, key.renderPass, uploaded->second->header.flags);
-				if (defaultTaskPipelineAvailable) PrepareFramePipeline(defaultTaskCollectionId, key.renderPass, uploaded->second->header.flags);
+				PrepareFramePipeline(defaultMeshCollectionId, key.renderPass, *uploaded->second);
+				if (defaultTaskPipelineAvailable) PrepareFramePipeline(defaultTaskCollectionId, key.renderPass, *uploaded->second);
 			}
 		}
 		TerraEngine::Renderer::Vulkan::RecordVulkanFrameStage(
@@ -1420,6 +1661,39 @@ void VulkanContext::RenderFrame(
 	beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
 
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	const auto* performanceOnly = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_PERFORMANCE_ONLY");
+	bool matchedPerformanceInterval = performanceOnly && std::string_view(performanceOnly) == "1"
+		&& (TerraEngine::TestSupport::IsGameViewGraphicsMatrixHost("EditorGameView")
+			|| TerraEngine::TestSupport::IsGameViewGraphicsMatrixHost("ExportedRuntime"));
+	std::shared_ptr<TerraEngine::TestSupport::GameViewPerformanceRecording> performance;
+	try
+	{
+		if(matchedPerformanceInterval)
+		{
+			const auto firstQuery = impl->currentFrame * Impl::kTotalGpuTimestampQueriesPerFrame
+				+ (view == ViewType::Game ? 0u : 1u) * Impl::kGpuTimestampQueriesPerView;
+			if(outputRequest.kind == RenderOutputKind::GameView || outputRequest.kind == RenderOutputKind::MainRuntimeView)
+			{
+				performance = std::make_shared<TerraEngine::TestSupport::GameViewPerformanceRecording>();
+				performance->frameId = publication->frameId; performance->publicationIndex = publicationIndex;
+				performance->backendFrameSerial = impl->backendFrameSerial; performance->frameSlot = impl->currentFrame;
+				performance->renderer = impl->renderSessionGeneration; performance->backend = impl->backendResourceGeneration;
+				performance->settingsRevision = presentation.graphicsSettings ? presentation.graphicsSettings->revision : 0;
+				performance->outputWidth = nativeOutputExtent.width; performance->outputHeight = nativeOutputExtent.height;
+				performance->device = impl->device; performance->queryPool = impl->gpuTimestampQueryPool;
+				performance->poolGeneration = impl->gpuTimestampQueryPoolGeneration; performance->command = cmd;
+				performance->firstQuery = firstQuery; performance->timestampValidBits = impl->lightingDepthTimestampValidBits;
+				performance->timestampPeriodNanoseconds = impl->gpuTimestampPeriodNanoseconds;
+			}
+			// Register every reset, even another camera/capture without a row, so
+			// its reuse cannot be attributed to an older normal presentation.
+			TerraEngine::TestSupport::ClaimGameViewPerformanceQuery(impl->device, impl->gpuTimestampQueryPool,
+				impl->gpuTimestampQueryPoolGeneration, firstQuery, performance);
+		}
+	}
+	catch(...) { performance.reset(); matchedPerformanceInterval = false; }
+#endif
 	const auto commandRecordingStart = BackendClock::now();
 	// This scope intentionally spans the complete primary command recording
 	// interval. Resetting the optional immediately after vkEndCommandBuffer keeps
@@ -1430,7 +1704,21 @@ void VulkanContext::RenderFrame(
 	if (vkBeginCommandBuffer(cmd, &beginInfo) != VK_SUCCESS) {
 		return;
 	}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if(matchedPerformanceInterval) impl->MarkGpuTimestampBegin(cmd, impl->currentFrame, view, impl->backendFrameSerial);
+#endif
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	validationCapture.command = cmd;
+	if (rateWitness && !impl->BeginGameViewGraphicsRateWitness(cmd, rateWitness)) return;
+#endif
 	if(scaledCamera) RecordScaledCameraInitialization(cmd, *scaledCamera);
+	if (cameraRate && !postProcessTargets->passes->rateInputFrame)
+	{
+		// The first raster must read a defined 1x1 tile map. Only a later
+		// accepted submission authorizes reuse of this map's new contents.
+		TerraEngine::Renderer::Vulkan::ViewShadingRateRecordedUse seed;
+		if (!TerraEngine::Renderer::Vulkan::RecordViewShadingRateFineInit(cmd, *cameraRate, {}, seed)) return;
+	}
 	TerraEngine::Tests::Review::ObserveDiscardedPrimaryReview({
 		TerraEngine::Tests::Review::PrimaryReviewPoint::Begin, publication->frameId,
 		reinterpret_cast<std::uintptr_t>(cmd), 0, {selection.outputKind, selection.viewType, selection.outputId},
@@ -1645,7 +1933,10 @@ void VulkanContext::RenderFrame(
 		nameInfo.pObjectName = commandBufferName.c_str();
 		vkSetDebugUtilsObjectNameEXT(impl->device, &nameInfo);
 	}
-	impl->MarkGpuTimestampBegin(cmd, impl->currentFrame, view, impl->backendFrameSerial);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if(!matchedPerformanceInterval)
+#endif
+		impl->MarkGpuTimestampBegin(cmd, impl->currentFrame, view, impl->backendFrameSerial);
 
 	uint32_t imageIndex = impl->acquiredImageIndex;
 	VkRenderPassBeginInfo renderPassInfo{};
@@ -1659,8 +1950,11 @@ void VulkanContext::RenderFrame(
 		renderPassInfo.renderPass = screenRaster->renderPass;
 		renderPassInfo.framebuffer = screenRaster->framebuffer;
 	} else if(scaledCamera) {
-		renderPassInfo.renderPass = impl->offscreenRenderPass;
+		renderPassInfo.renderPass = scaledCamera->renderPass;
 		renderPassInfo.framebuffer = scaledCamera->framebuffer;
+	} else if(cameraRate) {
+		renderPassInfo.renderPass = cameraRasterPass;
+		renderPassInfo.framebuffer = postProcessTargets->passes->nativeRateFramebuffer;
 	} else if (!renderingOffscreenScene) {
 		renderPassInfo.renderPass = impl->renderPass;
 		renderPassInfo.framebuffer = impl->framebuffers[imageIndex];
@@ -1693,7 +1987,7 @@ void VulkanContext::RenderFrame(
 	clearValues[1].color.uint32[3] = 0u;
 	clearValues[2].depthStencil = {1.0f, 0};
 	clearValues[3].color = {{0, 0, 0, 0}};
-	renderPassInfo.clearValueCount = impl->UsesVrsAttachment() ? 4u : 3u;
+	renderPassInfo.clearValueCount = (cameraRate || impl->UsesVrsAttachment()) ? 4u : 3u;
 	renderPassInfo.pClearValues = clearValues.data();
 	auto screenClear = screenRaster ? screenRaster->clearValues : std::array<VkClearValue, 8>{};
 	if(screenRaster)
@@ -1855,7 +2149,7 @@ void VulkanContext::RenderFrame(
 		const auto& visibilityPlan = impl->latestVirtualGeometryVisibilityPlan;
 		// Compute visibility has one sample per pixel. Keep the mesh-task
 		// geometry in the coverage pass so all four samples get real edges.
-		if(visibilityPlan.ready && !coverageAA && !meshTemporal) {
+		if(visibilityPlan.ready && !coverageAA && !meshTemporal && !cameraRate) {
 			bool recordedEveryVisibilityStage = true;
 			const std::array<std::pair<TerraEngine::Renderer::Vulkan::VulkanVirtualGeometryVisibilityStage,
 				TerraEngine::Renderer::VirtualGeometryBackendStage>, 4> visibilityStages{{
@@ -2026,7 +2320,7 @@ void VulkanContext::RenderFrame(
 				light.coneAnglesAndArea.y = 1.0f;
 				if (useSceneShadowCoverage && shadowSlotIndex == 0u) {
 					const auto fitted = TerraEngine::Renderer::BuildDirectionalShadowProjection(glm::vec3(light.directionAndRange),
-						glm::vec3(0.0f), sceneCoverage->center.offsetMetres, sceneCoverage->resolution, true);
+						glm::vec3(0.0f), sceneCoverage->center, sceneCoverage->resolution, true);
 					sceneShadowProjection = fitted.viewProjection;
 					sceneShadowLightId = candidate.lightId;
 					using namespace TerraEngine::Renderer;
@@ -2269,7 +2563,8 @@ void VulkanContext::RenderFrame(
 		CreateComputePipeline(impl->clusterLightFillComputePipeline, "Shaders/Lighting/ClusterLightFill.comp.spv");
 		CreateComputePipeline(impl->lightAnalysisComputePipeline, "Shaders/Lighting/LightCull.comp.spv");
 		CreateComputePipelineWithLayout(impl->hiZComputePipeline, impl->hiZPipelineLayout, "Shaders/PostProcess/HiZGenerate.comp.spv");
-		CreateComputePipeline(impl->vrsComputePipeline, "Shaders/PostProcess/VRSGenerate.comp.spv");
+		if (impl->UsesVrsAttachment())
+			CreateComputePipeline(impl->vrsComputePipeline, "Shaders/PostProcess/VRSGenerate.comp.spv");
 		CreateComputePipelineWithLayout(impl->gtaoComputePipeline, impl->aoPipelineLayout, "Shaders/PostProcess/GTAO.comp.spv");
 		CreateComputePipelineWithLayout(impl->gtaoBlurComputePipeline, impl->aoPipelineLayout, "Shaders/PostProcess/GTAOBlur.comp.spv");
 	};
@@ -2339,7 +2634,10 @@ void VulkanContext::RenderFrame(
 		signature.motionFormat = static_cast<std::uint32_t>(temporalView->motion->totalMotion.format);
 		signature.scaleNumerator = 1u;
 		signature.scaleDenominator = scaledCamera ? 2u : 1u;
-		signature.reconstructionGeneration = scaledCamera ? 2u : (postProcessPlan.temporalResolve ? 1u : 3u);
+		signature.reconstructionGeneration = postProcessTargets->compatibility
+			&& postProcessTargets->compatibility->historyCompatibilityGeneration
+			? postProcessTargets->compatibility->historyCompatibilityGeneration
+			: (scaledCamera ? 2u : (postProcessPlan.temporalResolve ? 1u : 3u));
 		signature.projectionGeneration = BuildVulkanHiZProjectionSignature(presentation.projectionMatrix);
 		signature.cutGeneration = presentation.graphicsView->lifetimeGeneration;
 		// The reference-frame generation identifies each publication. Within
@@ -2908,6 +3206,10 @@ void VulkanContext::RenderFrame(
 		// Every mesh draw binds exactly the global heap and one mesh payload set.
 		// Inline storage avoids two heap allocations per visible/shadow draw.
 		std::array<VkDescriptorSet, 2u> descriptorSets{};
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// Separate set2 keeps task/mesh set1 intact on all camera draw routes.
+		VkDescriptorSet rateWitnessDescriptor = VK_NULL_HANDLE;
+#endif
 		TerraEngine::UUID meshId = TerraEngine::EMPTY_UUID;
 		TerraEngine::UUID materialId = TerraEngine::EMPTY_UUID;
 		PushConstants push{};
@@ -2947,6 +3249,7 @@ void VulkanContext::RenderFrame(
 		motionPreparation.meshes = motionMeshes;
 	}
 	std::atomic<std::uint32_t> recordedIndexedDrawCount{0u};
+	std::atomic<std::uint32_t> recordedMeshDrawCount{0u};
 	prepared.clear();
 	prepared.reserve(commandResolver.Count());
 	// Validate and publish the whole crowd stream before any grouped command is
@@ -3186,7 +3489,8 @@ void VulkanContext::RenderFrame(
 	std::uint32_t recordedGroupedInstanceCount = 0u;
 	std::uint32_t recordedGroupedSubmissionCount = 0u;
 
-	const auto ResolvePipeline = [&](const TerraEngine::UUID& shaderCollectionId, VkRenderPass currentPass, uint32_t materialFlags) -> VulkanPipeline* {
+	const auto ResolvePipeline = [&](const TerraEngine::UUID& shaderCollectionId, VkRenderPass currentPass, uint32_t materialFlags,
+		CameraRasterShadingPolicy shadingPolicy = CameraRasterShadingPolicy::Fine) -> VulkanPipeline* {
 		if (currentPass == VK_NULL_HANDLE) {
 			// Material edits can invalidate resources while editor offscreen
 			// targets are being rebuilt. A missing render pass means this frame
@@ -3209,7 +3513,7 @@ void VulkanContext::RenderFrame(
 		// reload arriving during recording waits for next frame's preparation;
 		// this lookup must never replace resources used by the active command.
 		const DrawResourcePreparationKey selection{TerraEngine::EMPTY_UUID, TerraEngine::EMPTY_UUID,
-			shaderCollectionId, currentPass, materialFlags, pipelineUsesConventionalVisibilityIdentity};
+			shaderCollectionId, currentPass, materialFlags, pipelineUsesConventionalVisibilityIdentity, shadingPolicy};
 		const auto pipelineIt = preparedFramePipelines.find(selection);
 
 		if (pipelineIt == preparedFramePipelines.end() || pipelineIt->second.pipeline == nullptr) {
@@ -3658,6 +3962,7 @@ void VulkanContext::RenderFrame(
 		TerraEngine::UUID requestedCollectionId = TerraEngine::EMPTY_UUID;
 		VkRenderPass renderPass = VK_NULL_HANDLE;
 		std::uint32_t materialFlags = 0U;
+		CameraRasterShadingPolicy shadingPolicy = CameraRasterShadingPolicy::Fine;
 
 		bool operator==(const StaticDrawPreparationKey&) const noexcept = default;
 	};
@@ -3675,6 +3980,7 @@ void VulkanContext::RenderFrame(
 			combine(std::hash<TerraEngine::UUID>{}(value.requestedCollectionId));
 			combine(std::hash<VkRenderPass>{}(value.renderPass));
 			combine(std::hash<std::uint32_t>{}(value.materialFlags));
+			combine(static_cast<std::size_t>(value.shadingPolicy));
 			return hash;
 		}
 	};
@@ -3684,6 +3990,9 @@ void VulkanContext::RenderFrame(
 		VkPipeline pipeline = VK_NULL_HANDLE;
 		VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
 		VkDescriptorSet meshDescriptorSet = VK_NULL_HANDLE;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		bool usesRateWitness = false;
+#endif
 		TerraEngine::UUID selectedCollectionId = TerraEngine::EMPTY_UUID;
 		std::uint64_t collectionGeneration = 0;
 		std::shared_ptr<const Mesh> meshOwner;
@@ -3711,14 +4020,15 @@ void VulkanContext::RenderFrame(
 	const auto ResolveStaticDrawPreparation = [&](const RenderItemRecord& command,
 		TerraEngine::UUID requestedCollectionId,
 		VkRenderPass renderPass,
-		std::uint32_t materialFlags) -> const StaticDrawPreparation*
+		std::uint32_t materialFlags,
+		CameraRasterShadingPolicy shadingPolicy = CameraRasterShadingPolicy::Fine) -> const StaticDrawPreparation*
 	{
 		const StaticDrawPreparationKey key{
 			command.meshId,
 			command.materialId,
 			requestedCollectionId,
 			renderPass,
-			materialFlags};
+			materialFlags, shadingPolicy};
 		if(lastStaticPreparationKey.has_value()
 			&& *lastStaticPreparationKey == key)
 		{
@@ -3753,10 +4063,10 @@ void VulkanContext::RenderFrame(
 
 		TerraEngine::UUID selectedCollectionId = requestedCollectionId;
 		VulkanPipeline* pipeline = ResolvePipeline(
-			selectedCollectionId, renderPass, materialFlags);
+			selectedCollectionId, renderPass, materialFlags, shadingPolicy);
 		if(pipeline == nullptr && selectedCollectionId == defaultTaskCollectionId) {
 			selectedCollectionId = defaultMeshCollectionId;
-			pipeline = ResolvePipeline(selectedCollectionId, renderPass, materialFlags);
+			pipeline = ResolvePipeline(selectedCollectionId, renderPass, materialFlags, shadingPolicy);
 		}
 		if(pipeline == nullptr) {
 			staticPreparationFailure = "FrozenPipeline";
@@ -3776,8 +4086,7 @@ void VulkanContext::RenderFrame(
 			lastStaticPreparation = nullptr;
 			return nullptr;
 		}
-		const VkDescriptorSet meshDescriptorSet =
-			impl->EnsureMeshDescriptorSet(command.meshId, *pipeline);
+		VkDescriptorSet meshDescriptorSet = impl->EnsureMeshDescriptorSet(command.meshId, *pipeline);
 		if(meshDescriptorSet == VK_NULL_HANDLE) {
 			staticPreparationFailure = "MeshDescriptorSet";
 			StaticDrawPreparation rejected; rejected.rejectionStage = staticPreparationFailure;
@@ -3801,6 +4110,9 @@ void VulkanContext::RenderFrame(
 		preparation.pipeline = pipeline->pipeline;
 		preparation.pipelineLayout = pipeline->layout;
 		preparation.meshDescriptorSet = meshDescriptorSet;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		preparation.usesRateWitness = pipeline->usesRateWitness;
+#endif
 		preparation.selectedCollectionId = selectedCollectionId;
 		preparation.collectionGeneration = pipeline->collectionGeneration;
 		preparation.meshOwner = meshIt->second.sourceOwner;
@@ -3884,7 +4196,8 @@ void VulkanContext::RenderFrame(
 
 		const StaticDrawPreparation* staticPreparation =
 			ResolveStaticDrawPreparation(
-				command, collectionId, currentPass, materialFlags);
+				command, collectionId, currentPass, materialFlags,
+				shadingPolicyForMaterial(currentPass, collectionId, *material));
 		if(staticPreparation == nullptr) {
 			TERRAENGINE_LOG(LogLevel::Warning,
 				"Skipping draw because its static Vulkan resources are unavailable.");
@@ -4100,6 +4413,10 @@ void VulkanContext::RenderFrame(
 		draw.materialId = command.materialId;
 		// Set 0 is the global bindless heap; set 1 is per-mesh payload for mesh shader pipelines.
 		draw.descriptorSets = {impl->globalDescriptorSets[currentFrame], meshDescriptorSet};
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(staticPreparation->usesRateWitness && rateWitness)
+			draw.rateWitnessDescriptor = impl->ResolveGameViewGraphicsRateWitnessDescriptor(command, material);
+#endif
 		draw.push = push;
 		draw.materialFlags = materialFlags;
 		draw.generatedVirtualGeometryIndirectIndex = command.virtualGeometryPacketDescriptorIndex;
@@ -4124,7 +4441,8 @@ void VulkanContext::RenderFrame(
 			{
 				if(commandIndex >= motionPreparation.draws.size()) return;
 				auto& row = motionPreparation.draws[commandIndex];
-				const auto surface = ResolvePipeline(defaultMeshCollectionId, cameraRasterPass, materialFlags);
+				const auto surface = ResolvePipeline(defaultMeshCollectionId, cameraRasterPass, materialFlags,
+					shadingPolicyForMaterial(cameraRasterPass, defaultMeshCollectionId, *material));
 				const auto& meshOwner = indexed.indexedTopology->sourceOwner;
 				if(!surface || surface->setLayouts.size() != 2u || row.selectionIndex != commandIndex
 					|| !row.currentGeometryValid || row.identity.meshId != command.meshId
@@ -4191,7 +4509,8 @@ void VulkanContext::RenderFrame(
 			: selectedMeshletCount;
 		if(meshTemporal && !pageLocalGeometry && !groupedSubmission && taskGroupCount
 			&& material->header.alphaMode == static_cast<std::uint32_t>(AlphaMode::Opaque)) {
-			const auto* surface = ResolvePipeline(staticPreparation->selectedCollectionId, cameraRasterPass, materialFlags);
+			const auto* surface = ResolvePipeline(staticPreparation->selectedCollectionId, cameraRasterPass, materialFlags,
+				shadingPolicyForMaterial(cameraRasterPass, staticPreparation->selectedCollectionId, *material));
 			const auto mesh = impl->meshCache.find(command.meshId);
 			std::string reason;
 			if(surface && mesh != impl->meshCache.end() && mesh->second.sourceOwner) {
@@ -4256,7 +4575,7 @@ void VulkanContext::RenderFrame(
 		pendingStats.meshletsTotal += groupedInstanceCount * selectedMeshletCount;
 		pendingStats.taskCullingActive = pendingStats.taskCullingActive || activeTaskCulling;
 		pendingStats.hiZActive = pendingStats.hiZActive || hiZOcclusionActive;
-		pendingStats.vrsActive = pendingStats.vrsActive || impl->UsesVrsAttachment();
+		pendingStats.vrsActive = pendingStats.vrsActive || bool(cameraRate);
 
 		// Mesh-only and pass-through fallback paths keep conservative CPU estimates.
 
@@ -6235,7 +6554,10 @@ void VulkanContext::RenderFrame(
 				renderExtent.width,
 				renderExtent.height });
 		};
-		auto recordSecondaryRange = [this, computeCompositeReady, preparedForRecording, &recordedIndexedDrawCount](VkCommandBuffer secondary, VkRenderPass renderPass, VkFramebuffer framebuffer, VkExtent2D renderExtent, size_t start, size_t end) -> VkCommandBuffer {
+		auto recordSecondaryRange = [this, computeCompositeReady, preparedForRecording,
+			&recordedIndexedDrawCount, &recordedMeshDrawCount](VkCommandBuffer secondary, VkRenderPass renderPass,
+			VkFramebuffer framebuffer, VkExtent2D renderExtent, size_t start, size_t end) -> VkCommandBuffer {
+			std::uint32_t meshDraws = 0;
 
 			if (secondary == VK_NULL_HANDLE) return VK_NULL_HANDLE;
 			vkResetCommandBuffer(secondary, 0);
@@ -6275,6 +6597,9 @@ void VulkanContext::RenderFrame(
 			VkPipeline boundPipeline = VK_NULL_HANDLE;
 			VkPipelineLayout boundDescriptorLayout = VK_NULL_HANDLE;
 			std::array<VkDescriptorSet, 2u> boundDescriptorSets{};
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			VkDescriptorSet boundRateWitnessDescriptor = VK_NULL_HANDLE;
+#endif
 			bool descriptorsBound = false;
 
 
@@ -6299,12 +6624,22 @@ void VulkanContext::RenderFrame(
 					boundPipeline = draw.pipeline;
 				}
 				if(!descriptorsBound || boundDescriptorLayout != draw.pipelineLayout
-					|| boundDescriptorSets != draw.descriptorSets)
+					|| boundDescriptorSets != draw.descriptorSets
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+					|| boundRateWitnessDescriptor != draw.rateWitnessDescriptor
+#endif
+					)
 				{
 					vkCmdBindDescriptorSets(secondary,
 						VK_PIPELINE_BIND_POINT_GRAPHICS, draw.pipelineLayout, 0,
 						static_cast<uint32_t>(draw.descriptorSets.size()),
 						draw.descriptorSets.data(), 0, nullptr);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+					if(draw.rateWitnessDescriptor)
+						vkCmdBindDescriptorSets(secondary, VK_PIPELINE_BIND_POINT_GRAPHICS,
+							draw.pipelineLayout, 2u, 1u, &draw.rateWitnessDescriptor, 0u, nullptr);
+					boundRateWitnessDescriptor = draw.rateWitnessDescriptor;
+#endif
 					boundDescriptorLayout = draw.pipelineLayout;
 					boundDescriptorSets = draw.descriptorSets;
 					descriptorsBound = true;
@@ -6335,9 +6670,11 @@ void VulkanContext::RenderFrame(
 					? static_cast<VkDeviceSize>(draw.generatedVirtualGeometryIndirectIndex) * 16u
 					: static_cast<VkDeviceSize>(draw.push.indirectDrawOffset + draw.indirectBufferIndex) * sizeof(VkDrawMeshTasksIndirectCommandEXT);
 				vkCmdDrawMeshTasksIndirectEXT(secondary, commandBuffer, offset, 1, draw.useGeneratedVirtualGeometryIndirect ? 16u : sizeof(VkDrawMeshTasksIndirectCommandEXT));
+				++meshDraws;
 			}
-			return vkEndCommandBuffer(secondary) == VK_SUCCESS
-				? secondary : VK_NULL_HANDLE;
+			if (vkEndCommandBuffer(secondary) != VK_SUCCESS) return VK_NULL_HANDLE;
+			recordedMeshDrawCount.fetch_add(meshDraws, std::memory_order_relaxed);
+			return secondary;
 		};
 
 		// Construct after the recording callable and every referenced input. Any
@@ -6366,6 +6703,12 @@ void VulkanContext::RenderFrame(
 				&& TerraEngine::Renderer::Vulkan::CanReuseSecondaryCommands(
 					cachedSecondary->second, secondarySignature, true)) {
 				secondaryBuffers.push_back(secondary);
+				// The same immutable command range passed the cache signature.
+				// Count the eligible recorded draws, not instances or meshlets.
+				const auto first = prepared.begin() + static_cast<std::ptrdiff_t>(start);
+				const auto last = prepared.begin() + static_cast<std::ptrdiff_t>(end);
+				recordedMeshDrawCount.fetch_add(static_cast<std::uint32_t>(std::count_if(first, last,
+					[](const auto& draw) { return draw.pipeline && draw.pipelineLayout && draw.meshletCount; })), std::memory_order_relaxed);
 				continue;
 			}
 			impl->reusableSecondaryCommandSignatures.erase(secondary);
@@ -6596,6 +6939,21 @@ void VulkanContext::RenderFrame(
 	}
 
 	vkCmdEndRenderPass(cmd);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if (rateWitness && !impl->EndGameViewGraphicsRateWitness()) return;
+#endif
+	if (cameraRate)
+	{
+		using namespace TerraEngine::Renderer::Vulkan;
+		// Sample this camera's resolved pre-AA HDR. The next accepted raster
+		// consumes the map; HUD, motion and the output filters never write it.
+		ViewShadingRateRecordedUse refreshed;
+		const ViewShadingRateImageState hdr{VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+			VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT};
+		const ViewShadingRateImageState rateRead{VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR,
+			VK_PIPELINE_STAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR, VK_ACCESS_FRAGMENT_SHADING_RATE_ATTACHMENT_READ_BIT_KHR};
+		if (!RecordViewShadingRateRefresh(cmd, *cameraRate, hdr, rateRead, refreshed)) return;
+	}
 	std::shared_ptr<PostProcessMotionBuffers> submittedMotion;
 	if(temporalView)
 	{
@@ -6657,6 +7015,7 @@ void VulkanContext::RenderFrame(
 			}
 		}
 		vkCmdEndRenderPass(cmd);
+		if (!RecordMotionSampleZero(cmd, *temporalView->motion)) return;
 		if(meshTemporal) {
 			// The next accepted view reads these positions on the same graphics queue.
 			const VkMemoryBarrier barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr,
@@ -6735,6 +7094,31 @@ void VulkanContext::RenderFrame(
 			publication, publicationIndex)) return;
 		const VkFramebuffer destination = processingRuntimeOutput ? impl->framebuffers[imageIndex] : source.framebuffer;
 		const VkExtent2D outputExtent = processingRuntimeOutput ? impl->swapchainExtent : nativeOutputExtent;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// This observer only arms for an exact pending normal-host matrix job.
+		// Its independent histogram and processed-source copy begin outside the
+		// overlay render pass; normal games never append validation UI geometry.
+		std::shared_ptr<TerraEngine::TestSupport::GameViewHudRateWitness> hudWitness;
+		std::optional<UIRenderBatch> hudBatch;
+		if (view == ViewType::Game && !renderingDedicatedCaptureTarget)
+		{
+			const auto presentationGeneration = processingRuntimeOutput
+				? impl->presentationLifecycle.Generation() : source.generation;
+			hudWitness = impl->PrepareGameViewGraphicsHudWitness(cmd, publication, publicationIndex,
+				*postProcessTargets->passes, outputExtent, presentationGeneration,
+				postProcessTargets->processing[postProcessTargets->passes->finalProcessingImage], postProcessTargets->generation);
+			if (hudWitness)
+			{
+				hudBatch = publicationPresentation->uiBatch;
+				// An empty UI layer has no authored viewport yet. The opt-in marker
+				// uses this actual output extent; existing authored UI stays intact.
+				if (hudBatch->staticQuads.empty() && hudBatch->immediateQuads.empty()
+					&& hudBatch->imageRuns.empty() && hudBatch->textRuns.empty())
+					hudBatch->viewportSize = {static_cast<float>(outputExtent.width), static_cast<float>(outputExtent.height)};
+				if (!TerraEngine::TestSupport::AppendGameViewHudRateMarker(*hudBatch, outputExtent)) hudBatch.reset();
+			}
+		}
+#endif
 		// This query covers the dithered camera composite only. HUD and grid draw later.
 		const bool dither = postProcessTargets->passes->ditherPipeline && !processingRawPreview;
 		if(dither) mark(&markerContext, PostProcessStage::OutputDither, true);
@@ -6747,10 +7131,18 @@ void VulkanContext::RenderFrame(
 			RecordPostProcessGrid(cmd, *postProcessTargets, *publicationPresentation, outputExtent);
 		if(view == ViewType::Game)
 		{
-			impl->RenderUI(cmd, publicationPresentation->uiBatch, snapshotSlotIndex, postProcessTargets->passes.get());
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			if (hudWitness && hudBatch)
+				impl->RenderUI(cmd, *hudBatch, snapshotSlotIndex, postProcessTargets->passes.get(), hudWitness.get());
+			else
+#endif
+				impl->RenderUI(cmd, publicationPresentation->uiBatch, snapshotSlotIndex, postProcessTargets->passes.get());
 		}
 		EndPostProcessComposite(cmd, processingRuntimeOutput,
 			processingRuntimeOutput ? impl->swapchainImages[imageIndex] : source.image);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if (hudWitness) (void)impl->EndGameViewGraphicsHudWitness();
+#endif
 	}
 	if (renderingOffscreenScene) {
 		Impl::OffscreenResources& identityTarget = renderingDedicatedCaptureTarget
@@ -6827,19 +7219,172 @@ void VulkanContext::RenderFrame(
 	impl->MarkGpuTimestampEnd(cmd, impl->currentFrame, view);
 	impl->RecordDiagnosticCheckpoint(cmd, view == ViewType::Scene ? "scene.primary.end" : "game.primary.end");
 
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// End before DTO construction, VMA queries, JSON/file work or capture copies.
+	const auto primaryPreCopyMilliseconds = performance ? ElapsedMilliseconds(commandRecordingStart) : 0.0f;
+#endif
+	RecordedGraphicsView recordedGraphicsView{publicationIndex, nativeOutputExtent.width, nativeOutputExtent.height,
+		recordedIndexedDrawCount.load(std::memory_order_relaxed),
+		coverageAA ? 4u : 1u,
+		static_cast<std::uint32_t>(motionDraws.size()), temporalFrame ? publication->frameId : 0u,
+		temporalFrame && temporalFrame->previous ? temporalFrame->previous->frameId : 0u,
+		activeRenderExtent.width, activeRenderExtent.height,
+		temporalFrame ? temporalFrame->provenance.current->jitterPhase : 0u,
+		postProcessTargets ? postProcessTargets->generation : 0u,
+		temporalFrame && postProcessTargets && postProcessTargets->compatibility
+			? postProcessTargets->compatibility->historyCompatibilityGeneration : 0u};
+	recordedGraphicsView.meshTaskDrawCount = recordedMeshDrawCount.load(std::memory_order_relaxed);
+	const auto& nativeSource = renderingDedicatedCaptureTarget ? impl->captureView : (view == ViewType::Scene ? impl->sceneView : impl->gameView);
+	recordedGraphicsView.presentationTargetGeneration = outputRequest.kind == RenderOutputKind::MainRuntimeView
+		? impl->presentationLifecycle.Generation() : nativeSource.generation;
+	recordedGraphicsView.rasterTargetGeneration = recordedGraphicsView.presentationTargetGeneration;
+	if (!postProcessTargets) recordedGraphicsView.physicalPassGeneration = recordedGraphicsView.rasterTargetGeneration;
+	if (postProcessTargets)
+	{
+		const auto& passes = *postProcessTargets->passes;
+		recordedGraphicsView.rasterTargetGeneration = postProcessTargets->generation;
+		recordedGraphicsView.spatialFilterMode = passes.fxaa ? 1u : (passes.smaa ? 2u : (passes.cmaa2 ? 3u : 0u));
+		recordedGraphicsView.spatialFilterCount = recordedGraphicsView.spatialFilterMode != 0u ? 1u : 0u;
+		recordedGraphicsView.upscalingMode = scaledCamera ? 1u : 0u;
+		recordedGraphicsView.antiAliasingMode = coverage ? 4u : (recordedGraphicsView.spatialFilterMode ? recordedGraphicsView.spatialFilterMode
+			: (rasterSettings.antiAliasing == GraphicsAntiAliasingMode::TAA && temporalFrame ? 5u : 0u));
+		recordedGraphicsView.temporalResolveCount = temporalFrame && passes.temporalReconstruction ? 1u : 0u;
+		recordedGraphicsView.sampleZeroMotion = temporalView && temporalView->motion->samples == VK_SAMPLE_COUNT_4_BIT;
+		recordedGraphicsView.actualRateAttachment = bool(cameraRate);
+		if (cameraRate)
+		{
+			recordedGraphicsView.rateTileWidth = cameraRate->tileSize.width;
+			recordedGraphicsView.rateTileHeight = cameraRate->tileSize.height;
+			recordedGraphicsView.rateCodeMask = cameraRate->allowedCodeMask;
+			recordedGraphicsView.rateInputFrame = passes.rateInputFrame;
+		}
+	}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// Optional diagnostics must not reject an otherwise valid native recording.
+	// This work follows the CPU stamp, so VMA inspection/capture I/O is excluded.
+	if (performance) try
+	{
+		using namespace TerraEngine::TestSupport;
+		performance->cpuMeasured = true;
+		performance->cpuPrimaryPreCopyMilliseconds = primaryPreCopyMilliseconds;
+		performance->rateWitness = bool(rateWitness);
+		auto image = [&](std::string name, VmaAllocator allocator, const auto& value) {
+			AddGameViewPerformanceAllocation(*performance, allocator, std::move(name), value.image, value.allocation);
+		};
+		if (outputRequest.kind == RenderOutputKind::MainRuntimeView)
+		{
+			AddGameViewPerformanceAllocation(*performance, impl->allocator, "presentation-color", impl->swapchainImages[imageIndex], VK_NULL_HANDLE);
+			AddGameViewPerformanceAllocation(*performance, impl->allocator, "presentation-depth", impl->depthImage, impl->depthImageAllocation);
+			if (imageIndex < impl->presentationVisibilityIdentities.size())
+				image("presentation-identity", impl->allocator, impl->presentationVisibilityIdentities[imageIndex]);
+		}
+		else
+		{
+			AddGameViewPerformanceAllocation(*performance, impl->allocator, "output-color", nativeSource.image, nativeSource.allocation);
+			AddGameViewPerformanceAllocation(*performance, impl->allocator, "output-depth", nativeSource.depthImage, nativeSource.depthAllocation);
+			image("output-identity", impl->allocator, nativeSource.visibilityIdentity);
+		}
+		if (postProcessTargets)
+		{
+			image("scene-color", postProcessTargets->allocator, postProcessTargets->sceneColor);
+			for (std::uint32_t i = 0; i < postProcessTargets->processingImageCount; ++i)
+				image("processing-" + std::to_string(i), postProcessTargets->allocator, postProcessTargets->processing[i]);
+			if (postProcessTargets->customImages) performance->missingCategories.push_back("Custom adopted image allocations are not exposed.");
+			const auto& activePasses = *postProcessTargets->passes;
+			auto opaque = [&](bool active, const char* name) { if (active) performance->missingCategories.push_back(name); };
+			opaque(bool(activePasses.autoExposure), "Auto-exposure private histogram/state buffers are not enumerated.");
+			opaque(bool(activePasses.bloom || activePasses.lensRadiance), "Bloom/lens radiance pyramid allocations are not enumerated.");
+			opaque(bool(activePasses.smaa), "SMAA private intermediates/lookup allocations are not enumerated.");
+			opaque(bool(activePasses.cmaa2), "CMAA2 private intermediates/work buffers are not enumerated.");
+			opaque(bool(activePasses.tone || activePasses.lookups), "Tone/grading lookup image ownership is not enumerated.");
+			opaque(bool(activePasses.depthOfField), "Depth-of-field private intermediates are not enumerated.");
+			opaque(bool(activePasses.atmosphere), "Atmosphere private intermediates are not enumerated.");
+			opaque(bool(activePasses.screenLighting), "Screen-lighting private intermediates are not enumerated.");
+			opaque(bool(activePasses.lensPresentation || activePasses.lensDirt || activePasses.lensFlare), "Lens effect private intermediates are not enumerated.");
+			opaque(bool(activePasses.motionBlur), "Motion-blur private intermediates are not enumerated.");
+		}
+		if (coverage) for (std::size_t i = 0; i < coverage->images.size(); ++i)
+			image("coverage-" + std::to_string(i), coverage->allocator, coverage->images[i]);
+		if (scaledCamera)
+		{
+			image("scaled-color", scaledCamera->allocator, scaledCamera->color);
+			image("scaled-depth", scaledCamera->allocator, scaledCamera->depth);
+			image("scaled-identity", scaledCamera->allocator, scaledCamera->identity);
+		}
+		if (temporalView && temporalView->motion)
+		{
+			const auto& motion = *temporalView->motion;
+			image("motion-raster-total", motion.allocator, motion.rasterTotalMotion);
+			image("motion-raster-camera", motion.allocator, motion.rasterCameraMotion);
+			image("motion-total", motion.allocator, motion.totalMotion);
+			image("motion-camera", motion.allocator, motion.cameraMotion);
+			if (temporalView->resolve)
+			{
+				const auto& resolve = *temporalView->resolve;
+				const auto allocator = ReadTemporalAllocatorForValidation(resolve);
+				for (std::uint32_t slot = 0; slot < TemporalPassSlotCount(resolve); ++slot)
+				{
+					image("temporal-history-color-" + std::to_string(slot), allocator, ReadTemporalHistoryColorForValidation(resolve, slot));
+					image("temporal-history-depth-" + std::to_string(slot), allocator, ReadTemporalHistoryDepthTarget(resolve, slot));
+				}
+			}
+		}
+		if (submittedMotion)
+		{
+			auto buffer = [&](std::string name, VmaAllocator allocator, const auto& value) {
+				AddGameViewPerformanceBufferAllocation(*performance, allocator, std::move(name), value.buffer, value.allocation);
+			};
+			for (std::size_t i = 0; i < submittedMotion->buffers.size(); ++i)
+				buffer("motion-upload-" + std::to_string(i), submittedMotion->allocator, submittedMotion->buffers[i]);
+			if (submittedMotion->meshMotion)
+				buffer("motion-current-positions", submittedMotion->meshMotion->allocator, submittedMotion->meshMotion->positions);
+			if (submittedMotion->previousMeshMotion)
+				buffer("motion-retained-previous-positions", submittedMotion->previousMeshMotion->allocator, submittedMotion->previousMeshMotion->positions);
+		}
+		if (screenRaster) performance->missingCategories.push_back("Screen-space raster attachment allocations are not exposed.");
+		if (cameraRate)
+		{
+			const auto rate = cameraRate->ReadAllocationForValidation();
+			AddGameViewPerformanceAllocation(*performance, rate.allocator, "fragment-rate-attachment", rate.image, rate.allocation);
+		}
+		performance->missingCategories.push_back("Excludes global geometry, pipelines, driver overhead, retired targets and validation staging.");
+	}
+	catch (...) { performance.reset(); }
+	if (outputRequest.kind == RenderOutputKind::GameView || outputRequest.kind == RenderOutputKind::MainRuntimeView)
+	{
+		const bool runtime = outputRequest.kind == RenderOutputKind::MainRuntimeView;
+		const auto image = runtime ? impl->swapchainImages[imageIndex] : impl->gameView.image;
+		const auto format = runtime ? impl->swapchainImageFormat : impl->offscreenColorFormat;
+		const bool transferable = !runtime || impl->gameViewMatrixSwapchainReadbackEnabled;
+		const auto layout = runtime ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		impl->RecordGameViewGraphicsCapture(*this, cmd, publication, recordedGraphicsView, image, format,
+			VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | (transferable ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0u), layout,
+			std::move(performance), temporalView && submittedMotion ? temporalView->motion : nullptr);
+	}
+#endif
+
 	const VkResult primaryRecordingResult = vkEndCommandBuffer(cmd);
 	if (primaryRecordingResult != VK_SUCCESS)
 	{
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		impl->DiscardGameViewGraphicsCapture(std::span<const VkCommandBuffer>(&cmd, 1));
+#endif
 		impl->MarkDeviceLost(primaryRecordingResult, "primary shadow/view recording completion");
 		return;
 	}
 	if (indexedRaster && recordedIndexedDrawCount.load(std::memory_order_relaxed) != prepared.size())
 	{
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		impl->DiscardGameViewGraphicsCapture(std::span<const VkCommandBuffer>(&cmd, 1));
+#endif
 		TERRAENGINE_LOG(LogLevel::Warning, "Indexed view omitted a prepared draw; the prior view remains usable.");
 		return;
 	}
 	if(postProcessTargets && !TerraEngine::Renderer::Vulkan::RecordPostProcessTargetUse(*postProcessTargets, cmd, impl->currentFrame))
 	{
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		impl->DiscardGameViewGraphicsCapture(std::span<const VkCommandBuffer>(&cmd, 1));
+#endif
 		TERRAENGINE_LOG(LogLevel::Error, "Could not retain the recorded fixed-exposure target use.");
 		return;
 	}
@@ -6996,20 +7541,13 @@ void VulkanContext::RenderFrame(
 		}
 	}
 	impl->pendingPrimaryCommandBuffers[impl->currentFrame].push_back(cmd);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	validationCapture.queued = true;
+#endif
 	temporalSettlement.queued = true;
 	sceneContentAdmission.queued = true;
-	if(impl->recordedGraphicsFrameId == publication->frameId)
-	{
-		// Only a completed primary admitted for submission supplies evidence.
-		// Suppressed/resized/stale requests never become managed camera views.
-		impl->recordedGraphicsViews.push_back({publicationIndex, nativeOutputExtent.width, nativeOutputExtent.height,
-			recordedIndexedDrawCount.load(std::memory_order_relaxed),
-			coverageAA ? 4u : 1u,
-			static_cast<std::uint32_t>(motionDraws.size()), temporalFrame ? publication->frameId : 0u,
-			temporalFrame && temporalFrame->previous ? temporalFrame->previous->frameId : 0u,
-			activeRenderExtent.width, activeRenderExtent.height,
-			temporalFrame ? temporalFrame->provenance.current->jitterPhase : 0u});
-	}
+	if (impl->recordedGraphicsFrameId == publication->frameId)
+		impl->recordedGraphicsViews.push_back(recordedGraphicsView);
 	if(postProcessTargets)
 	{
 		using namespace TerraEngine::Renderer;

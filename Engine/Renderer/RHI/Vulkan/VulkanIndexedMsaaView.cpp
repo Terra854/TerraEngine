@@ -26,7 +26,7 @@ namespace
 bool VulkanContext::Impl::SupportsIndexedMsaa4(VkFormat colorFormat)
 {
 	using namespace TerraEngine::Renderer::Vulkan;
-	if(deviceLost || UsesVrsAttachment()) return false;
+	if(deviceLost) return false;
 	if(indexedMsaaShaderGeneration != backendResourceGeneration)
 	{
 		indexedMsaaShaderReady = false;
@@ -54,7 +54,7 @@ VkRenderPass VulkanContext::Impl::EnsureIndexedMsaaRenderPass(std::string& reaso
 	if(indexedMsaaRenderPass) return indexedMsaaRenderPass;
 	const auto nativeDepthFormat = FindDepthFormat();
 	const auto shape = DescribeIndexedMsaa4Attachments(offscreenColorFormat, nativeDepthFormat);
-	if(UsesVrsAttachment() || !SupportsIndexedMsaa4Attachments(physicalDevice, {1u, 1u}, shape))
+	if(!SupportsIndexedMsaa4Attachments(physicalDevice, {1u, 1u}, shape))
 	{
 		reason = "The active Vulkan device does not qualify indexed coverage attachments.";
 		return VK_NULL_HANDLE;
@@ -118,4 +118,63 @@ bool VulkanContext::Impl::PrepareIndexedMsaaTargets(const OffscreenResources& so
 		reason = "Failed to prepare the installed native coverage resolve shaders or target owners.";
 		return false;
 	}
+}
+
+bool VulkanContext::Impl::PrepareIndexedMsaaTargets(const IndexedMsaa4CreateInfo& options,
+	TerraEngine::Renderer::Vulkan::PostProcessPassResources& passes, std::string& reason)
+{
+	using namespace TerraEngine::Renderer::Vulkan;
+	try
+	{
+		// The backend retains this compatible pass until device teardown. Register
+		// only its exact immutable profile; an owned temporary pass must not leave
+		// cache entries behind after Vulkan recycles its numeric handle.
+		if(options.device != device || options.physicalDevice != physicalDevice || options.allocator != allocator
+			|| !options.compatibleRenderPass || options.takeRenderPassOwnership || !options.physicalPassGeneration)
+		{ reason = "Exact coverage preparation requires a stable backend-owned pass and physical generation."; return false; }
+		// Scaled destinations retain a shared image owner. Native OffscreenResources
+		// are value-owned and instead remain pinned by borrowedOffscreenImage and
+		// the existing target retirement ledger; never manufacture a dummy owner.
+		if(options.shadingRate && (!vrsFeatures.attachmentFragmentShadingRate || !vrsFeatures.pipelineFragmentShadingRate
+			|| !QualifiesCameraRasterRateAttachment(*options.shadingRate, device, options.extent, VK_SAMPLE_COUNT_4_BIT)))
+		{ reason = "The exact coverage shading-rate profile is unavailable on this device."; return false; }
+		IndexedRasterPassCompatibility shape;
+		shape.samples = VK_SAMPLE_COUNT_4_BIT; shape.colorFormat = options.resolvedColor.format;
+		shape.identityFormat = options.destinationIdentity.format; shape.depthFormat = options.resolvedDepth.format;
+		shape.physicalPassGeneration = options.physicalPassGeneration;
+		shape.usesVrsAttachment = options.shadingRate.has_value();
+		if(options.shadingRate)
+		{
+			shape.shadingRateTexelSize = options.shadingRate->texelSize;
+			shape.shadingRateProfileGeneration = options.shadingRate->profileGeneration;
+		}
+		if(const auto registered = indexedRasterPasses.find(options.compatibleRenderPass); registered != indexedRasterPasses.end())
+		{
+			const auto& prior = registered->second;
+			if(prior.samples != shape.samples || prior.colorFormat != shape.colorFormat || prior.depthFormat != shape.depthFormat
+				|| prior.identityFormat != shape.identityFormat || prior.usesVrsAttachment != shape.usesVrsAttachment
+				|| prior.shadingRateTexelSize.width != shape.shadingRateTexelSize.width
+				|| prior.shadingRateTexelSize.height != shape.shadingRateTexelSize.height
+				|| prior.shadingRateProfileGeneration != shape.shadingRateProfileGeneration
+				|| (prior.physicalPassGeneration && prior.physicalPassGeneration != shape.physicalPassGeneration) || prior.screenSpaceMask)
+			{ reason = "The coverage pass is already registered with another physical profile."; return false; }
+		}
+		const auto identity = ReadCoverageShader("Shaders/PostProcess/MsaaIdentityResolve.comp.spv");
+		const auto seed = ReadCoverageShader("Shaders/PostProcess/HiZMsaa4Seed.comp.spv");
+		auto request = options;
+		request.identityShader = identity; request.hiZSeedShader = seed;
+		auto candidate = CreateIndexedMsaa4Resources(request, reason);
+		if(!candidate) return false;
+		// Allocation and descriptor failure above leaves the previous view owner
+		// untouched. Registration precedes publication of this complete owner.
+		const auto registration = indexedRasterPasses.try_emplace(options.compatibleRenderPass, std::move(shape));
+		// The pre-existing stable non-VRS pass may predate explicit epochs. Bind its
+		// first epoch only after successful preparation; its physical shape agrees.
+		if(!registration.first->second.physicalPassGeneration)
+			registration.first->second.physicalPassGeneration = options.physicalPassGeneration;
+		passes.coverage = std::move(candidate);
+		return true;
+	}
+	catch(const std::exception&)
+	{ reason = "Could not prepare exact coverage shaders, attachments or pass registration."; return false; }
 }

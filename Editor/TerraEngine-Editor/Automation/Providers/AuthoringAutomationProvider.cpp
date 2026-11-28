@@ -254,16 +254,18 @@ namespace TerraEngine::Editor::Automation
 			if (write)
 			{
 				nlohmann::json variants = nlohmann::json::array();
-				for (const std::uint32_t id : {64U, 65U, 67U, 72U, 91U})
+				// Match the service parser's four typed Scene controls. A retired
+				// geometry-route selector must not be advertised as an accepted patch.
+				for (const std::uint32_t id : {64U, 65U, 67U, 72U})
 				{
 					const nlohmann::json value = id == 65U ? nlohmann::json{{"type", "number"}}
-						: nlohmann::json{{"type", "integer"}, {"minimum", 0}, {"maximum", id == 64U ? 5 : (id == 91U ? 1 : 2)}};
+						: nlohmann::json{{"type", "integer"}, {"minimum", 0}, {"maximum", id == 64U ? 5 : 2}};
 					variants.push_back({{"type", "object"}, {"additionalProperties", false}, {"required", {"id", "value"}},
 						{"properties", {{"id", {{"const", id}}}, {"value", value}}}});
 				}
 				graphics.descriptor.inputSchema["required"] = {"lifecycle", "view", "baseRevision", "values"};
 				graphics.descriptor.inputSchema["properties"] = {{"lifecycle", lifecycle}, {"view", view}, {"baseRevision", wide},
-					{"values", {{"type", "array"}, {"minItems", 1}, {"maxItems", 5}, {"items", {{"oneOf", std::move(variants)}}}}}};
+					{"values", {{"type", "array"}, {"minItems", 1}, {"maxItems", 4}, {"items", {{"oneOf", std::move(variants)}}}}}};
 			}
 			else if (operation == "receipt")
 			{

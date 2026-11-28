@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
+#include <stdexcept>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -31,9 +33,19 @@ namespace TerraEngine::EditorTests {
 		}
 
 		std::filesystem::path TestRoot() {
-			const std::filesystem::path root = std::filesystem::temp_directory_path()
-				/ "TerraEngineAnimationSkinnedMeshCookTests";
-			std::filesystem::create_directories(root);
+			// Broad export and focused animation suites can run in different
+			// processes at once. Reserve one private directory atomically so a
+			// concurrent cook cannot replace a file another test is loading.
+			static const auto root = [] {
+				const auto parent = std::filesystem::temp_directory_path();
+				const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+				for(unsigned attempt = 0; attempt < 1024U; ++attempt) {
+					const auto candidate = parent / ("TerraEngineAnimationSkinnedMeshCookTests-"
+						+ std::to_string(stamp) + "-" + std::to_string(attempt));
+					if(std::filesystem::create_directory(candidate)) return candidate;
+				}
+				throw std::runtime_error("Cannot reserve a private skinned-cook test directory.");
+			}();
 			return root;
 		}
 

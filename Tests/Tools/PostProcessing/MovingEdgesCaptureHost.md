@@ -326,3 +326,52 @@ cooked payload hashes remain checked at completion.
 setup, at most eight `rejectedSetupViewWitnesses` retain actual output kind,
 extent, pose sequence and missing camera/view predicates. A successful matrix
 join does not replace that native camera/view lifetime proof.
+
+With a temporal `--matrix-case`, use `--temporal-sequence odd-resize`
+with `--temporal-role reset` and `--temporal-role fresh` in separate processes.
+The reset run starts at 640 × 360 and changes to 641 × 361. Both runs use
+320 × 180 internally at the odd size. The host retains the archived resize
+pose identity and records a separate derived pose hash at the odd extent.
+
+For the separate disocclusion check, run `New-DisocclusionCaptureProject.ps1`
+with `-InstallRoot` and a fresh `-OutputDirectory`. It imports an additional
+opaque occluder into `original-input/Project` using the installed editor. Run
+the capture host twice with `--view game --mode TAA` and
+`--temporal-sequence disocclusion`. Use `--temporal-role reset` for the 33-frame
+candidate and `--temporal-role fresh` for the independent reference at sample 16.
+Use the same scene and cooked project and different output directories.
+
+Pass a JSON file to the image scorer with `-DisocclusionPairManifest` and
+`-Output`. Set `schemaVersion` to `1`, `fixtureId` to
+`game-view-disocclusion-pair-v1`, and include `candidate` and `reference`
+objects with their relative `collection.json` paths and SHA-256 hashes. The
+scorer checks the two-pixel eroded reveal after excluding reference edges,
+using the 1/255 luminance tolerance. The result covers this capture host.
+
+## Installed Game View graphics matrix
+
+Run the installed `TestInstalledGraphicsSettings.ps1 -GameViewGraphicsMatrix`
+for the 24 combinations in each normal host. Keep its evidence alongside the
+standalone captures in a separate run directory. The matrix uses the immutable
+`game-view-mesh-controls-v1` fixture profile at 640 × 360 and tests the
+641 × 361 resize with an independently fresh history. The older captures
+remain readable under their original profiles.
+
+The matrix must join the terminal managed receipt to its exact camera,
+accepted render submission, native image, and completed readback. A rate
+attachment or encoded rate tile alone cannot certify coarse fragments.
+The installed editor lane also needs proof that the editor sampled the same
+Game View image. Native Game collector output can supplement the two normal
+hosts with fixed-pose captures.
+
+Use `TestPostProcessImageQuality.ps1` with `-GameViewGraphicsMatrixManifest`,
+`-HostType`, `-CaseId`, and a fresh `-Output` for per-case scoring. Compare
+reset frames with their fresh references using the 1/255 normalized linear
+luminance limit. Use the fixed eroded disocclusion mask and paired AA Off
+for spatial differences. The [matrix fixture](../../Fixtures/PostProcessing/GameViewGraphicsMatrix.md)
+lists the required sequences, profile hash, and native evidence fields.
+
+`GameViewRateMask.psm1` derives the eligible slanted-panel interior from the
+frozen pose, projection, and raster extent before rate observation. It records
+the mask and input hashes. The native fragment witness still requires the
+rendered geometry and camera to match those inputs.

@@ -197,12 +197,11 @@ void RenderSystem::SetTransientNativeGraphicsSettings(const RenderSettings& sett
 void RenderSystem::SetRenderSettings(const RenderSettings& settings)
 {
 	SetTransientNativeGraphicsSettings(settings, QualityPreset::Custom, taskShaderCullingEnabled);
-	if(auto* vulkan = dynamic_cast<VulkanContext*>(rhi.get()))
-		vulkan->SetVariableRateShadingEnabled(currentSettings.variableRateShading != 0);
 	SaveSettings();
 }
 
-bool RenderSystem::QueueRuntimeQualityPreset(QualityPreset preset)
+bool RenderSystem::QueueRuntimeQualityPreset(QualityPreset preset,
+	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestProvenance provenance)
 {
 	if (preset > QualityPreset::Ultra)
 	{
@@ -210,15 +209,16 @@ bool RenderSystem::QueueRuntimeQualityPreset(QualityPreset preset)
 	}
 
 	std::lock_guard<std::mutex> lock(runtimeRenderSettingsMutex);
-	pendingRuntimeRenderSettings = RuntimeRenderSettingsRequest{ {}, preset, true };
+	pendingRuntimeRenderSettings = RuntimeRenderSettingsRequest{ {}, preset, true, provenance };
 	return true;
 }
 
-bool RenderSystem::QueueRuntimeRenderSettings(const RenderSettings& settings)
+bool RenderSystem::QueueRuntimeRenderSettings(const RenderSettings& settings,
+	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestProvenance provenance)
 {
 	std::lock_guard<std::mutex> lock(runtimeRenderSettingsMutex);
 	pendingRuntimeRenderSettings = RuntimeRenderSettingsRequest{
-		SanitizeRenderSettings(settings), QualityPreset::Custom, false };
+		SanitizeRenderSettings(settings), QualityPreset::Custom, false, provenance };
 	return true;
 }
 
@@ -423,7 +423,8 @@ TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt RenderSystem::Qu
 }
 
 TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt RenderSystem::QueueGraphicsPreferencesRestore(
-	std::string name, TerraEngine::Renderer::GraphicsSettings::GraphicsTarget target)
+	std::string name, TerraEngine::Renderer::GraphicsSettings::GraphicsTarget target,
+	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestProvenance provenance)
 {
 	using namespace TerraEngine::Renderer::GraphicsSettings;
 	auto& state = *graphicsSettingsState;
@@ -433,6 +434,7 @@ TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt RenderSystem::Qu
 	GraphicsSettingsRequest request;
 	request.target = std::move(target);
 	request.lifecycle = state.lifecycle;
+	request.provenance = provenance;
 	return state.persistence->Restore(std::move(name), std::move(request));
 }
 
@@ -472,10 +474,13 @@ void RenderSystem::CompleteGraphicsSettingsResourcePreparation(
 	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestId requestId,
 	TerraEngine::Renderer::GraphicsSettings::GraphicsLifecycleStamp lifecycle,
 	bool succeeded, bool postProcessPrepared,
-	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason failureReason)
+	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason failureReason,
+	std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GameViewManagedReconciliation> managedPreview,
+	std::string failureDetail, TerraEngine::Renderer::GraphicsSettings::GraphicsResourceQualification qualification)
 {
 	std::lock_guard lock(graphicsSettingsState->mutex);
-	graphicsSettingsState->resourceCompletions.push_back({requestId, lifecycle, succeeded, postProcessPrepared, failureReason});
+	graphicsSettingsState->resourceCompletions.push_back({requestId, lifecycle, succeeded, postProcessPrepared, failureReason,
+		std::move(managedPreview), std::move(failureDetail), qualification});
 }
 
 std::optional<TerraEngine::Renderer::GraphicsSettings::GraphicsPreparedCandidate> RenderSystem::GetPendingGraphicsSettingsResourcePreparation() const
@@ -614,9 +619,9 @@ void RenderSystem::CaptureGraphicsSettingsAtProtectedBoundary()
 				auto actual = currentSettings;
 				if(auto* native = dynamic_cast<VulkanContext*>(rhi.get()))
 				{
-					const auto [validation, vrs] = native->ReadGraphicsStartupFlags();
-					actual.validationEnabled = validation ? 1u : 0u;
-					actual.variableRateShading = vrs ? 1u : 0u;
+					actual.validationEnabled = native->ReadGraphicsStartupFlags().first ? 1u : 0u;
+					// VRS is now represented by the accepted camera plan. The
+					// instance startup flags do not replace that authored value.
 				}
 				state->controller.RefreshNativeValues(context,
 					CaptureNativeGraphicsSettings(actual, taskShaderCullingEnabled, state->profile, state->sceneSky), currentPreset);
@@ -645,7 +650,7 @@ void RenderSystem::CaptureGraphicsSettingsAtProtectedBoundary()
 		if(state->pendingRebuild)
 		{
 			const auto receipt = state->controller.GetReceipt(state->pendingRebuild->requestId);
-			if(!receipt || receipt->state != GraphicsRequestState::PendingRebuild)
+			if(!receipt || (receipt->state != GraphicsRequestState::PendingRebuild && receipt->state != GraphicsRequestState::Accepted))
 			{
 				state->pendingRebuild.reset();
 				state->pendingPostProcessLookups.clear();
@@ -654,7 +659,10 @@ void RenderSystem::CaptureGraphicsSettingsAtProtectedBoundary()
 		}
 
 		const auto publish = [&](GraphicsPreparedCandidate candidate, bool ready, std::uint64_t generation,
-			GraphicsRequestReason failureReason = GraphicsRequestReason::PreparationFailed) {
+			GraphicsRequestReason failureReason = GraphicsRequestReason::PreparationFailed,
+			const std::shared_ptr<const GameViewManagedReconciliation>& managedPreview = {}, std::string failureDetail = {},
+			GraphicsResourceQualification qualification = GraphicsResourceQualification::Required,
+			const std::optional<RenderGraphicsSettingsState::SceneProjectionQualification>& sceneProjection = {}) {
 			auto settings = currentSettings;
 			auto culling = taskShaderCullingEnabled;
 			auto profile = state->profile;
@@ -663,19 +671,58 @@ void RenderSystem::CaptureGraphicsSettingsAtProtectedBoundary()
 			if(ready && state->nativeCatalog && candidate.snapshot.target.scope == GraphicsScope::Game)
 			{
 				std::vector<GraphicsSettingValue> patches;
-				const auto receipt = state->controller.GetReceipt(candidate.requestId);
-				if(receipt)
+				const auto& intent = candidate.acceptedIntent;
+				if(intent)
 					for(const auto& value : candidate.snapshot.values)
 						if(value.id >= GraphicsSettingId::ShadowResolution && value.id <= GraphicsSettingId::ProfileResolutionScale
-							&& std::find(receipt->affectedSettings.begin(), receipt->affectedSettings.end(), value.id)
-								!= receipt->affectedSettings.end())
+							&& std::find(intent->affectedSettings.begin(), intent->affectedSettings.end(), value.id)
+								!= intent->affectedSettings.end())
 							patches.push_back(value);
 				std::string detail;
 				applyNative = !patches.empty();
 				ready = !applyNative || ApplyNativeGraphicsSettings(patches, *state->catalog, settings, culling, profile, detail);
 			}
 			const auto activation = candidate.activation;
-			const auto receipt = state->controller.Publish(std::move(candidate), context, ready, generation, failureReason);
+			if (ready && managedPreview && !state->gameView.CanCommitManaged(managedPreview))
+			{
+				ready = false;
+				failureDetail = "The Game View changed before the joined native settings publication.";
+			}
+			std::optional<std::vector<GraphicsSettingId>> restoredFields;
+			if (ready && candidate.acceptedIntent && candidate.acceptedIntent->provenance.source == GraphicsRequestSource::PreferencesRestore)
+				restoredFields = candidate.acceptedIntent->affectedSettings;
+			std::optional<std::vector<RenderGraphicsSettingsState::SceneGraphics::Projection>> sceneProjections;
+			if(ready && sceneProjection)
+			{
+				auto& scene = state->scene; const auto local = scene.controller.Snapshot();
+				if(!scene.registered || !sceneProjection->Matches(scene.view, scene.epoch, local->revision, scene.extent, candidate))
+				{
+					ready = false; failureReason = GraphicsRequestReason::StaleLifetime;
+					failureDetail = "The prepared Scene participant expired before canonical publication.";
+				}
+				else
+				{
+					// Allocate the exact native-qualified Scene cache entry before
+					// canonical publication. Game's own certificate stays zero.
+					auto settings = std::make_shared<GraphicsSettingsSnapshot>(*sceneProjection->snapshot);
+					settings->publishedFrameId = std::max(context.frameId, local->publishedFrameId);
+					sceneProjections = scene.projections;
+					std::erase_if(*sceneProjections, [&](const auto& row) {
+						return row.gameRevision == sceneProjection->gameRevision && row.sceneRevision == sceneProjection->sceneRevision;
+					});
+					while(sceneProjections->size() >= 4) sceneProjections->erase(sceneProjections->begin());
+					sceneProjections->push_back({sceneProjection->gameRevision, sceneProjection->sceneRevision, std::move(settings), true, candidate.snapshot.values});
+				}
+			}
+			const auto receipt = state->controller.Publish(std::move(candidate), context, ready, generation, failureReason, std::move(failureDetail), qualification);
+			if (receipt.state == GraphicsRequestState::Applied)
+			{
+				// Both immutable roots are preallocated. The ingress lock protects
+				// the canonical receipt and preview from becoming visible separately.
+				if (managedPreview) state->gameView.CommitManaged(managedPreview);
+				if (restoredFields) state->restoredPlayerSettingIds.swap(*restoredFields);
+				if (sceneProjections) state->scene.projections.swap(*sceneProjections);
+			}
 			if(activation == GraphicsActivation::Rebuild && receipt.state != GraphicsRequestState::Applied)
 				if(auto* native = dynamic_cast<VulkanContext*>(rhi.get())) native->DiscardPostProcessCandidates();
 			if(receipt.state == GraphicsRequestState::Applied && applyNative)
@@ -694,7 +741,11 @@ void RenderSystem::CaptureGraphicsSettingsAtProtectedBoundary()
 			if(candidate && receipt && (receipt->state == GraphicsRequestState::Accepted
 				|| receipt->state == GraphicsRequestState::PendingRebuild))
 			{
-				if(candidate->activation == GraphicsActivation::Rebuild)
+				const auto preview = state->gameView.Read();
+				const bool joinsPreview = candidate->acceptedIntent && preview && preview->target
+					&& candidate->acceptedIntent->provenance.origin == GraphicsRequestOrigin::ManagedGameplay
+					&& (candidate->snapshot.target.scope == GraphicsScope::Game || candidate->snapshot.target.camera == preview->target->camera);
+				if(candidate->activation == GraphicsActivation::Rebuild || joinsPreview)
 					state->pendingRebuild = std::move(*candidate);
 				else
 					publish(std::move(*candidate), true, 0);
@@ -709,19 +760,23 @@ void RenderSystem::CaptureGraphicsSettingsAtProtectedBoundary()
 			auto candidate = std::move(*state->pendingRebuild);
 			state->pendingRebuild.reset();
 			state->pendingPostProcessLookups.clear();
-			publish(std::move(candidate), completion.succeeded, qualifiedGeneration, completion.failureReason);
+			const auto canonicalGeneration = candidate.activation == GraphicsActivation::Rebuild
+				&& completion.qualification == GraphicsResourceQualification::Required ? qualifiedGeneration : 0u;
+			publish(std::move(candidate), completion.succeeded, canonicalGeneration, completion.failureReason,
+				completion.managedPreview, completion.failureDetail, completion.qualification, completion.sceneProjection);
 		}
 		state->resourceCompletions.clear();
 		state->controller.UpdateViewExtent({}, state->publishedGameExtent.x, state->publishedGameExtent.y);
 		for(const auto& view : state->publishedCameraViews)
-			state->controller.UpdateViewExtent(view.target, view.width, view.height);
+			// Only accepted native identity can carry a resource certificate across
+			// frames. The controller independently checks the complete view tuple.
+			state->controller.UpdateViewExtent(view.target, view.width, view.height,
+				view.candidateIdentity ? &*view.candidateIdentity : nullptr);
 		if(state->persistence)
 			std::erase_if(state->pendingPreferenceRestores, [&](const auto& ids) {
 				const auto receipt = state->controller.GetReceipt(ids.second);
 				if(!receipt) return true;
 				state->persistence->UpdateRestoreReceipt(ids.first, *receipt);
-				if(receipt->state == GraphicsRequestState::Applied)
-					state->restoredPlayerSettingIds = receipt->affectedSettings;
 				return receipt->state != GraphicsRequestState::Accepted && receipt->state != GraphicsRequestState::PendingRebuild;
 			});
 		if(state->preparation.valid() || state->pendingRebuild || state->scene.HasPreparation()
@@ -820,6 +875,35 @@ void RenderSystem::ApplyQueuedRuntimeRenderSettings()
 	{
 		return;
 	}
+	using namespace TerraEngine::Renderer::GraphicsSettings;
+	if (request->provenance.origin == GraphicsRequestOrigin::ManagedGameplay)
+	{
+		// Both managed APIs settle through the same catalogue and publication.
+		// The old wire packet can name only its original encoded fields.
+		GraphicsSettingsRequest typed;
+		typed.lifecycle = GetGraphicsSettingsLifecycleSnapshot();
+		const auto accepted = GetGraphicsSettingsSnapshot({});
+		if (!accepted) return;
+		typed.baseRevision = accepted->revision;
+		typed.provenance = request->provenance;
+		if (request->usePreset)
+		{
+			typed.operation = GraphicsRequestOperation::Preset;
+			typed.preset = request->preset;
+		}
+		else
+		{
+			for (const auto& field : CaptureNativeGraphicsSettings(request->settings, taskShaderCullingEnabled, {}, {}))
+			{
+				if (field.id > GraphicsSettingId::VirtualGeometryLodTransitionStableFrames
+					|| field.id == GraphicsSettingId::GlobalTaskShaderCullingEnabled
+					|| field.id == GraphicsSettingId::ValidationEnabled) continue;
+				typed.patches.push_back(field);
+			}
+		}
+		(void)QueueGraphicsSettingsRequest(std::move(typed));
+		return;
+	}
 	if(request->usePreset)
 	{
 		ApplyQualityPreset(request->preset, false);
@@ -834,8 +918,6 @@ void RenderSystem::ApplyQueuedRuntimeRenderSettings()
 		settings.virtualGeometry.deformationBoundsBudgetBytes = currentSettings.virtualGeometry.deformationBoundsBudgetBytes;
 		SetTransientNativeGraphicsSettings(settings, QualityPreset::Custom, taskShaderCullingEnabled);
 	}
-	if(auto* vulkan = dynamic_cast<VulkanContext*>(rhi.get()))
-		vulkan->SetVariableRateShadingEnabled(currentSettings.variableRateShading != 0);
 }
 
 TerraEngine::Renderer::RendererEfficiencyOptionsReceipt RenderSystem::QueueRendererEfficiencyOptions(

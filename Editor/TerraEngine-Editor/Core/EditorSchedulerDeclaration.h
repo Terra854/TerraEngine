@@ -17,6 +17,7 @@ inline TerraEngine::Scheduling::SystemDeclaration MakeEditorSchedulerDeclaration
 		"RendererEfficiencyOptions", "RendererEfficiencyEvidence",
 #endif
 		"RendererRecoveryStateSnapshot",
+		"GameViewGraphicsPublication",
 		"ProjectState", "EditorState", "ImGuiDrawData", "EditorAutomationQueue",
 		"EditorAutomationSession", "EditorExportWorkerResults", "AnimationRuntimeState",
 		"LocomotionAuthority", "LocomotionObservations", "LocomotionReceipts",
@@ -30,6 +31,7 @@ inline TerraEngine::Scheduling::SystemDeclaration MakeEditorSchedulerDeclaration
 		// native outputs and publishes real session/recovery identities here.
 		"RendererOutput", "PresentationState", "RendererRecoveryStateSnapshot",
 		"EditorDiagnostics", "EditorAutomationState", "EditorAutomationSession",
+		"GameViewGraphicsRequestQueue",
 		"SceneMutationQueue", "EditorProfilerTiming", "EditorProfilerWorkerCompletions",
 #if defined(TERRAENGINE_APPLICATION_VALIDATION)
 		// Requests enter the typed queue here and become visible at the next capture.
@@ -53,7 +55,7 @@ inline TerraEngine::Scheduling::SystemDeclaration MakeEditorSchedulerDeclaration
 #if defined(TERRAENGINE_APPLICATION_VALIDATION)
 		"validation-owned device recreation drains resource workers, proves healthy native idle, releases old ImGui descriptors/backend before actual Vulkan replacement, and rebinds UI before drawing; "
 #endif
-		"terrain copy source validation, provisional asset registration, typed rebind admission, sole-receipt settlement and conditional cleanup with existing frame-end visibility; export admission, coherent result adoption and captured launch, immutable animation recording capture, profiler completion drain and health publication, prepared automation request commit at post_editor_automation_flush, SceneMutationQueue publication, project and Play Mode transitions, ImGui frame mutation, checked Vulkan recording and presentation.";
+		"terrain copy source validation, provisional asset registration, typed rebind admission, sole-receipt settlement and conditional cleanup with existing frame-end visibility; export admission, coherent result adoption and captured launch, immutable animation recording capture, profiler completion drain and health publication, prepared automation request commit at post_editor_automation_flush, SceneMutationQueue publication, project and Play Mode transitions, Game View graphics request admission and publication display, ImGui frame mutation, checked Vulkan recording and presentation.";
 	declaration.protectedReason = declaration.protectedCommit;
 	declaration.profilingLabel = declaration.name;
 	declaration.usesDefaultMetadata = false;

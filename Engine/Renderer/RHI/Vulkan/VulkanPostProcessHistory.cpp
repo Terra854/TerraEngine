@@ -1,10 +1,50 @@
 // VulkanPostProcessHistory.cpp - protected, allocation-safe submission ownership.
 #include "VulkanPostProcessHistory.h"
+#include "VulkanPostProcessTargets.h"
 #include "Renderer/Graph/RenderFramePublication.h"
+#include "Renderer/GraphicsSettings/GraphicsSettingsCatalog.h"
 #include <algorithm>
 
 namespace TerraEngine::Renderer::Vulkan
 {
+	bool ArePostProcessCamerasContinuous(const RenderViewPresentationInput& from, const RenderViewPresentationInput& to) noexcept
+	{
+		// A rebased reference origin can leave both local translations zero
+		// during a teleport. Compare canonical eye positions and basis rows.
+		constexpr double cutDistance = 25.0;
+		const auto oldEye = Scene::ApplyWorldDelta(from.referenceFrame.canonicalOrigin,
+			{{}, glm::dvec3(from.cameraLocalPosition)});
+		const auto newEye = Scene::ApplyWorldDelta(to.referenceFrame.canonicalOrigin,
+			{{}, glm::dvec3(to.cameraLocalPosition)});
+		if (!oldEye.Succeeded() || !newEye.Succeeded()) return false;
+		const auto movement = Scene::LocalizeWorldPosition(newEye.position, oldEye.position, cutDistance);
+		if (!movement.Succeeded() || glm::length(movement.offsetMetres) > cutDistance) return false;
+		for (int row = 0; row < 3; ++row)
+		{
+			const glm::vec3 before(from.viewMatrix[0][row], from.viewMatrix[1][row], from.viewMatrix[2][row]);
+			const glm::vec3 after(to.viewMatrix[0][row], to.viewMatrix[1][row], to.viewMatrix[2][row]);
+			if (!(glm::dot(before, after) >= 0.70710678f)) return false;
+		}
+		return true;
+	}
+
+	std::uint64_t BuildPostProcessHistoryConfigurationSignature(const GraphicsSettings::GraphicsAAConfiguration& aa,
+		const PostProcessTargetCompatibility& raster) noexcept
+	{
+		// Post-reconstruction spatial filters and sharpening do not affect any
+		// sample read by history. A different physical raster or reconstruction does.
+		const std::uint64_t parts[] = {
+			raster.backendResourceGeneration, raster.internalWidth, raster.internalHeight, raster.outputWidth, raster.outputHeight,
+			static_cast<std::uint64_t>(raster.colorFormat), static_cast<std::uint64_t>(raster.identityFormat),
+			static_cast<std::uint64_t>(raster.depthFormat), static_cast<std::uint64_t>(raster.rasterSamples), raster.variableRateShading,
+			raster.rateTexelWidth, raster.rateTexelHeight, raster.shadingRateProfileGeneration, raster.physicalPassGeneration,
+			static_cast<std::uint64_t>(aa.upscaling), aa.UsesTemporalResolve()
+		};
+		std::uint64_t key = 14695981039346656037ull;
+		for (const auto part : parts) key = (key ^ part) * 1099511628211ull;
+		return key ? key : 1u;
+	}
+
 	struct PostProcessHistory::View
 	{
 		PostProcessHistoryScope scope;

@@ -263,13 +263,15 @@ namespace TerraEngine::Renderer::Vulkan
 		{
 			Require(physicalDevice && targets.device && targets.allocator && processingPass && destinationFramebuffer,
 				"SMAA needs a live physical/device allocator and compatible resolve pass/framebuffer.");
+			// SMAA processes the finished output-sized image. The camera's
+			// raster extent can differ when temporal reconstruction ran first.
 			Require(source.image && source.view && destination.image && destination.view && source.image != destination.image
 				&& source.view != destination.view && SameExtent(source.extent, destination.extent)
-				&& SameExtent(source.extent, targets.outputExtent) && SameExtent(targets.internalExtent, targets.outputExtent)
+				&& SameExtent(source.extent, targets.outputExtent)
 				&& source.format == destination.format && RgbaBytes(source.format)
 				&& (source.usage & VK_IMAGE_USAGE_SAMPLED_BIT) && (destination.usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)
 				&& (destination.usage & VK_IMAGE_USAGE_SAMPLED_BIT),
-				"SMAA requires native matched extents and distinct same-format RGBA sampled source/color destination.");
+				"SMAA requires output-sized, distinct same-format RGBA sampled source and color destination.");
 			VkPhysicalDeviceProperties properties{}; vkGetPhysicalDeviceProperties(physicalDevice, &properties);
 			const auto& limits = properties.limits;
 			Require(source.extent.width <= limits.maxFramebufferWidth && source.extent.height <= limits.maxFramebufferHeight

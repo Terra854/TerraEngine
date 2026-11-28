@@ -5,6 +5,7 @@
 #include "VulkanPostProcessLensHdr.h"
 #include "VulkanPostProcessScreenSpaceInputs.h"
 #include "VulkanPostProcessHistory.h"
+#include "Renderer/GraphicsSettings/GraphicsSettingsCatalog.h"
 #include "Renderer/GraphicsSettings/PostProcessColorSettings.h"
 #include "Renderer/GraphicsSettings/PostProcessEffectSettings.h"
 
@@ -51,7 +52,12 @@ namespace TerraEngine::Renderer::Vulkan
 	class TemporalViewFrameState;
 	struct TemporalViewResources;
 	struct ScaledCameraTargets;
+	struct ViewShadingRateResources;
 	struct PostProcessLookupImages;
+	struct PostProcessPassConfiguration;
+	struct PostProcessPassResources;
+	using PrepareCameraRaster = bool (*)(void*, const PostProcessTargetBundle&, const PostProcessPassConfiguration&,
+		PostProcessPassResources&, std::string&);
 	enum class PostProcessStage : std::uint32_t
 	{
 		Exposure = 1, Bloom = 2, ToneAndGrade = 3, SpatialAA = 4, Presentation = 5, Temporal = 6,
@@ -77,6 +83,11 @@ namespace TerraEngine::Renderer::Vulkan
 		bool needsTemporal = false;
 		bool meshTemporal = false;
 		bool needsScaledCamera = false;
+		bool cameraVariableRateShading = false;
+		VkSampleCountFlagBits cameraSamples = VK_SAMPLE_COUNT_1_BIT;
+		GraphicsSettings::GraphicsCameraRasterCapabilities cameraCapabilities;
+		PrepareCameraRaster prepareCameraRaster = nullptr;
+		void* cameraRasterContext = nullptr;
 		bool ditherCameraOutput = false;
 		GraphicsSettings::PostProcessEffectSettings effects;
 		LensHdrDirtTexture dirtTexture;
@@ -109,6 +120,11 @@ namespace TerraEngine::Renderer::Vulkan
 	};
 
 	bool SupportsPostProcessPlan(const PostProcessGraphSettings& plan) noexcept;
+	// Nonzero, stable for a backend generation and exact raster sample count.
+	inline std::uint64_t CameraRateProfileGeneration(std::uint64_t backendGeneration, VkSampleCountFlagBits samples) noexcept
+	{
+		return backendGeneration * 8u + static_cast<std::uint64_t>(samples);
+	}
 	// Legacy native fixtures have no authored camera and retain their zero
 	// lifetime key. Production camera callers must publish a concrete view.
 	PostProcessTargetKey MakePostProcessTargetKey(const RenderViewPresentationInput& presentation,
@@ -181,6 +197,12 @@ namespace TerraEngine::Renderer::Vulkan
 		std::shared_ptr<SmaaPass> smaa;
 		std::shared_ptr<Cmaa2Pass> cmaa2;
 		std::shared_ptr<IndexedMsaa4Resources> coverage;
+		// Camera rate tiles and the exact raster owner borrow the source until
+		// all recorded or submitted users of this target are finished.
+		VkRenderPass cameraRasterPass = VK_NULL_HANDLE;
+		VkFramebuffer nativeRateFramebuffer = VK_NULL_HANDLE;
+		std::shared_ptr<ViewShadingRateResources> cameraRate;
+		std::uint64_t rateInputFrame = 0;
 		std::shared_ptr<LensPresentationPass> lensPresentation;
 		std::shared_ptr<DepthOfFieldPass> depthOfField;
 		std::shared_ptr<AtmospherePass> atmosphere;

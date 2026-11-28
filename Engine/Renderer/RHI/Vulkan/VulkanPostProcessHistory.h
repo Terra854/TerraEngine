@@ -9,10 +9,19 @@
 #include <optional>
 #include <vector>
 
-namespace TerraEngine::Renderer { struct RenderFramePublication; }
+namespace TerraEngine::Renderer { struct RenderFramePublication; struct RenderViewPresentationInput; }
+namespace TerraEngine::Renderer::GraphicsSettings { struct GraphicsAAConfiguration; }
 
 namespace TerraEngine::Renderer::Vulkan
 {
+	struct PostProcessTargetCompatibility;
+	// Compare canonical poses before borrowing an accepted predecessor.
+	bool ArePostProcessCamerasContinuous(const RenderViewPresentationInput&, const RenderViewPresentationInput&) noexcept;
+	// Stamp the physical raster/reconstruction inputs. Full target identity and
+	// both extents are also compared by the history owner on every recording.
+	std::uint64_t BuildPostProcessHistoryConfigurationSignature(const GraphicsSettings::GraphicsAAConfiguration&,
+		const PostProcessTargetCompatibility&) noexcept;
+
 	// All access belongs to the protected renderer boundary. Worker preparation
 	// may read copied returned immutable states; it must not mutate this owner.
 	struct PostProcessHistoryScope

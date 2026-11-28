@@ -5,6 +5,7 @@
 #pragma once
 #include "../Framework/EditorWindow.h"
 #include "Engine/Renderer/RenderTypes.h"
+#include "Engine/Renderer/GraphicsSettings/GameViewGraphicsSettings.h"
 #include <cstdint>
 #include <limits>
 #include <vector>
@@ -12,9 +13,39 @@
 #include <imgui.h>
 
 class MainEditorSubsystem;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+namespace TerraEngine::TestSupport::EditorPrecedence { class Bridge; }
+#endif
 
 namespace TerraEngine::Editor
 {
+	// Borrow one immutable publication for the entire panel update. A pending
+	// value is deliberately separate from accepted intent and its active source.
+	struct GameViewGraphicsPanelField
+	{
+		const Renderer::GraphicsSettings::GraphicsValue* effective = nullptr;
+		const Renderer::GraphicsSettings::GraphicsValue* requested = nullptr;
+		const Renderer::GraphicsSettings::GraphicsValue* overrideValue = nullptr;
+		Renderer::GraphicsSettings::GameViewGraphicsSource source = Renderer::GraphicsSettings::GameViewGraphicsSource::Game;
+		Renderer::GraphicsSettings::GraphicsRequestReason reason = Renderer::GraphicsSettings::GraphicsRequestReason::None;
+		Renderer::GraphicsSettings::GameViewGraphicsClearReason clearReason = Renderer::GraphicsSettings::GameViewGraphicsClearReason::None;
+	};
+	[[nodiscard]] inline GameViewGraphicsPanelField BuildGameViewGraphicsPanelField(
+		const Renderer::GraphicsSettings::GameViewGraphicsSettingsState& state,
+		Renderer::GraphicsSettings::GraphicsSettingId id) noexcept
+	{
+		GameViewGraphicsPanelField field;
+		if(state.effective) for(const auto& value : state.effective->values)
+			if(value.id == id) { field.effective = &value.value; break; }
+		if(state.requested) for(const auto& value : state.requested->values)
+			if(value.id == id) { field.requested = &value.value; break; }
+		for(const auto& value : state.overrides)
+			if(value.id == id) { field.overrideValue = &value.value; break; }
+		for(const auto& source : state.sources)
+			if(source.id == id) { field.source = source.source; field.reason = source.reason; field.clearReason = source.clearReason; break; }
+		return field;
+	}
+
 	// GameViewUpdatePath makes the per-frame activation decision observable to
 	// tests and diagnostics without exposing ImGui or renderer-owned resources.
 	enum class GameViewUpdatePath
@@ -91,7 +122,7 @@ namespace TerraEngine::Editor
 	struct GameViewSchedulerDeclaration
 	{
 		std::string owningSystem = "GameViewWindow";
-		std::string schedulerPhase = "EditorUI";
+		std::string schedulerPhase = "PostFrame";
 		std::vector<std::string> readResources;
 		std::vector<std::string> writeResources;
 		std::string activationPredicate;
@@ -111,17 +142,19 @@ namespace TerraEngine::Editor
 			"RuntimeActiveMembershipSnapshot",
 			"CameraComponents",
 			"RendererRecoverySnapshot",
-			"GameViewRenderTexture"
+			"GameViewRenderTexture",
+			"GameViewGraphicsPublication"
 		};
 		declaration.writeResources = {
 			"GameViewTargetRequest",
 			"GameViewCameraRequest",
-			"EditorGameViewPointer"
+			"EditorGameViewPointer",
+			"GameViewGraphicsRequestQueue"
 		};
-		declaration.activationPredicate = "Window is expanded and has active camera content.";
+		declaration.activationPredicate = "An expanded panel can show waiting for camera; render work requires active camera content.";
 		declaration.workerSafePreparation = "Read immutable camera membership and prepare camera matrices; no scene mutation is permitted.";
 		declaration.protectedBoundary = "ImGui drawing, runtime pointer publication, and RenderSystem request publication.";
-		declaration.visibilityBoundary = "Game View requests become visible to rendering after the EditorUI boundary.";
+		declaration.visibilityBoundary = "Game View requests enter the protected PostFrame queue and become visible at the next protected renderer capture.";
 		return declaration;
 	}
 }
@@ -137,6 +170,22 @@ protected:
 
 private:
 	MainEditorSubsystem* m_Owner;
+	void DrawGraphicsPopup();
+	// A drag edits private UI intent until release; the accepted snapshot remains
+	// authoritative while the native owner prepares and publishes its request.
+	std::uint32_t m_GraphicsScalarEditId = 0;
+	float m_GraphicsScalarEditValue = 0.0f;
+	std::uint64_t m_GraphicsScalarProject = 0;
+	std::uint64_t m_GraphicsRequestId = 0;
+	bool m_GraphicsPopupWasOpen = false;
+	bool m_GraphicsPointerBlocked = false;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	// Test opt-in observes the same panel update; ordinary builds own no bridge.
+	std::shared_ptr<TerraEngine::TestSupport::EditorPrecedence::Bridge> m_EditorPrecedenceBridge;
+	bool m_EditorPrecedenceInitialized = false, m_TestGameViewFocused = false;
+	std::uint64_t m_EditorPrecedenceUpdateSerial = 0;
+	std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> m_EditorPrecedenceLastEffective;
+#endif
 
 
 	struct AspectRatio {

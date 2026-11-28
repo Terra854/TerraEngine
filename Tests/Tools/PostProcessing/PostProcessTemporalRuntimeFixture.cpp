@@ -1,5 +1,6 @@
 // Packaged temporal diagnostics: actual native output never implies quality.
 #include "PostProcessTemporalRuntimeFixture.h"
+#include "../../Support/PostProcessing/GraphicsFixtureFileRead.h"
 #include "Core/MainEngine.h"
 #include "Components/CameraComponent.h"
 #include "Components/Transform.h"
@@ -8,6 +9,8 @@
 #include "Renderer/Graph/RenderFramePublication.h"
 #include "Renderer/Graph/RenderGraph.h"
 #include "Renderer/RHI/Vulkan/VulkanContext.h"
+#include "Window/WindowSystem.h"
+#include <GLFW/glfw3.h>
 #include "DecodedCaptureAssertions.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -18,6 +21,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <span>
+#include <map>
 #include <stdexcept>
 #include <string_view>
 #ifdef _WIN32
@@ -170,8 +174,124 @@ namespace TerraEngine::Tests
 			}
 		}
 	}
+	// Matrix-v1 observes the normal packaged output only. Until the protected
+	// native producer supplies queue/image/rate proof, its missing fields remain
+	// null and the independent runner MUST classify this record Unverified.
+	static int RunMatrixRuntimeObserver(const std::filesystem::path& evidenceDirectory)
+	{
+		Engine engine;
+		try
+		{
+			const auto root=std::filesystem::absolute(evidenceDirectory).lexically_normal();
+			Require(root==std::filesystem::absolute(Environment("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT")).lexically_normal()
+				&& std::filesystem::is_directory(root),"Matrix native/managed evidence roots differ.");
+			const auto nonce=Environment("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_RUN_NONCE");
+			Require(SafeToken(nonce) && Environment("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_HOST_TYPE")=="ExportedRuntime","Invalid matrix runtime identity.");
+			engine.Initialize();
+			// Resize the real owned runtime window; never emulate output size with
+			// a separate test texture. The normal event/resize boundary settles it.
+			auto& windows=WindowSystem::Instance();
+			Require(windows.GetBackend() && windows.GetBackend()->BackendName()=="GLFW","Matrix runtime requires the installed GLFW window backend.");
+			auto* window=static_cast<GLFWwindow*>(windows.GetNativeHandle()); Require(window,"Matrix runtime has no native window.");
+			glfwSetWindowSize(window,640,360);
+			auto* renderer=engine.GetSystem<RenderSystem>(); Require(renderer,"Matrix runtime has no renderer.");
+			auto* native=dynamic_cast<VulkanContext*>(renderer->GetContext()); Require(native,"Matrix runtime requires Vulkan.");
+			const auto deadline=std::chrono::steady_clock::now()+std::chrono::minutes(15);
+			std::map<std::string,std::chrono::steady_clock::time_point> checkpointTimes;
+			while(std::chrono::steady_clock::now()<deadline)
+			{
+				Require(engine.Update(1.0f/60.0f),"Matrix runtime stopped before finishing all requested rows.");
+				const auto observationPath=root/"matrix-observation.json";
+				if(!std::filesystem::is_regular_file(observationPath)) continue;
+				Json observation;
+				try
+				{
+					const auto bytes=TestSupport::ReadGraphicsFixtureFile(observationPath,8u*1024u*1024u);
+					if(!bytes) continue;
+					observation=Json::parse(*bytes);
+				}
+				catch(const Json::parse_error&) { continue; }
+				Require(observation.at("fixtureId")=="game-view-graphics-matrix-v1" && observation.at("schemaVersion")==1
+					&& observation.at("runNonce")==nonce && observation.at("hostType")=="ExportedRuntime","Matrix managed identity differs.");
+				Require(observation.at("status")!="Failed",observation.value("failure",std::string{}));
+				if(observation.at("status")=="Collected")
+				{
+					Require(observation.at("completedCaseCount")==24,"Matrix runtime omitted requested cases.");
+					engine.Shutdown(); return 0; // Collection is not acceptance.
+				}
+				if(observation.at("phase")!="NativeEvidence") continue;
+				const auto caseId=observation.at("caseId").get<std::string>(); Require(SafeToken(caseId),"Invalid matrix case ID.");
+				const auto destination=root/("matrix-native-"+caseId+".json");
+				if(std::filesystem::exists(destination)) continue;
+				const auto [checkpoint,first]=checkpointTimes.try_emplace(caseId,std::chrono::steady_clock::now());
+				(void)first;
+				// Give the real protected producer time to finish its asynchronous
+				// capture. This fallback emits only truthful incomplete observations.
+				if(std::chrono::steady_clock::now()-checkpoint->second<std::chrono::seconds(8)) continue;
+				const auto& effective=observation.at("effective");
+				const auto id=Number(observation,"requestId"); const auto receipt=renderer->GetGraphicsSettingsReceipt(id);
+				Require(receipt && receipt->requestId==id,"Matrix checkpoint has no actual native receipt.");
+				if(receipt->state!=GraphicsRequestState::Applied && receipt->state!=GraphicsRequestState::Rejected) continue;
+				const auto reference=renderer->GetLatestRenderReferenceFrame(RenderViewType::Game); if(!reference) continue;
+				const auto accepted=native->ReadAcceptedRenderFramePublication(reference->frameId); if(!accepted) continue;
+				std::optional<std::size_t> selected;
+				for(std::size_t index=0;index<accepted->presentationInputs.size();++index)
+				{
+					const auto& view=accepted->presentationInputs[index];
+					if(view.output.kind==RenderOutputKind::MainRuntimeView && view.graphicsSettings
+						&& view.graphicsSettings->revision==Number(effective,"revision") && view.graphicsCamera && view.graphicsView)
+					{ Require(!selected,"Matrix normal runtime camera is ambiguous."); selected=index; }
+				}
+				if(!selected) continue;
+				const auto& view=accepted->presentationInputs[*selected]; const auto& settings=*view.graphicsSettings;
+				const auto commands=native->ReadRecordedGraphicsViews(accepted->frameId);
+				const auto recorded=std::find_if(commands.begin(),commands.end(),[&](const auto& value){return value.publicationIndex==*selected;});
+				if(recorded==commands.end()) continue;
+				Json document{{"schemaVersion",1},{"fixtureId","game-view-graphics-native-v1"},{"runNonce",nonce},
+					{"bootId",observation.at("bootId")},{"caseId",caseId},{"hostType","ExportedRuntime"},
+					{"requestId",std::to_string(id)},{"normalOutput",true},{"status","Unverified"},
+					{"detail","Actual normal MainRuntime commands observed; unknown GPU/image/quality fields are deliberately absent."}};
+				{ std::ifstream start(root/"matrix-start.json"); Json identity; start>>identity; document["hostManifestSha256"]=identity.at("manifestSha256"); }
+				document["owner"]={{"frameId",std::to_string(accepted->frameId)},{"settingsRevision",std::to_string(settings.revision)},
+					{"publicationIndex",*selected},{"project",std::to_string(settings.lifecycle.projectGeneration)},
+					{"play",std::to_string(settings.lifecycle.playSessionGeneration)},{"renderer",std::to_string(accepted->rendererSessionGeneration)},
+					{"backend",std::to_string(accepted->backendResourceGeneration)},{"cameraId",ToHexString(view.graphicsCamera->cameraId)},
+					{"cameraSceneGeneration",std::to_string(view.graphicsCamera->sceneGeneration)},
+					{"objectLifetimeGeneration",std::to_string(view.graphicsCamera->objectLifetimeGeneration)},
+					{"componentGeneration",std::to_string(view.graphicsCamera->componentGeneration)},
+					{"bindingGeneration",std::to_string(view.graphicsCamera->bindingGeneration)},
+					{"viewLifetime",std::to_string(view.graphicsView->lifetimeGeneration)},{"outputKind",static_cast<unsigned>(view.output.kind)},
+					{"outputId",view.output.outputId},{"physicalPassGeneration",std::to_string(recorded->physicalPassGeneration)},
+					{"historyCompatibilityGeneration",std::to_string(recorded->historyCompatibilityGeneration)}};
+				document["configuration"]={{"aaMode",UInt(settings,GraphicsSettingId::AntiAliasingMode)},
+					{"upscalingMode",UInt(settings,GraphicsSettingId::UpscalingMode)},{"vrsEnabled",view.settings.variableRateShading!=0},
+					{"internalExtent",{recorded->internalWidth,recorded->internalHeight}},{"outputExtent",{recorded->width,recorded->height}}};
+				for(const auto& value:settings.values) if(value.id==GraphicsSettingId::UpscalingSharpness)
+					if(const auto* sharpness=std::get_if<float>(&value.value)) document["configuration"]["sharpness"]=*sharpness;
+				document["execution"]={{"meshTaskDrawCount",nullptr},{"indexedDrawCount",recorded->indexedDrawCount},
+					{"coverageSamples",recorded->rasterSampleCount},{"recordedMotionDrawCount",recorded->recordedMotionDrawCount},
+					{"temporalRecordingId",std::to_string(recorded->temporalRecordingId)},
+					{"previousFrameId",std::to_string(recorded->temporalPreviousFrameId)},{"jitterPhase",recorded->temporalJitterPhase}};
+				document["capability"]={{"known",false},{"supported",nullptr},{"reason","Exact tuple capability record not supplied."}};
+				document["submission"]=nullptr; document["captures"]=Json::array(); document["validation"]=nullptr; document["quality"]=nullptr;
+				document["missingObservations"]={"actual-mesh-task-count","completed-queue-owner","normal-output-readback",
+					"observed-fragment-rates","actual-filter-resolve-count","sample-aligned-depth-motion","independent-sequence-quality"};
+				AtomicJson(destination,document);
+			}
+			throw std::runtime_error("Matrix runtime observation deadline expired.");
+		}
+		catch(const std::exception& error)
+		{
+			try { engine.Shutdown(); } catch(...) {}
+			try { AtomicJson(evidenceDirectory/"matrix-runtime-failure.json",{{"status","Failed"},{"detail",error.what()}}); } catch(...) {}
+			return 1;
+		}
+	}
+
 	int RunPostProcessTemporalRuntimeFixture(const std::filesystem::path& evidenceDirectory)
 	{
+		if(const auto* matrix=std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT"); matrix && *matrix)
+			return RunMatrixRuntimeObserver(evidenceDirectory);
 		Engine engine; Json report{{"schemaVersion",1},{"status","pending"},{"qualificationComplete",false},{"ackWritten",false},{"captures",Json::array()}};
 		bool ready=false;
 		try {
@@ -194,7 +314,7 @@ namespace TerraEngine::Tests
 				const auto requestId=Number(observation,"requestId");const auto receipt=renderer->GetGraphicsSettingsReceipt(requestId);
 				Require(requestId && receipt && receipt->requestId==requestId,"Managed checkpoint has no actual native receipt.");
 				const bool rollback=observation.at("phase")=="RollbackCapture";
-				Require(rollback ? (receipt->state==GraphicsRequestState::Rejected && receipt->reason==GraphicsRequestReason::Unsupported)
+				Require(rollback ? (receipt->state==GraphicsRequestState::Rejected && receipt->reason==GraphicsRequestReason::InvalidValue)
 					: (receipt->state==GraphicsRequestState::Applied && receipt->effectiveRevision==game->revision && receipt->appliedFrameId && game->publishedFrameId>=receipt->appliedFrameId),"Managed checkpoint native terminal receipt differs.");
 				report["nativeReceipt"]={{"requestId",std::to_string(requestId)},{"state",static_cast<unsigned>(receipt->state)},
 					{"reason",static_cast<unsigned>(receipt->reason)},{"effectiveRevision",std::to_string(receipt->effectiveRevision)},{"appliedFrameId",std::to_string(receipt->appliedFrameId)}};

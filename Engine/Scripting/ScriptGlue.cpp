@@ -3803,6 +3803,17 @@ namespace {
 	constexpr std::uint32_t kGraphicsValueLimit = 1024U;
 	using GraphicsAbiStatus = NativeGraphicsSettingsStatus;
 
+	GraphicsAbi::GraphicsRequestProvenance ManagedGraphicsProvenance(GraphicsAbi::GraphicsRequestSource source) noexcept
+	{
+		// Origin is native admission metadata, never a new managed wire field.
+		// Static managed calls have no binding identity in this ABI; leave those
+		// optional diagnostic fields empty rather than guessing a live object.
+		GraphicsAbi::GraphicsRequestProvenance provenance;
+		provenance.origin = GraphicsAbi::GraphicsRequestOrigin::ManagedGameplay;
+		provenance.source = source;
+		return provenance;
+	}
+
 	// Managed buffers are borrowed only for this call. Validate UTF-8 before
 	// creating owned strings, including overlong sequences and surrogate values.
 	bool GraphicsUtf8(std::string_view text)
@@ -6003,6 +6014,8 @@ extern "C" {
 			// boundary owns validation, publication, resources and durable staging.
 			auto& renderer = RenderSystem::Instance();
 			request.lifecycle = renderer.GetGraphicsSettingsLifecycleSnapshot();
+			request.provenance = ManagedGraphicsProvenance(request.operation == GraphicsAbi::GraphicsRequestOperation::Preset
+				? GraphicsAbi::GraphicsRequestSource::QualityPreset : GraphicsAbi::GraphicsRequestSource::TypedRequest);
 			return CopyGraphicsReceipt(renderer.QueueGraphicsSettingsRequest(std::move(request)), *receipt);
 		} catch (...) { return GraphicsAbiStatus::Unavailable; }
 	}
@@ -6090,7 +6103,8 @@ extern "C" {
 			if (!packet || !DecodeGraphicsTarget(*packet, target) || !name || !nameBytes || nameBytes > 256U) return GraphicsAbiStatus::InvalidArgument;
 			const std::string_view text(name, nameBytes);
 			if (!GraphicsUtf8(text) || text.find('\0') != std::string_view::npos) return GraphicsAbiStatus::InvalidArgument;
-			return CopyGraphicsReceipt(RenderSystem::Instance().QueueGraphicsPreferencesRestore(std::string(text), std::move(target)), *receipt);
+			return CopyGraphicsReceipt(RenderSystem::Instance().QueueGraphicsPreferencesRestore(std::string(text), std::move(target),
+				ManagedGraphicsProvenance(GraphicsAbi::GraphicsRequestSource::PreferencesRestore)), *receipt);
 		} catch (...) { return GraphicsAbiStatus::Unavailable; }
 	}
 
@@ -6125,7 +6139,8 @@ extern "C" {
 		if (!HasValidGraphicsHeader(settings->header)) {
 			return NativeGraphicsStatus::VersionMismatch;
 		}
-		return RenderSystem::Instance().QueueRuntimeRenderSettings(FromNativeGraphicsSettings(*settings))
+		return RenderSystem::Instance().QueueRuntimeRenderSettings(FromNativeGraphicsSettings(*settings),
+			ManagedGraphicsProvenance(GraphicsAbi::GraphicsRequestSource::LegacyRenderSettings))
 			? NativeGraphicsStatus::Accepted
 			: NativeGraphicsStatus::InvalidArgument;
 	}
@@ -6134,7 +6149,8 @@ extern "C" {
 		if (preset > static_cast<std::uint32_t>(QualityPreset::Ultra)) {
 			return NativeGraphicsStatus::InvalidPreset;
 		}
-		return RenderSystem::Instance().QueueRuntimeQualityPreset(static_cast<QualityPreset>(preset))
+		return RenderSystem::Instance().QueueRuntimeQualityPreset(static_cast<QualityPreset>(preset),
+			ManagedGraphicsProvenance(GraphicsAbi::GraphicsRequestSource::LegacyQualityPreset))
 			? NativeGraphicsStatus::Accepted
 			: NativeGraphicsStatus::InvalidPreset;
 	}

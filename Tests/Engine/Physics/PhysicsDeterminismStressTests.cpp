@@ -120,7 +120,11 @@ namespace TerraEngine::Tests {
 					.maximumPhysicsWorkers = workers,
 					.maximumBarriers = 8U,
 					.maximumJobs = 16384U,
-					.temporaryAllocatorBytes = 32U * 1024U * 1024U}) {
+					// The deliberately dense 10,000-body world needs more than 32 MiB
+					// while Jolt builds contact constraints. Its fixed scratch allocator
+					// aborts on exhaustion instead of returning a recoverable result.
+					// Reserve scratch here without reducing bodies, contacts or queries.
+					.temporaryAllocatorBytes = 128U * 1024U * 1024U}) {
 			}
 
 			~StressBackend() {
@@ -324,8 +328,11 @@ namespace TerraEngine::Tests {
 			const std::size_t separator = request.find(L'|');
 			if(separator == std::wstring::npos || separator == 0U || separator + 1U >= request.size()) return std::nullopt;
 
+			// Keep the parsed text alive until the end pointer has been checked.
+			// An end pointer into a temporary substr() would already be dangling.
+			const std::wstring workerText = request.substr(0U, separator);
 			wchar_t* parseEnd = nullptr;
-			const unsigned long parsedWorkers = std::wcstoul(request.substr(0U, separator).c_str(), &parseEnd, 10);
+			const unsigned long parsedWorkers = std::wcstoul(workerText.c_str(), &parseEnd, 10);
 			if(parseEnd == nullptr || *parseEnd != L'\0' || parsedWorkers == 0UL
 				|| parsedWorkers > static_cast<unsigned long>(std::numeric_limits<std::uint32_t>::max())) return std::nullopt;
 			return ChildReplayRequest{static_cast<std::uint32_t>(parsedWorkers), std::filesystem::path(request.substr(separator + 1U))};
@@ -349,7 +356,7 @@ namespace TerraEngine::Tests {
 			(void)SetEnvironmentVariableW(name, value ? value->c_str() : nullptr);
 		}
 
-		std::optional<ReplayHashes> LaunchChildReplay(std::uint32_t workers) {
+		std::optional<ReplayHashes> LaunchChildReplay(std::uint32_t workers, std::string& failure) {
 			// Re-execute the already-loaded test binary with a narrow filter. A temporary
 			// file is the smallest typed transport available without changing the harness.
 			std::array<wchar_t, 32768U> executableBuffer{};
@@ -393,16 +400,20 @@ namespace TerraEngine::Tests {
 			CloseHandle(processInfo.hThread);
 			CloseHandle(processInfo.hProcess);
 			if(waitResult != WAIT_OBJECT_0 || exitCode != 0U) {
+				failure = " Worker count=" + std::to_string(workers) + ", wait=" + std::to_string(waitResult)
+					+ ", native child exit=" + std::to_string(exitCode) + ".";
 				DeleteFileW(resultFile.data());
 				return std::nullopt;
 			}
 
 			std::wifstream input(resultPath);
 			ReplayHashes hashes;
-			input >> hashes.backendState >> hashes.sortedPackets >> hashes.eventContactOrder
+			const bool read = bool(input >> hashes.backendState >> hashes.sortedPackets >> hashes.eventContactOrder
 				>> hashes.sleepWakeTransitions >> hashes.publishedWorkVolumes
-				>> hashes.warmPeakAllocations >> hashes.finalPeakAllocations;
-			const bool read = input.good() || input.eof();
+				>> hashes.warmPeakAllocations >> hashes.finalPeakAllocations);
+			// EOF alone also occurs for an empty or truncated file. Every scalar
+			// must be extracted successfully before the replay can be compared.
+			if(!read) failure = " Worker count=" + std::to_string(workers) + " returned incomplete replay hashes.";
 			input.close();
 			DeleteFileW(resultFile.data());
 			return read ? std::optional<ReplayHashes>(hashes) : std::nullopt;
@@ -442,8 +453,9 @@ namespace TerraEngine::Tests {
 				// Do not run a duplicate million-ray child merely because the matrix aliases.
 				if(std::find(workerCounts.begin(), workerCounts.begin() + workerIndex, workers) != workerCounts.begin() + workerIndex) continue;
 #ifdef _WIN32
-				const std::optional<ReplayHashes> replay = LaunchChildReplay(workers);
-				context.Expect(replay.has_value(), "Each worker configuration must complete in a separately launched test process.");
+				std::string failure;
+				const std::optional<ReplayHashes> replay = LaunchChildReplay(workers, failure);
+				context.Expect(replay.has_value(), "Each worker configuration must complete in a separately launched test process." + failure);
 				if(!replay) continue;
 #else
 				const std::optional<ReplayHashes> replay = Replay(workers);

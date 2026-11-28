@@ -5,6 +5,9 @@
 // This module is responsible for the final assembly and submission of graphics work to the Vulkan-compatible hardware.
 
 #include "VulkanContext.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#endif
 
 #define VOLK_IMPLEMENTATION
 #define VMA_IMPLEMENTATION
@@ -799,13 +802,16 @@ void VulkanContext::SetValidationLayersRequested(bool enabled)
 }
 
 TerraEngine::Renderer::GraphicsSettings::GraphicsCatalogCapabilities VulkanContext::ReadGraphicsCatalogCapabilities(
-	bool runtimeViews) const
+	bool /*runtimeViews*/) const
 {
 	std::lock_guard lock(impl->deviceStateMutex);
 	TerraEngine::Renderer::GraphicsSettings::GraphicsCatalogCapabilities result;
-	if(!impl->initialized) return result;
-	result.vrsSupported = runtimeViews && impl->vrsFeatures.attachmentFragmentShadingRate
-		&& impl->vrsFeatures.pipelineFragmentShadingRate;
+	if(!impl->initialized || impl->deviceLost) return result;
+	result.cameraRaster = impl->gameViewRasterCapabilities;
+	result.cameraRaster.backendResourceGeneration = impl->backendResourceGeneration;
+	const auto coarse = [](std::uint32_t mask) { return (mask & 1u) && (mask & 0x776u); };
+	result.vrsSupported = result.cameraRaster.vrsAttachmentQualified
+		&& (coarse(result.cameraRaster.rateCodeMask1) || coarse(result.cameraRaster.rateCodeMask4));
 	result.validationSupported = impl->CheckValidationLayerSupport();
 	result.maxAnisotropy = static_cast<std::uint32_t>(impl->maximumSamplerAnisotropy);
 	result.maxUploadedLights = Impl::MAX_GLOBAL_LIGHTS;
@@ -850,6 +856,20 @@ TerraEngine::Renderer::GraphicsSettings::GraphicsCatalogCapabilities VulkanConte
 	result.spatialAAModeMask = ReadSpatialAAModeMask({1u, 1u});
 	result.msaa4Supported = impl->meshShaderSupported && result.postProcessColorSupported
 		&& impl->SupportsIndexedMsaa4(format);
+	result.cameraRaster.coverage4Qualified = result.msaa4Supported;
+	if (result.cameraRaster.coverage4Qualified && impl->sampleZeroMotionFeatures)
+	{
+		// The original opaque depth is qualified by the coverage factory. The
+		// motion replay additionally needs a sampled four-sample RGBA32F target.
+		VkImageFormatProperties motion{};
+		constexpr auto motionUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+		result.cameraRaster.sampleZeroMotion4Qualified = vkGetPhysicalDeviceImageFormatProperties(impl->physicalDevice,
+			VK_FORMAT_R32G32B32A32_SFLOAT, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL, motionUsage, 0, &motion) == VK_SUCCESS
+			&& (motion.sampleCounts & VK_SAMPLE_COUNT_4_BIT) != 0;
+	}
+	// Recording consumes these copied facts. The exact image factories still
+	// qualify their actual extents, but a hot frame need not query the adapter.
+	impl->gameViewRasterCapabilities = result.cameraRaster;
 	if(impl->meshShaderSupported && !impl->UsesVrsAttachment() && result.postProcessColorSupported)
 	{
 		if(impl->temporalShaderGeneration != impl->backendResourceGeneration)
@@ -1214,6 +1234,19 @@ bool VulkanContext::RecreateEmptyFrameValidationAt(TerraEngine::Renderer::Vulkan
 #endif
 }
 
+std::optional<glm::uvec2> VulkanContext::ReadMainRuntimeExtent(
+	std::uint64_t rendererGeneration, std::uint64_t backendGeneration) const
+{
+	if (!impl) return std::nullopt;
+	std::lock_guard<std::recursive_mutex> stateLock(impl->deviceStateMutex);
+	if (!impl->initialized || impl->deviceLost || impl->editorMode || !impl->swapchain
+		|| rendererGeneration != impl->renderSessionGeneration || backendGeneration != impl->backendResourceGeneration
+		|| !impl->swapchainExtent.width || !impl->swapchainExtent.height) return std::nullopt;
+	// A resize candidate becomes visible only after its real swapchain commits.
+	// Callers retain this typed extent with the matching immutable frame owner.
+	return glm::uvec2{impl->swapchainExtent.width, impl->swapchainExtent.height};
+}
+
 void VulkanContext::BeginFrame() {
 	std::lock_guard<std::recursive_mutex> stateLock(impl->deviceStateMutex);
 	if (!impl->initialized || impl->deviceLost) return;
@@ -1270,6 +1303,18 @@ void VulkanContext::BeginFrame() {
 	}
 	// Capture target completion before any subsequent reset or acquire failure
 	// can recycle a fence handle. Runtime waited all slots; editor waited one.
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// The normal Game image can be captured with all post-processing disabled.
+	// Its readback owns this fence independently of any post-process target.
+	if (impl->gameViewGraphicsCapture) {
+		if (impl->editorMode) {
+			impl->CompleteGameViewGraphicsCapture(impl->currentFrame, impl->inFlightFences[impl->currentFrame]);
+		} else {
+			for (std::uint32_t slot = 0; slot < impl->inFlightFences.size(); ++slot)
+				impl->CompleteGameViewGraphicsCapture(slot, impl->inFlightFences[slot]);
+		}
+	}
+#endif
 	if (!impl->postProcessTargets.empty() || !impl->retiredPostProcessTargets.empty()) {
 		if (impl->editorMode) {
 			impl->ObservePostProcessFrameCompletion(impl->currentFrame, impl->inFlightFences[impl->currentFrame]);
@@ -1661,6 +1706,23 @@ void VulkanContext::BeginFrame() {
 	impl->swapchainAcquireWaitConsumed = false;
 	impl->skipFrame = false;
 	impl->editorRenderSubmitted = false;
+
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// Retire completed work above even while the frozen runtime replay waits.
+	// Without a new armed sample, acquiring would let EndFrame's ordinary
+	// empty-frame fallback clear/present and visibly flash between samples.
+	if (!impl->editorMode && TerraEngine::TestSupport::ShouldHoldGameViewGraphicsReplayPresentation(impl->backendResourceGeneration)) {
+		// Real WSI changes must still progress while no measured frame is armed.
+		// Reuse the ordinary coalesced resize owner; no image or fence is claimed.
+		if (impl->framebufferResized && impl->ClaimFramebufferResizeRebuild()) impl->RecreateSwapChain();
+		impl->skipFrame = true;
+		TerraEngine::Renderer::Vulkan::RecordVulkanFrameCost(
+			impl->pendingBackendFrameBreakdown,
+			{ TerraEngine::Renderer::BackendFrameCostCategory::RhiBeginFrame, TerraEngine::Renderer::BackendSubmitStage::Other, RenderViewType::Game, 0u, "RHI Begin Frame", true, false },
+			ElapsedMilliseconds(beginFrameStart));
+		return;
+	}
+#endif
 
 	// Acquire the swapchain image once per frame so multiple camera passes can
 	// render to the same back buffer and present only on the final camera.

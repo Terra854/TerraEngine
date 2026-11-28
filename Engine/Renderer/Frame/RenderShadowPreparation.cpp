@@ -437,7 +437,7 @@ std::vector<ShadowDrawList> RenderSystem::PrepareFrameShadowLists(
 					{
 						const glm::mat4 lightViewProjection = TerraEngine::Renderer::BuildDirectionalShadowProjection(
 							glm::vec3(candidate.gpuLight.directionAndRange), directionalShadowAnchor,
-							canonicalAnchor.position.offsetMetres,
+							canonicalAnchor.position,
 							sceneCoverage ? sceneCoverage->resolution : TerraEngine::Renderer::kDirectionalShadowBaseResolution,
 							sceneCoverage.has_value()).viewProjection;
 						query = spatialIndex.QueryFrustum(TerraEngine::Scene::ExtractFrustum(lightViewProjection), filter);

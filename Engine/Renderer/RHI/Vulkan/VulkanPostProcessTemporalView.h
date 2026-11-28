@@ -43,7 +43,8 @@ namespace TerraEngine::Renderer::Vulkan
 	std::shared_ptr<TemporalViewResources> PrepareTemporalViewResources(
 		VkPhysicalDevice physicalDevice, PostProcessTargetBundle& targets,
 		const PostProcessTargetImage& sceneColor, const PostProcessTargetImage& sceneDepth,
-		const PostProcessTargetImage& resolvedColor, bool cameraOnlyMotion, std::string& reason, bool mesh = false);
+		const PostProcessTargetImage& resolvedColor, bool cameraOnlyMotion, std::string& reason, bool mesh = false,
+		const MotionRasterDepthSource* motionDepth = nullptr);
 
 	const MotionRasterPipeline* PrepareTemporalMotionVariant(TemporalViewResources& view,
 		std::array<VkDescriptorSetLayout, 2> sourceLayouts, VkCullModeFlags cullMode,

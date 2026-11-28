@@ -10,7 +10,7 @@ namespace TerraEngine::Renderer::Vulkan
 		// Only the small interface grammar needed by this fixed shader family is
 		// inspected. Every instruction is bounds checked before reading operands.
 		bool ValidateShader(std::span<const std::uint32_t> words,
-			bool camera, std::string& reason)
+			bool camera, std::string& reason, bool sampleZero = false)
 		{
 			auto fail = [&](const char* text) { reason = text; return false; };
 			if (words.size() < 5 || reinterpret_cast<std::uintptr_t>(words.data()) % alignof(std::uint32_t)
@@ -19,12 +19,16 @@ namespace TerraEngine::Renderer::Vulkan
 				|| !words[3] || words[4]) return fail("Motion shader has an invalid SPIR-V header.");
 			std::unordered_map<std::uint32_t, std::uint32_t> locations, pointers, vectors, floats;
 			std::unordered_map<std::uint32_t, ShaderVariable> variables;
-			bool main = false;
+			bool main = false, sampleId = false, sampleRate = false;
+			std::uint32_t sampleInputs = 0;
 			for (std::size_t offset = 5; offset < words.size();)
 			{
 				const auto count = words[offset] >> 16, opcode = words[offset] & 0xffffu;
 				if (!count || count > words.size() - offset) return fail("Motion shader instruction is truncated.");
 				const auto* w = words.data() + offset;
+				if(opcode == 17 && count == 2 && w[1] == 35) sampleRate = true; // SampleRateShading
+				if(opcode == 71 && count == 4 && w[2] == 11 && w[3] == 18) sampleId = true;
+				if(opcode == 71 && count == 3 && w[2] == 17) ++sampleInputs; // Sample interpolation
 				if (opcode == 15) // OpEntryPoint: exactly one expected-stage main.
 				{
 					if (count < 5 || main || w[1] != 4u || w[3] != 0x6e69616du || w[4] != 0u)
@@ -50,6 +54,8 @@ namespace TerraEngine::Renderer::Vulkan
 				offset += count;
 			}
 			if (!main) return fail("Motion shader has no main entry point.");
+			if(sampleZero && (!sampleRate || !sampleId || sampleInputs < 2))
+				return fail("Four-sample motion needs actual SampleId and sample-qualified previous position/validity.");
 			std::uint32_t mask = 0;
 			for (const auto& [id, variable] : variables)
 			{
@@ -82,6 +88,9 @@ namespace TerraEngine::Renderer::Vulkan
 		reason.clear();
 		if (!device || !request.targets || request.targets->device != device || !request.targets->renderPass
 			|| !request.targets->extent.width || !request.targets->extent.height
+			|| (request.targets->samples!=VK_SAMPLE_COUNT_1_BIT && request.targets->samples!=VK_SAMPLE_COUNT_4_BIT)
+			|| (request.targets->samples==VK_SAMPLE_COUNT_4_BIT && (!request.targets->sourceDepthOwner
+				|| !request.targets->sampleZeroPipeline || !request.targets->rasterTotalMotion.image))
 			|| !request.setLayouts[0] || !request.setLayouts[1] || !request.setLayouts[2]
 			|| (request.cullMode & ~VkCullModeFlags(VK_CULL_MODE_FRONT_AND_BACK))
 			|| (request.frontFace != VK_FRONT_FACE_CLOCKWISE && request.frontFace != VK_FRONT_FACE_COUNTER_CLOCKWISE))
@@ -95,7 +104,7 @@ namespace TerraEngine::Renderer::Vulkan
 			reason = "Motion raster requires a mesh shader.";
 			return {};
 		}
-		if (!ValidateShader(request.fragmentWords, request.targets->usesCameraMotion, reason)) return {};
+		if (!ValidateShader(request.fragmentWords, request.targets->usesCameraMotion, reason, request.targets->samples == VK_SAMPLE_COUNT_4_BIT)) return {};
 		auto result = std::make_shared<MotionRasterPipeline>();
 		result->device = device;
 		result->targets = request.targets;
@@ -139,7 +148,17 @@ namespace TerraEngine::Renderer::Vulkan
 		raster.polygonMode = VK_POLYGON_MODE_FILL; raster.cullMode = request.cullMode;
 		raster.frontFace = request.frontFace; raster.lineWidth = 1.0f;
 		VkPipelineMultisampleStateCreateInfo samples{ VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO };
-		samples.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+		samples.rasterizationSamples = request.targets->samples;
+		const VkSampleMask sampleZero = 1u;
+		if(request.targets->samples == VK_SAMPLE_COUNT_4_BIT)
+		{
+			// The target factory qualified and retained original opaque MSAA depth.
+			// Replay only physical sample zero at true sample frequency. Motion is
+			// always per-pixel even when opaque shading uses a coarse VRS rate.
+			samples.sampleShadingEnable = VK_TRUE;
+			samples.minSampleShading = 1.0f;
+			samples.pSampleMask = &sampleZero;
+		}
 		VkPipelineDepthStencilStateCreateInfo depth{ VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO };
 		depth.depthTestEnable = VK_TRUE; depth.depthCompareOp = VK_COMPARE_OP_EQUAL;
 		std::array<VkPipelineColorBlendAttachmentState, 2> attachments{};

@@ -58,6 +58,16 @@ public:
 		std::uint64_t temporalPreviousFrameId = 0u;
 		std::uint32_t internalWidth = 0u, internalHeight = 0u;
 		std::uint32_t temporalJitterPhase = 0u;
+		// Physical target and history ownership for the recorded camera pass.
+		std::uint64_t physicalPassGeneration = 0;
+		std::uint64_t historyCompatibilityGeneration = 0;
+		std::uint64_t rasterTargetGeneration = 0, presentationTargetGeneration = 0;
+		std::uint32_t meshTaskDrawCount = 0;
+		std::uint32_t antiAliasingMode = 0, upscalingMode = 0;
+		std::uint32_t spatialFilterMode = 0, spatialFilterCount = 0, temporalResolveCount = 0;
+		bool sampleZeroMotion = false, actualRateAttachment = false;
+		std::uint32_t rateTileWidth = 0, rateTileHeight = 0, rateCodeMask = 0;
+		std::uint64_t rateInputFrame = 0;
 	};
 	std::vector<RecordedGraphicsView> ReadRecordedGraphicsViews(std::uint64_t frameId) const;
 	// Native fixture diagnostics can validate the immutable inputs to a known
@@ -66,6 +76,10 @@ public:
 		std::uint64_t expectedFrameId) const;
 	void RetireInactiveCameraPostProcessTargets(std::span<const TerraEngine::Renderer::PublishedGraphicsCameraView> activeViews);
 	void BeginFrame() override;
+	// Copy the committed standalone physical extent only for this exact native
+	// lifetime. Planning never substitutes a window request for a Vulkan image.
+	std::optional<glm::uvec2> ReadMainRuntimeExtent(std::uint64_t rendererGeneration,
+		std::uint64_t backendGeneration) const;
 
 	void RenderFrame(std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> publication, std::uint32_t viewIndex) override;
 	// Protected backend preparation for one pending fixed-exposure candidate.
@@ -195,6 +209,10 @@ public:
 		void* vkGetInstanceProcAddr = nullptr;
 	};
 	void GetEditorHandles(EditorHandles& outHandles);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION) || defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	// Test-only evidence from the real, clipped Game descriptor in ImGui draw data.
+	void ObserveGameViewGraphicsEditorSample(void* imageView, std::uint64_t generation) noexcept;
+#endif
 	struct SceneViewPostProcessPreview
 	{
 		bool requestedRaw = false;

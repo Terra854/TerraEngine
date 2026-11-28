@@ -1042,7 +1042,19 @@ void VulkanContext::Impl::Cleanup(bool skipDeviceIdle) {
 	DestroyReadbackValidationGate();
 	// Idle or terminal device loss has already settled native borrowers above.
 	// Release finished-image descriptors and images before allocator teardown.
+	#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	gameViewGraphicsCapture.reset();
+	#endif
 	DestroyPostProcessTargets();
+	for (auto& pass : gameViewRateRenderPasses)
+	{
+		if (!pass) continue;
+		// The targets and GPU commands no longer borrow this device-owned pass.
+		RetireSkyBackgroundPipeline(pass);
+		indexedRasterPasses.erase(pass);
+		vkDestroyRenderPass(device, pass, nullptr);
+		pass = VK_NULL_HANDLE;
+	}
 	if(indexedMsaaRenderPass)
 	{
 		RetireSkyBackgroundPipeline(indexedMsaaRenderPass);
@@ -2057,6 +2069,22 @@ bool VulkanContext::Impl::CreateLogicalDevice() {
 	// Enable task shaders only when the selected GPU advertises the capability.
 	meshShaderFeatures.taskShader = taskShaderSupported ? VK_TRUE : VK_FALSE;
 
+	// Device discovery owns optional extensions even when the authored VRS
+	// setting starts Off. Hardware without VRS still supports the base renderer.
+	std::vector<VkExtensionProperties> availableDeviceExtensions;
+	uint32_t availableDeviceExtensionCount = 0u;
+	vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &availableDeviceExtensionCount, nullptr);
+	availableDeviceExtensions.resize(availableDeviceExtensionCount);
+	vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &availableDeviceExtensionCount, availableDeviceExtensions.data());
+	availableDeviceExtensions.resize(availableDeviceExtensionCount);
+	std::vector<const char*> enabledDeviceExtensions = deviceExtensions;
+	const auto hasDeviceExtension = [&availableDeviceExtensions](const char* name) {
+		return std::any_of(availableDeviceExtensions.begin(), availableDeviceExtensions.end(),
+			[name](const VkExtensionProperties& extension) { return std::strcmp(extension.extensionName, name) == 0; });
+	};
+	const bool hasVrsExtension = hasDeviceExtension(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
+	if (hasVrsExtension) enabledDeviceExtensions.push_back(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
+
 	vrsFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR;
 	
 	// Query actual support before enabling
@@ -2064,8 +2092,12 @@ bool VulkanContext::Impl::CreateLogicalDevice() {
 	supportedVrsFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR;
 	VkPhysicalDeviceFeatures2 features{};
 	features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-	features.pNext = &supportedVrsFeatures;
+	features.pNext = hasVrsExtension ? &supportedVrsFeatures : nullptr;
 	vkGetPhysicalDeviceFeatures2(physicalDevice, &features);
+	VkPhysicalDeviceProperties deviceProperties{};
+	vkGetPhysicalDeviceProperties(physicalDevice, &deviceProperties);
+	deviceFeatures.sampleRateShading = features.features.sampleRateShading;
+	sampleZeroMotionFeatures = deviceFeatures.sampleRateShading && deviceProperties.limits.standardSampleLocations;
 	VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR supportedPresentationFenceFeatures{};
 	supportedPresentationFenceFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR;
 	VkPhysicalDeviceFeatures2 presentationFeaturesQuery{};
@@ -2081,23 +2113,67 @@ bool VulkanContext::Impl::CreateLogicalDevice() {
 	const VkFormatFeatureFlags vrsRequiredFormatFeatures = VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT
 		| VK_FORMAT_FEATURE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR;
 	VkImageFormatProperties vrsImageProperties{};
-	const VkResult vrsImageSupport = vkGetPhysicalDeviceImageFormatProperties(physicalDevice,
-		VK_FORMAT_R8_UINT, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL,
-		VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR,
-		0u, &vrsImageProperties);
-	const bool vrsAttachmentSupported = supportedVrsFeatures.attachmentFragmentShadingRate
+	const VkResult vrsImageSupport = supportedVrsFeatures.attachmentFragmentShadingRate
+		? vkGetPhysicalDeviceImageFormatProperties(physicalDevice, VK_FORMAT_R8_UINT, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL,
+			VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR, 0u, &vrsImageProperties)
+		: VK_ERROR_FORMAT_NOT_SUPPORTED;
+	const bool vrsAttachmentSupported = supportedVrsFeatures.attachmentFragmentShadingRate && supportedVrsFeatures.pipelineFragmentShadingRate
+		&& features.features.shaderStorageImageExtendedFormats
 		&& (vrsFormatProperties.optimalTilingFeatures & vrsRequiredFormatFeatures) == vrsRequiredFormatFeatures
 		&& vrsImageSupport == VK_SUCCESS && vrsImageProperties.maxMipLevels >= 1u
 		&& vrsImageProperties.maxArrayLayers >= 1u && (vrsImageProperties.sampleCounts & VK_SAMPLE_COUNT_1_BIT);
+	// DXC emits StorageImageExtendedFormats for the typed R8 compute producer.
+	// Turn on that exact shader capability only when that producer is allowed.
+	deviceFeatures.shaderStorageImageExtendedFormats = vrsAttachmentSupported ? VK_TRUE : VK_FALSE;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// The instrumented fixture alone writes a fragment-side witness buffer.
+	const auto* matrixRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT");
+	gameViewRateWitnessDeviceEnabled = matrixRoot && *matrixRoot && vrsAttachmentSupported
+		&& features.features.fragmentStoresAndAtomics;
+	deviceFeatures.fragmentStoresAndAtomics = gameViewRateWitnessDeviceEnabled ? VK_TRUE : VK_FALSE;
+#endif
 	vrsFeatures.attachmentFragmentShadingRate = vrsAttachmentSupported ? VK_TRUE : VK_FALSE;
 	if (supportedVrsFeatures.attachmentFragmentShadingRate && !vrsAttachmentSupported)
 		TERRAENGINE_LOG(LogLevel::Warning, "Optional VRS attachment unavailable: R8 storage/attachment usage is unsupported.");
 	vrsFeatures.pipelineFragmentShadingRate = supportedVrsFeatures.pipelineFragmentShadingRate;
 	vrsFeatures.primitiveFragmentShadingRate = supportedVrsFeatures.primitiveFragmentShadingRate;
+	gameViewRasterCapabilities = {};
+	if (vrsAttachmentSupported && vkGetPhysicalDeviceFragmentShadingRatesKHR)
+	{
+		VkPhysicalDeviceFragmentShadingRatePropertiesKHR rateProperties{
+			VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_PROPERTIES_KHR};
+		VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &rateProperties};
+		vkGetPhysicalDeviceProperties2(physicalDevice, &properties);
+		const auto tile = rateProperties.minFragmentShadingRateAttachmentTexelSize;
+		auto& capability = gameViewRasterCapabilities;
+		capability.tileWidth = tile.width;
+		capability.tileHeight = tile.height;
+		capability.maxRateImageWidth = vrsImageProperties.maxExtent.width;
+		capability.maxRateImageHeight = vrsImageProperties.maxExtent.height;
+		std::uint32_t count = 0;
+		if (tile.width && tile.height && vkGetPhysicalDeviceFragmentShadingRatesKHR(physicalDevice, &count, nullptr) == VK_SUCCESS)
+		{
+			std::vector<VkPhysicalDeviceFragmentShadingRateKHR> rates(count, {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_KHR});
+			if (vkGetPhysicalDeviceFragmentShadingRatesKHR(physicalDevice, &count, rates.data()) == VK_SUCCESS)
+			{
+				capability.vrsAttachmentQualified = true;
+				for (const auto& rate : std::span(rates).first(count))
+				{
+					const auto size = rate.fragmentSize;
+					const auto validAxis = [](std::uint32_t axis) { return axis == 1u || axis == 2u || axis == 4u; };
+					if (!validAxis(size.width) || !validAxis(size.height)) continue;
+					// Vulkan packs the horizontal rate in bits 2/3 and the vertical rate in bits 0/1.
+					const auto code = ((size.width >> 1u) << 2u) | (size.height >> 1u);
+					if (rate.sampleCounts & VK_SAMPLE_COUNT_1_BIT) capability.rateCodeMask1 |= 1u << code;
+					if (rate.sampleCounts & VK_SAMPLE_COUNT_4_BIT) capability.rateCodeMask4 |= 1u << code;
+				}
+			}
+		}
+	}
 
 	vulkan12Features.pNext = &vulkan13Features;
 	vulkan13Features.pNext = &meshShaderFeatures;
-	meshShaderFeatures.pNext = &vrsFeatures;
+	meshShaderFeatures.pNext = hasVrsExtension ? &vrsFeatures : nullptr;
 	vrsFeatures.pNext = nullptr;
 
 	VkPhysicalDeviceFeatures2 features2{};
@@ -2105,20 +2181,6 @@ bool VulkanContext::Impl::CreateLogicalDevice() {
 	features2.features = deviceFeatures;
 	features2.pNext = &vulkan12Features;
 
-	// Diagnostic checkpoints are optional and must not make NVIDIA-specific
-	// functionality a portability requirement for AMD, Intel, or software GPUs.
-	std::vector<VkExtensionProperties> availableDeviceExtensions;
-	uint32_t availableDeviceExtensionCount = 0u;
-	vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &availableDeviceExtensionCount, nullptr);
-	availableDeviceExtensions.resize(availableDeviceExtensionCount);
-	vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &availableDeviceExtensionCount, availableDeviceExtensions.data());
-	std::vector<const char*> enabledDeviceExtensions = deviceExtensions;
-	const auto hasDeviceExtension = [&availableDeviceExtensions](const char* name) {
-		return std::any_of(availableDeviceExtensions.begin(), availableDeviceExtensions.end(),
-			[name](const VkExtensionProperties& extension) {
-				return std::strcmp(extension.extensionName, name) == 0;
-			});
-	};
 	// Pair the device extension with the instance-side surface-maintenance lineage
 	// selected in GetRequiredExtensions. Enabling only the device half would violate
 	// the extension dependency even though the present-fence structs are aliases.
@@ -2145,7 +2207,8 @@ bool VulkanContext::Impl::CreateLogicalDevice() {
 		enabledDeviceExtensions.push_back(maintenanceExtensionName);
 		// Append optional presentation completion proof after the required
 		// feature chain without changing any existing feature ownership.
-		vrsFeatures.pNext = &presentationFenceFeatures;
+		if (hasVrsExtension) vrsFeatures.pNext = &presentationFenceFeatures;
+		else meshShaderFeatures.pNext = &presentationFenceFeatures;
 	}
 	diagnosticCheckpointsEnabled = std::any_of(
 		availableDeviceExtensions.begin(),
@@ -2245,6 +2308,15 @@ bool VulkanContext::Impl::CreateSwapChain(WindowSystem& windowSystem, VkSwapchai
 	createInfo.imageExtent = extent;
 	createInfo.imageArrayLayers = 1;
 	createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	const auto* matrixRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT");
+	const auto* precedenceRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_PRECEDENCE_ROOT");
+	const auto* sequenceRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_SEQUENCE_ROOT");
+	// The test recorders copy the ordinary swapchain output on the graphics queue.
+	gameViewMatrixSwapchainReadbackEnabled = ((matrixRoot && *matrixRoot) || (precedenceRoot && *precedenceRoot) || (sequenceRoot && *sequenceRoot))
+		&& (swapChainSupport.capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+	if (gameViewMatrixSwapchainReadbackEnabled) createInfo.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+#endif
 
 	QueueFamilyIndices indices = FindQueueFamilies(physicalDevice);
 	uint32_t queueFamilyIndices[] = {indices.graphicsFamily.value(), indices.presentFamily.value()};
@@ -2395,6 +2467,7 @@ bool VulkanContext::Impl::UsesConventionalVisibilityAttachments(VkRenderPass pas
 	const auto screen = indexedRasterPasses.find(pass);
 	return pass != VK_NULL_HANDLE
 		&& (pass == offscreenRenderPass || (!editorMode && pass == renderPass) || pass == indexedMsaaRenderPass
+			|| std::find(gameViewRateRenderPasses.begin(), gameViewRateRenderPasses.end(), pass) != gameViewRateRenderPasses.end()
 			|| (screen != indexedRasterPasses.end() && screen->second.screenSpaceMask != 0u
 				&& !screen->second.screenSpaceRaster.expired()));
 }

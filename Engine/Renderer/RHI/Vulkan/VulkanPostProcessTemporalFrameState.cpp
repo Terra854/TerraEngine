@@ -6,32 +6,6 @@
 
 namespace TerraEngine::Renderer::Vulkan
 {
-	namespace
-	{
-		bool CameraContinuous(const RenderViewPresentationInput& from, const RenderViewPresentationInput& to)
-		{
-			// Reference origins follow the eye, so their local translations
-			// can both be zero during a teleport. Compare canonical positions.
-			constexpr double cutDistance = 25.0;
-			const auto oldEye = Scene::ApplyWorldDelta(from.referenceFrame.canonicalOrigin,
-				{{}, glm::dvec3(from.cameraLocalPosition)});
-			const auto newEye = Scene::ApplyWorldDelta(to.referenceFrame.canonicalOrigin,
-				{{}, glm::dvec3(to.cameraLocalPosition)});
-			if(!oldEye.Succeeded() || !newEye.Succeeded()) return false;
-			const auto movement = Scene::LocalizeWorldPosition(newEye.position, oldEye.position, cutDistance);
-			if(!movement.Succeeded() || glm::length(movement.offsetMetres) > cutDistance) return false;
-			// Compare basis rows without their translations. A large orientation
-			// jump is a cut even if the eye stays at the same world address.
-			for(int row = 0; row < 3; ++row)
-			{
-				const glm::vec3 before(from.viewMatrix[0][row], from.viewMatrix[1][row], from.viewMatrix[2][row]);
-				const glm::vec3 after(to.viewMatrix[0][row], to.viewMatrix[1][row], to.viewMatrix[2][row]);
-				if(!(glm::dot(before, after) >= 0.70710678f)) return false;
-			}
-			return true;
-		}
-	}
-
 	TemporalViewFrameState::TemporalViewFrameState() = default;
 
 	bool TemporalViewFrameState::Writable(std::uint32_t index) const noexcept
@@ -56,7 +30,7 @@ namespace TerraEngine::Renderer::Vulkan
 		if(room == reserved.end()) return std::nullopt;
 		if(!publication || presentationIndex >= publication->presentationInputs.size()) return std::nullopt;
 		const auto candidate = history.Previous(scope, signature);
-		const auto prior = candidate && CameraContinuous(candidate->publication->presentationInputs[candidate->presentationIndex],
+		const auto prior = candidate && ArePostProcessCamerasContinuous(candidate->publication->presentationInputs[candidate->presentationIndex],
 			publication->presentationInputs[presentationIndex]) ? candidate : nullptr;
 		TemporalViewFramePlan plan;
 		if(prior && accepted && accepted->frameId == prior->frameId && accepted->historyToken == prior->recordingId)

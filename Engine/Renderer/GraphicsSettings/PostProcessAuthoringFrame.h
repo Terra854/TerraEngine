@@ -6,6 +6,7 @@
 
 namespace TerraEngine::Renderer::GraphicsSettings
 {
+	struct PostProcessViewAuthoringInput;
 	struct PostProcessAuthoringFrame
 	{
 		GraphicsTarget target;
@@ -17,6 +18,10 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		std::uint64_t preparedFromFrameId = 0u;
 		std::shared_ptr<const GraphicsSettingsSnapshot> settings;
 		std::shared_ptr<const PreparedPostProcessCustomPassSet> effects;
+		// Retained copied layers, never live scene storage. Joined preparation can
+		// reproject these exact authoring inputs against a proposed Game root.
+		std::shared_ptr<const PostProcessViewAuthoringInput> source;
+		std::vector<GraphicsSettingId> gameInherited;
 		bool HasEnabledEffects() const noexcept;
 	};
 }

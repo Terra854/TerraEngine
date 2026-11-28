@@ -221,6 +221,43 @@ namespace
 		return legacyAoRead != omitLegacyAo;
 	}
 
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	bool ValidRateWitnessModule(const std::vector<std::uint32_t>& words)
+	{
+		if(words.size()<5u || words[0]!=0x07230203u) return false;
+		bool capability=false,builtin=false,atomic=false,entry=false;
+		std::unordered_map<std::uint32_t,std::uint32_t> descriptorSets,descriptorBindings;
+		for(std::size_t i=5u;i<words.size();)
+		{
+			const auto count=words[i]>>16u,op=words[i]&65535u;
+			if(!count || count>words.size()-i) return false;
+			if(op==17u && count==2u && words[i+1u]==4422u) capability=true;
+			if(op==71u && count==4u && words[i+2u]==11u && words[i+3u]==4444u) builtin=true;
+			if(op==234u) atomic=true;
+			if(op==71u && count==4u)
+			{
+				if(words[i+2u]==34u) descriptorSets[words[i+1u]]=words[i+3u];
+				if(words[i+2u]==33u) descriptorBindings[words[i+1u]]=words[i+3u];
+			}
+			if(op==15u && count>=5u && words[i+1u]==4u)
+			{
+				const auto* name=reinterpret_cast<const char*>(words.data()+i+3u);
+				entry=std::memchr(name,0,(count-3u)*4u) && std::strcmp(name,"main")==0;
+			}
+			i+=count;
+		}
+		bool privateSet=false;
+		for(const auto& [id,set]:descriptorSets)
+		{
+			// A stale set1 witness would alias real geometry. Only global set0
+			// plus exactly the private set2/binding0 ABI is admissible here.
+			if(set==0u) continue;
+			if(set!=2u || !descriptorBindings.contains(id) || descriptorBindings.at(id)!=0u || privateSet) return false;
+			privateSet=true;
+		}
+		return capability && builtin && atomic && entry && privateSet;
+	}
+#endif
 	std::optional<PipelineKey> BuildOwnedPipelineKey(const ShaderCollection& collection,
 		TerraEngine::UUID shaderCollectionId, uint32_t materialFlags,
 		bool usesConventionalVisibilityIdentity, const VulkanRasterPipelineConfiguration& raster)
@@ -232,8 +269,22 @@ namespace
 		key.materialFlags = materialFlags;
 		key.rasterRoute = raster.route;
 		key.rasterSamples = static_cast<std::uint32_t>(raster.samples);
+		key.usesVrsAttachment = raster.usesVrsAttachment;
+		key.shadingRateTexelWidth = raster.shadingRateTexelSize.width;
+		key.shadingRateTexelHeight = raster.shadingRateTexelSize.height;
+		key.shadingRateProfileGeneration = raster.shadingRateProfileGeneration;
+		key.physicalPassGeneration = raster.physicalPassGeneration;
 		key.screenSpaceMask = raster.screenSpaceMask;
 		key.screenSpaceFragmentGeneration = raster.screenSpaceFragmentGeneration;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(raster.rateWitnessRequested)
+		{
+			if(!raster.rateWitnessShaderGeneration || !raster.rateWitnessFragment || raster.screenSpaceMask
+				|| !ValidRateWitnessModule(*raster.rateWitnessFragment)) return std::nullopt;
+			key.rateWitnessShaderGeneration=raster.rateWitnessShaderGeneration;
+		}
+		else if(raster.rateWitnessShaderGeneration || raster.rateWitnessFragment) return std::nullopt;
+#endif
 		if(raster.screenSpaceMask)
 		{
 			const auto owner = raster.screenSpaceRaster.lock();
@@ -258,8 +309,44 @@ namespace
 	}
 }
 
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+bool VulkanContext::Impl::CanUseGameViewRateWitness(TerraEngine::UUID collection,
+	const std::vector<std::uint32_t>& fragment) const
+{
+	if(!gameViewRateWitnessDeviceEnabled || !ValidRateWitnessModule(fragment)) return false;
+	const auto owner = ResourceManager::Instance().AcquireShaderCollectionSnapshot(collection);
+	if(!owner || !owner->reflectionComplete) return false;
+	bool meshSet = false;
+	for(const auto& stage : owner->stages)
+	{
+		if(!stage.shader) return false;
+		for(const auto& set : stage.shader->descriptorSets)
+		{
+			// Preserve every geometry/material binding. An existing set2 (or later
+			// set) means this collection is not compatible with the private witness.
+			if(set.setIndex > 1u) return false;
+			meshSet |= set.setIndex == 1u;
+		}
+	}
+	return meshSet;
+}
+#endif
+
 bool VulkanContext::Impl::RegisterIndexedSingleSamplePass(VkRenderPass pass)
 {
+	// Exact per-view camera passes are registered by their protected owner first.
+	// Their immutable metadata, rather than the global startup VRS flag, governs
+	// eligibility. Preserve legacy registration below for built-in camera passes.
+	if(const auto existing = indexedRasterPasses.find(pass); existing != indexedRasterPasses.end()
+		&& existing->second.physicalPassGeneration)
+	{
+		const auto& shape = existing->second;
+		return shape.samples == VK_SAMPLE_COUNT_1_BIT && shape.colorFormat != VK_FORMAT_UNDEFINED
+			&& shape.depthFormat != VK_FORMAT_UNDEFINED && shape.identityFormat == VK_FORMAT_R32G32B32A32_UINT
+			&& !shape.screenSpaceMask && (!shape.usesVrsAttachment || (vrsFeatures.attachmentFragmentShadingRate
+				&& vrsFeatures.pipelineFragmentShadingRate && shape.shadingRateTexelSize.width
+				&& shape.shadingRateTexelSize.height && shape.shadingRateProfileGeneration));
+	}
 	// This only accepts the two actual single-sample camera passes created by
 	// this backend. The editor presenter itself has no typed identity target.
 	if (!UsesConventionalVisibilityAttachments(pass) || UsesVrsAttachment()) return false;
@@ -399,7 +486,10 @@ std::optional<VulkanRasterPipelineConfiguration> VulkanContext::Impl::PrepareDef
 	const auto compatibility = indexedRasterPasses.find(pass);
 	if (compatibility == indexedRasterPasses.end() || compatibility->second.samples != samples
 		|| compatibility->second.colorFormat == VK_FORMAT_UNDEFINED || compatibility->second.depthFormat == VK_FORMAT_UNDEFINED
-		|| compatibility->second.identityFormat != VK_FORMAT_R32G32B32A32_UINT || compatibility->second.usesVrsAttachment)
+			|| compatibility->second.identityFormat != VK_FORMAT_R32G32B32A32_UINT
+			|| (compatibility->second.usesVrsAttachment && (!vrsFeatures.attachmentFragmentShadingRate
+				|| !vrsFeatures.pipelineFragmentShadingRate || !compatibility->second.shadingRateTexelSize.width
+				|| !compatibility->second.shadingRateTexelSize.height || !compatibility->second.shadingRateProfileGeneration)))
 	{ reason = "No actual compatible indexed raster pass is registered."; return std::nullopt; }
 	auto& resources = ResourceManager::Instance();
 	const auto source = resources.AcquireShaderCollectionSnapshot(resources.GetDefaultShaderCollectionID());
@@ -429,6 +519,10 @@ std::optional<VulkanRasterPipelineConfiguration> VulkanContext::Impl::PrepareDef
 	configuration.screenSpaceFragmentGeneration = compatibility->second.screenSpaceFragmentGeneration;
 	configuration.screenSpaceFragment = compatibility->second.screenSpaceFragment;
 	configuration.screenSpaceRaster = compatibility->second.screenSpaceRaster;
+	configuration.usesVrsAttachment = compatibility->second.usesVrsAttachment;
+	configuration.shadingRateTexelSize = compatibility->second.shadingRateTexelSize;
+	configuration.shadingRateProfileGeneration = compatibility->second.shadingRateProfileGeneration;
+	configuration.physicalPassGeneration = compatibility->second.physicalPassGeneration;
 	return configuration;
 }
 
@@ -452,9 +546,36 @@ void VulkanContext::Impl::EnsurePipeline(
 	const bool screenSpaceMrt = indexed && raster.screenSpaceMask != 0;
 	const auto screenRasterOwner = screenSpaceMrt ? raster.screenSpaceRaster.lock() : nullptr;
 	if(screenSpaceMrt && !screenRasterOwner) return;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// Only the protected fixture may select this variant. Material alpha mode
+	// must also be checked at the actual draw site (it is not in materialFlags).
+	const bool rateWitness=raster.rateWitnessRequested;
+	if(rateWitness && (!gameViewRateWitnessDeviceEnabled || screenSpaceMrt || !usesConventionalVisibilityIdentity
+		|| renderPass==shadowRenderPass || (materialFlags & TerrainLayerBlend))) return;
+#endif
+	if(const auto physical = indexedRasterPasses.find(renderPass); physical != indexedRasterPasses.end()
+		&& physical->second.samples != raster.samples) return;
+	if(raster.usesVrsAttachment)
+	{
+		const auto physical = indexedRasterPasses.find(renderPass);
+		// Only an actual registered camera pass can admit coarse scene shading.
+		// Shadow, presentation and auxiliary pipelines retain explicit 1x1 rates.
+		if(!vrsFeatures.attachmentFragmentShadingRate || !vrsFeatures.pipelineFragmentShadingRate
+			|| physical == indexedRasterPasses.end() || !physical->second.usesVrsAttachment
+			|| physical->second.samples != raster.samples
+			|| physical->second.physicalPassGeneration != raster.physicalPassGeneration
+			|| physical->second.shadingRateProfileGeneration != raster.shadingRateProfileGeneration
+			|| physical->second.shadingRateTexelSize.width != raster.shadingRateTexelSize.width
+			|| physical->second.shadingRateTexelSize.height != raster.shadingRateTexelSize.height
+			|| raster.attachmentFormats != std::array<VkFormat, 3>{physical->second.colorFormat,
+				physical->second.identityFormat, physical->second.depthFormat}
+			|| !raster.shadingRateTexelSize.width || !raster.shadingRateTexelSize.height
+			|| !raster.shadingRateProfileGeneration || !raster.physicalPassGeneration) return;
+	}
 	if ((raster.samples != VK_SAMPLE_COUNT_1_BIT && raster.samples != VK_SAMPLE_COUNT_4_BIT)
 		// Four-sample mesh pipelines must use the qualified coverage pass.
-		|| (!indexed && raster.samples == VK_SAMPLE_COUNT_4_BIT && renderPass != indexedMsaaRenderPass)
+		|| (!indexed && raster.samples == VK_SAMPLE_COUNT_4_BIT && renderPass != indexedMsaaRenderPass
+			&& !indexedRasterPasses.contains(renderPass))
 		|| (indexed && (raster.qualifiedPass != renderPass || !raster.preparedCollection
 			|| shaderCollectionId != ResourceManager::Instance().GetDefaultShaderCollectionID()))) return;
 	if (indexed)
@@ -464,7 +585,11 @@ void VulkanContext::Impl::EnsurePipeline(
 			|| compatibility->second.colorFormat == VK_FORMAT_UNDEFINED
 			|| compatibility->second.depthFormat == VK_FORMAT_UNDEFINED
 			|| compatibility->second.identityFormat != VK_FORMAT_R32G32B32A32_UINT
-			|| compatibility->second.usesVrsAttachment
+			|| compatibility->second.usesVrsAttachment != raster.usesVrsAttachment
+			|| compatibility->second.shadingRateTexelSize.width != raster.shadingRateTexelSize.width
+			|| compatibility->second.shadingRateTexelSize.height != raster.shadingRateTexelSize.height
+			|| compatibility->second.shadingRateProfileGeneration != raster.shadingRateProfileGeneration
+			|| compatibility->second.physicalPassGeneration != raster.physicalPassGeneration
 			|| compatibility->second.screenSpaceMask != raster.screenSpaceMask
 			|| compatibility->second.screenSpaceFragmentGeneration != raster.screenSpaceFragmentGeneration
 			|| compatibility->second.screenSpaceFragment != raster.screenSpaceFragment
@@ -508,6 +633,18 @@ void VulkanContext::Impl::EnsurePipeline(
 		}
 		return;
 	}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if(rateWitness)
+	{
+		const auto stock=ResourceManager::Instance().AcquireShaderCollectionSnapshot(ResourceManager::Instance().GetDefaultShaderCollectionID());
+		const auto surface=[](const ShaderCollection& source) {
+			const auto item=std::ranges::find(source.stages,ShaderStage::Fragment,&ShaderCollection::StageBinding::stage);
+			return item==source.stages.end()?nullptr:item->shader.get();
+		};
+		if(!stock || !surface(*stock) || surface(*stock)!=surface(*collection)
+			|| !UsesConventionalVisibilityAttachments(renderPass)) return;
+	}
+#endif
 	const std::optional<PipelineKey> key = BuildOwnedPipelineKey(*collection,
 		shaderCollectionId, materialFlags, usesConventionalVisibilityIdentity, raster);
 	if(!key.has_value())
@@ -527,6 +664,13 @@ void VulkanContext::Impl::EnsurePipeline(
 			if (cached.pipeline != VK_NULL_HANDLE && cached.layout != VK_NULL_HANDLE) {
 				return;
 			}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			// A terminal driver rejection of this exact observer module is not a
+			// usable pipeline. Keep its negative result so each new matrix row does
+			// not repeat expensive vendor compilation; the caller selects the real
+			// ordinary pipeline. A new shader/backend key permits another attempt.
+			if(rateWitness && cached.usesRateWitness && !cached.pipeline && !cached.layout) return;
+#endif
 
 			// A stale/invalid cache entry can appear when creation failed previously.
 			// Remove it now so the next path can attempt a clean rebuild.
@@ -593,6 +737,16 @@ void VulkanContext::Impl::EnsurePipeline(
 			std::vector<std::uint32_t> conventionalIdentityBytecode;
 			const bool replaceFragmentWithIdentity = useConventionalIdentityVariant
 				&& stage.stage == ShaderStage::Fragment && !screenSpaceMrt;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			if(rateWitness && stage.stage==ShaderStage::Fragment)
+			{
+				// Immutable validated test module, never a mutable process-wide shader
+				// switch or a replacement of proprietary material descriptor sets.
+				createInfo.codeSize=raster.rateWitnessFragment->size()*sizeof(std::uint32_t);
+				createInfo.pCode=raster.rateWitnessFragment->data();
+			}
+			else
+#endif
 			if (screenSpaceMrt && stage.stage == ShaderStage::Fragment) {
 				// Registration owns these exact immutable installed bytes. Never
 				// reread a file or substitute an unrelated ordinary identity shader.
@@ -726,6 +880,31 @@ void VulkanContext::Impl::EnsurePipeline(
 	}
 
 
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if(rateWitness)
+	{
+		// Preserve set0/global and set1/task-mesh geometry exactly as reflected.
+		// Only stock layouts with a free set2 may opt into this private variant.
+		if(setLayouts.size()!=2u || bindingsPerSet.size()!=2u || !setLayouts[1])
+		{
+			for(const auto& stage:shaderStages) vkDestroyShaderModule(device,stage.module,nullptr);
+			for(std::size_t i=1u;i<setLayouts.size();++i) if(setLayouts[i]) vkDestroyDescriptorSetLayout(device,setLayouts[i],nullptr);
+			return;
+		}
+		setLayouts.reserve(3u);bindingsPerSet.reserve(3u);
+		const VkDescriptorSetLayoutBinding binding{0u,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1u,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr};
+		VkDescriptorSetLayoutCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};info.bindingCount=1u;info.pBindings=&binding;
+		VkDescriptorSetLayout layout=VK_NULL_HANDLE;
+		if(vkCreateDescriptorSetLayout(device,&info,nullptr,&layout)!=VK_SUCCESS)
+		{
+			for(const auto& stage:shaderStages) vkDestroyShaderModule(device,stage.module,nullptr);
+			for(std::size_t i=1u;i<setLayouts.size();++i) if(setLayouts[i]) vkDestroyDescriptorSetLayout(device,setLayouts[i],nullptr);
+			return;
+		}
+		setLayouts.push_back(layout);
+		bindingsPerSet.emplace_back(); // Private fixture binder owns set2, not mesh/material reflection.
+	}
+#endif
 	VkViewport viewport{};
 	viewport.x = 0.0f;
 	viewport.y = 0.0f;
@@ -860,23 +1039,19 @@ void VulkanContext::Impl::EnsurePipeline(
 	vrsState.fragmentSize = { 1, 1 };
 
 
-	if (vrsFeatures.primitiveFragmentShadingRate) {
-		vrsState.combinerOps[0] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_MIN_KHR;
-	} else {
-		vrsState.combinerOps[0] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
-	}
-
-
-	if (UsesVrsAttachment()) {
-		vrsState.combinerOps[1] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_MIN_KHR;
-	} else {
-		vrsState.combinerOps[1] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
-	}
+	// KEEP discards primitive rates. REPLACE admits the qualified camera's
+	// attachment rate instead of MIN-clamping it against the base 1x1 rate.
+	// Every other pipeline ignores the attachment and remains exactly 1x1.
+	vrsState.combinerOps[0] = VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
+	vrsState.combinerOps[1] = raster.usesVrsAttachment && !shadowPipeline
+		? VK_FRAGMENT_SHADING_RATE_COMBINER_OP_REPLACE_KHR : VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR;
 
 	VkGraphicsPipelineCreateInfo pipelineInfo{};
 	pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-	// Indexed reference variants require a pass without a VRS attachment.
-	pipelineInfo.pNext = indexed ? nullptr : &vrsState;
+	// The structure itself requires the enabled extension/feature. Devices that
+	// expose no fragment-rate support must receive a plain graphics pipeline.
+	pipelineInfo.pNext = (vrsFeatures.pipelineFragmentShadingRate || vrsFeatures.primitiveFragmentShadingRate
+		|| vrsFeatures.attachmentFragmentShadingRate) ? &vrsState : nullptr;
 	pipelineInfo.stageCount = static_cast<uint32_t>(shaderStages.size());
 	pipelineInfo.pStages = shaderStages.data();
 	pipelineInfo.pViewportState = &viewportState;
@@ -892,7 +1067,9 @@ void VulkanContext::Impl::EnsurePipeline(
 
 	VkPipeline graphicsPipeline = VK_NULL_HANDLE;
 
-	if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &graphicsPipeline) != VK_SUCCESS) {
+	const auto pipelineResult = vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &graphicsPipeline);
+	if (pipelineResult != VK_SUCCESS) {
+		if(graphicsPipeline) vkDestroyPipeline(device, graphicsPipeline, nullptr);
 
 		for (size_t layoutIndex = 1; layoutIndex < setLayouts.size(); ++layoutIndex) {
 
@@ -905,7 +1082,20 @@ void VulkanContext::Impl::EnsurePipeline(
 		for (auto& stage : shaderStages) {
 			vkDestroyShaderModule(device, stage.module, nullptr);
 		}
-		TERRAENGINE_LOG(LogLevel::Error, "Failed to create graphics pipeline.");
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(rateWitness && (pipelineResult == VK_ERROR_UNKNOWN || pipelineResult == VK_ERROR_INVALID_SHADER_NV))
+		{
+			VulkanPipeline rejected{};
+			rejected.usesRateWitness = true;
+			rejected.sourceCollection = collection;
+			rejected.collectionGeneration = key->collectionGeneration;
+			try { pipelineCache[renderPass].try_emplace(*key, std::move(rejected)); }
+			catch(...) {} // Optional failure memoization must not prevent fallback.
+			TERRAENGINE_LOG(LogLevel::Warning, "Testing fragment-rate observer was rejected by the Vulkan compiler; retaining ordinary shading. VkResult=" << pipelineResult);
+		}
+		else
+#endif
+			TERRAENGINE_LOG(LogLevel::Error, "Failed to create graphics pipeline. VkResult=" << pipelineResult);
 		return;
 	}
 
@@ -952,6 +1142,9 @@ void VulkanContext::Impl::EnsurePipeline(
 	pipeline.defaultPushConstantStages = defaultPushConstantStages;
 	pipeline.hasTaskStage = hasTaskStage;
 	pipeline.usesConventionalVisibilityIdentity = useConventionalIdentityVariant;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	pipeline.usesRateWitness = rateWitness;
+#endif
 	pipeline.screenSpaceMask = raster.screenSpaceMask;
 	pipeline.screenSpaceFragmentGeneration = raster.screenSpaceFragmentGeneration;
 	pipeline.screenSpaceFragment = raster.screenSpaceFragment;

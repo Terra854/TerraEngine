@@ -1,5 +1,6 @@
 // GraphicsSettingsController.cpp - transactional validation without live reads.
 #include "Renderer/GraphicsSettings/GraphicsSettingsController.h"
+#include "Renderer/Graph/RenderFrameSnapshot.h"
 #include "Renderer/GraphicsSettings/PostProcessColorSettings.h"
 #include "Renderer/GraphicsSettings/PostProcessEffectSettings.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsCatalog.h"
@@ -183,16 +184,29 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				// Reuse projections of the same immutable publication when only the
 				// backend resources changed. Retired view lifetimes never match.
 				const auto existing = std::find_if(camera.views.begin(), camera.views.end(), [&](const auto& view) {
-					return view->target == target && view->revision == camera.snapshot->revision
-						&& view->publishedFrameId == camera.snapshot->publishedFrameId;
+					return view->target == target;
 				});
-				if(existing != camera.views.end()) views.push_back(*existing);
-				else if(target == camera.snapshot->target) views.push_back(camera.snapshot);
+				if(existing != camera.views.end() && (*existing)->revision == camera.snapshot->revision
+					&& (*existing)->publishedFrameId == camera.snapshot->publishedFrameId) views.push_back(*existing);
+				else if(target == camera.snapshot->target && existing == camera.views.end()) views.push_back(camera.snapshot);
 				else
 				{
 					if(owner) owner->AllocationCheckpoint("camera-view-projection");
 					auto projected = std::make_shared<GraphicsSettingsSnapshot>(*camera.snapshot);
 					projected->target = target;
+					// Physical dimensions belong to the published view, not the
+					// canonical camera root. Re-derive its new raster extent atomically.
+					if(existing != camera.views.end() && (*existing)->outputWidth && (*existing)->outputHeight)
+					{
+						GraphicsAAConfiguration aa;
+						if(ResolveGraphicsAAConfiguration(projected->values, aa) == GraphicsRequestReason::None)
+						{
+							projected->outputWidth = (*existing)->outputWidth;
+							projected->outputHeight = (*existing)->outputHeight;
+							projected->internalWidth = ResolveGraphicsAAInternalDimension(projected->outputWidth, aa);
+							projected->internalHeight = ResolveGraphicsAAInternalDimension(projected->outputHeight, aa);
+						}
+					}
 					views.push_back(std::move(projected));
 				}
 			}
@@ -380,13 +394,19 @@ namespace TerraEngine::Renderer::GraphicsSettings
 						detail = "The setting is absent or ambiguous in the catalog.";
 						return;
 					}
-					if(!SupportsScope(*descriptor, target.scope))
+					// The trusted legacy packet already exposed these native knobs.
+					// Preserve that contract without making them typed profile writes.
+					const bool legacyPacketControl = request.provenance.origin == GraphicsRequestOrigin::ManagedGameplay
+						&& request.provenance.source == GraphicsRequestSource::LegacyRenderSettings && target.scope == GraphicsScope::Game
+						&& (id == GraphicsSettingId::DebugEnabled || (id >= GraphicsSettingId::VirtualGeometryHiZOcclusionEnabled
+							&& id <= GraphicsSettingId::VirtualGeometryDebugVisualizationMode));
+					if(!legacyPacketControl && !SupportsScope(*descriptor, target.scope))
 					{
 						reason = GraphicsRequestReason::InvalidScope;
 						detail = "The setting is not valid at this scope.";
 						return;
 					}
-					if(!descriptor->available)
+					if(!descriptor->available && !legacyPacketControl)
 					{
 						reason = descriptor->unavailableReason;
 						detail = descriptor->detail;
@@ -399,7 +419,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 						detail = "The entire batch requires explicit next-launch staging.";
 						return;
 					}
-					if(descriptor->activation == GraphicsActivation::ProfileOnly || descriptor->activation == GraphicsActivation::DevelopmentOnly)
+					if(!legacyPacketControl && (descriptor->activation == GraphicsActivation::ProfileOnly || descriptor->activation == GraphicsActivation::DevelopmentOnly))
 					{
 						reason = GraphicsRequestReason::Unsupported;
 						detail = "The setting requires a profile or development adapter.";
@@ -415,7 +435,8 @@ namespace TerraEngine::Renderer::GraphicsSettings
 					}
 					if(!ValidValue(*descriptor, effective))
 					{
-						reason = GraphicsRequestReason::InvalidValue;
+						reason = id == GraphicsSettingId::VariableRateShading && std::holds_alternative<bool>(effective)
+							? GraphicsRequestReason::Unsupported : GraphicsRequestReason::InvalidValue;
 						detail = "The value type, range, or option is invalid.";
 						return;
 					}
@@ -456,7 +477,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				{
 					GraphicsAAConfiguration configuration;
 					reason = ResolveGraphicsAAConfiguration(candidate.snapshot.values, configuration);
-					if(reason != GraphicsRequestReason::None) detail = "The AA, upscaling and raster settings are incompatible. MSAA and temporal modes require VRS off.";
+					if(reason != GraphicsRequestReason::None) detail = "The AA, upscaling mode, resolution scale, or sharpening values do not form a supported tuple.";
 					else
 					{
 						// Samples and dimensions are derived from the canonical value
@@ -488,6 +509,20 @@ namespace TerraEngine::Renderer::GraphicsSettings
 						}))
 						candidate.snapshot.preset = QualityPreset::Custom;
 				}
+				// Preserve write intent rather than comparing old and new values: an
+				// explicit same-value write still supersedes an editor preview field.
+				// The complete validated footprint also expands named preset members.
+				AllocationCheckpoint("prepare-intent");
+				auto intent = std::make_shared<GraphicsAcceptedIntent>();
+				intent->requestId = candidate.requestId;
+				intent->sequence = candidate.sequence;
+				intent->operation = request.operation;
+				intent->target = target;
+				intent->lifecycle = context.lifecycle;
+				intent->provenance = request.provenance;
+				intent->affectedSettings = visited;
+				candidate.acceptedIntent = std::move(intent);
+				candidate.snapshot.acceptedIntent = candidate.acceptedIntent;
 				// Copy the caller result before assigning the sole prepared owner. A
 				// throwing return copy can otherwise strand the ordered stream forever.
 				AllocationCheckpoint("prepare-result-copy");
@@ -495,7 +530,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				static_assert(std::is_nothrow_move_constructible_v<Impl::Prepared>);
 				static_assert(std::is_nothrow_move_constructible_v<decltype(result)>);
 				auto& receipt = impl->receipts.at(work.id);
-				if(applyPreset) receipt.affectedSettings = std::move(visited);
+				receipt.affectedSettings = std::move(visited);
 				receipt.activation = candidate.activation;
 				receipt.state = candidate.activation == GraphicsActivation::Rebuild ? GraphicsRequestState::PendingRebuild : GraphicsRequestState::Accepted;
 				receipt.requestedRevision = candidate.snapshot.revision;
@@ -513,7 +548,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 
 	GraphicsRequestReceipt GraphicsSettingsController::Publish(GraphicsPreparedCandidate candidate,
 		const GraphicsPreparationContext& context, bool resourcesReady, std::uint64_t postProcessResourceGeneration,
-		GraphicsRequestReason resourceFailureReason)
+		GraphicsRequestReason resourceFailureReason, std::string resourceFailureDetail, GraphicsResourceQualification qualification)
 	{
 		std::lock_guard lock(impl->mutex);
 		const auto found = impl->receipts.find(candidate.requestId);
@@ -532,7 +567,9 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		{
 			const auto& canonical = prepared.candidate;
 			if(candidate.sequence != canonical.sequence || candidate.baseRevision != canonical.baseRevision
-				|| candidate.snapshot.target != canonical.snapshot.target || candidate.snapshot.values != canonical.snapshot.values)
+				|| candidate.snapshot.target != canonical.snapshot.target || candidate.snapshot.values != canonical.snapshot.values
+				|| candidate.acceptedIntent != canonical.acceptedIntent
+				|| candidate.snapshot.acceptedIntent != canonical.acceptedIntent)
 				return impl->Fail(candidate.requestId, GraphicsRequestReason::ConflictingRequest, "The prepared candidate identity or values were changed.");
 			GraphicsTarget target;
 			if(canonical.lifecycle != context.lifecycle || candidate.lifecycle != canonical.lifecycle)
@@ -549,19 +586,28 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				// this resource-only completion path or accidentally report success.
 				const auto failure = resourceFailureReason == GraphicsRequestReason::Unsupported
 					? GraphicsRequestReason::Unsupported : GraphicsRequestReason::PreparationFailed;
-				return impl->Fail(candidate.requestId, failure, "Required backend resources could not be prepared.");
+				return impl->Fail(candidate.requestId, failure, resourceFailureDetail.empty()
+					? "Required backend resources could not be prepared." : std::move(resourceFailureDetail));
 			}
 			GraphicsAAConfiguration aaConfiguration;
 			const auto aaReason = ResolveGraphicsAAConfiguration(canonical.snapshot.values, aaConfiguration);
 			if(aaReason != GraphicsRequestReason::None)
 				return impl->Fail(candidate.requestId, aaReason, "The canonical AA/raster tuple is invalid.");
 			const bool processingChange=std::any_of(found->second.affectedSettings.begin(),found->second.affectedSettings.end(),
-				[](const auto id){return id >= GraphicsSettingId::AntiAliasingMode;});
+				IsCameraPostProcessSetting);
 			const bool qualifiedRaster = aaConfiguration.antiAliasing != GraphicsAntiAliasingMode::Off
-				|| aaConfiguration.upscaling != GraphicsUpscalingMode::Off;
+				|| aaConfiguration.upscaling != GraphicsUpscalingMode::Off || aaConfiguration.variableRateShading;
+			const bool deferred = qualification == GraphicsResourceQualification::DeferredWithoutConsumers;
+			if(qualification != GraphicsResourceQualification::Required && !deferred)
+				return impl->Fail(candidate.requestId, GraphicsRequestReason::InvalidValue, "The native qualification disposition is invalid.");
+			if(deferred && (target.scope != GraphicsScope::Game || canonical.activation != GraphicsActivation::Rebuild
+				|| !processingChange || postProcessResourceGeneration != 0
+				|| !std::all_of(found->second.affectedSettings.begin(), found->second.affectedSettings.end(), IsCameraPostProcessSetting)))
+				return impl->Fail(candidate.requestId, GraphicsRequestReason::InvalidScope,
+					"Deferred qualification requires an unconsumed Game rebuild without a resource certificate.");
 			if(canonical.activation == GraphicsActivation::Rebuild && processingChange && qualifiedRaster
-				&& postProcessResourceGeneration == 0)
-				return impl->Fail(candidate.requestId,GraphicsRequestReason::PreparationFailed,"The selected AA variant has no trusted native preparation certificate.");
+				&& postProcessResourceGeneration == 0 && !deferred)
+				return impl->Fail(candidate.requestId,GraphicsRequestReason::PreparationFailed,"The selected camera raster has no trusted native preparation certificate.");
 			if(postProcessResourceGeneration != 0
 				&& (canonical.activation != GraphicsActivation::Rebuild
 					|| postProcessResourceGeneration != context.lifecycle.backendResourceGeneration))
@@ -575,9 +621,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			// A backend completion certifies a rebuild. The worker's candidate
 			// and caller-editable copy cannot grant native resource readiness.
 			const bool processingRebuilt = canonical.activation == GraphicsActivation::Rebuild
-				&& std::any_of(found->second.affectedSettings.begin(), found->second.affectedSettings.end(), [](const auto id) {
-					return id >= GraphicsSettingId::AntiAliasingMode;
-				});
+				&& processingChange;
 			if(postProcessResourceGeneration != 0 || processingRebuilt)
 				snapshot->postProcessResourceGeneration = postProcessResourceGeneration;
 			AllocationCheckpoint("publish-proposed-roots");
@@ -626,15 +670,16 @@ namespace TerraEngine::Renderer::GraphicsSettings
 					inherited->sampleCount = inheritedAA.sampleCount;
 					inherited->internalWidth = ResolveGraphicsAAInternalDimension(inherited->outputWidth, inheritedAA);
 					inherited->internalHeight = ResolveGraphicsAAInternalDimension(inherited->outputHeight, inheritedAA);
-					if(postProcessResourceGeneration != 0 || std::none_of(camera.overrides.begin(), camera.overrides.end(), [](const auto id) {
-						return id >= GraphicsSettingId::AntiAliasingMode;
-					}))
+					if(deferred || postProcessResourceGeneration != 0 || std::none_of(camera.overrides.begin(), camera.overrides.end(), IsCameraPostProcessSetting))
 					{
 						// The game preparation covered its inherited exposure output.
 						// An independent camera exposure keeps its own certificate.
 						inherited->postProcessResourceGeneration = snapshot->postProcessResourceGeneration;
 					}
 					inherited->lifecycle = context.lifecycle;
+					// Inherited views keep the Game command owner and full footprint.
+					// Reconciliation separately excludes fields overridden by this camera.
+					inherited->acceptedIntent = canonical.acceptedIntent;
 					++inherited->revision;
 					inherited->publishedFrameId = context.frameId;
 					camera.snapshot = std::move(inherited);
@@ -761,6 +806,9 @@ namespace TerraEngine::Renderer::GraphicsSettings
 				return existing && *existing == setting.value;
 			})) return;
 		auto game = std::make_shared<GraphicsSettingsSnapshot>(*impl->game.snapshot);
+		// A native observation is not a new accepted managed command. Do not
+		// replay the previous command footprint when a native refresh publishes.
+		game->acceptedIntent.reset();
 		for(const auto& descriptor : context.descriptors)
 			if(!FindValue(game->values, descriptor.id)) SetValue(game->values, descriptor.id, descriptor.defaultValue);
 		for(const auto& value : values) SetValue(game->values, value.id, value.value);
@@ -784,6 +832,7 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		for(auto& camera : cameras)
 		{
 			auto inherited = std::make_shared<GraphicsSettingsSnapshot>(*camera.snapshot);
+			inherited->acceptedIntent.reset();
 			for(const auto& descriptor : context.descriptors)
 			{
 				if(!descriptor.cameraScope || HasSetting(camera.overrides, descriptor.id)) continue;
@@ -807,6 +856,12 @@ namespace TerraEngine::Renderer::GraphicsSettings
 
 	void GraphicsSettingsController::UpdateViewExtent(const GraphicsTarget& target, std::uint32_t width, std::uint32_t height)
 	{
+		UpdateViewExtent(target,width,height,nullptr);
+	}
+
+	void GraphicsSettingsController::UpdateViewExtent(const GraphicsTarget& target, std::uint32_t width, std::uint32_t height,
+		const TerraEngine::Renderer::GraphicsCameraCandidateIdentity* qualification)
+	{
 		if(width == 0 || height == 0) return;
 		std::lock_guard lock(impl->mutex);
 		const auto update = [&](std::shared_ptr<const GraphicsSettingsSnapshot>& root) {
@@ -814,14 +869,27 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			if(ResolveGraphicsAAConfiguration(root->values, configuration) != GraphicsRequestReason::None) return;
 			const auto internalWidth = ResolveGraphicsAAInternalDimension(width, configuration);
 			const auto internalHeight = ResolveGraphicsAAInternalDimension(height, configuration);
+			// A generic fallback raster also has a physical generation. Require the
+			// actual native history owner too, so it cannot certify missing camera
+			// resources. Every target/lifetime/revision/extent must be exact.
+			const bool qualified=qualification && target.scope==GraphicsScope::Camera && target.camera && target.view
+				&& target.view->lifetimeGeneration && target.view->outputKind==RenderOutputKind::MainRuntimeView
+				&& qualification->target==target && qualification->lifecycle==root->lifecycle
+				&& qualification->settingsRevision==root->revision && qualification->physicalPassGeneration
+				&& qualification->historyCompatibilityGeneration && root->lifecycle.backendResourceGeneration
+				&& root->lifecycle.projectGeneration && root->lifecycle.rendererSessionGeneration
+				&& qualification->internalWidth==internalWidth && qualification->internalHeight==internalHeight
+				&& qualification->outputWidth==width && qualification->outputHeight==height;
 			if(root->outputWidth == width && root->outputHeight == height && root->internalWidth == internalWidth
-				&& root->internalHeight == internalHeight && root->sampleCount == configuration.sampleCount) return;
+				&& root->internalHeight == internalHeight && root->sampleCount == configuration.sampleCount
+				&& (!qualified || root->postProcessResourceGeneration==root->lifecycle.backendResourceGeneration)) return;
 			// The owner supplies actual accepted output dimensions. The selected
 			// qualified tuple determines its distinct internal dimensions/samples.
 			auto snapshot = std::make_shared<GraphicsSettingsSnapshot>(*root);
 			snapshot->outputWidth = width; snapshot->outputHeight = height;
 			snapshot->internalWidth = internalWidth; snapshot->internalHeight = internalHeight;
 			snapshot->sampleCount = configuration.sampleCount;
+			if(qualified) snapshot->postProcessResourceGeneration=snapshot->lifecycle.backendResourceGeneration;
 			root = std::move(snapshot);
 		};
 		if(target.scope == GraphicsScope::Game) update(impl->game.snapshot);

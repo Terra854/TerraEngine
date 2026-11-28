@@ -335,13 +335,12 @@ namespace TerraEngine::Renderer {
 	{
 		// Zero also represents an unavailable plan. Requested effects must never
 		// create resources before their complete backend path is qualified.
-		if(!settings.executionAvailable || !(settings.screenSpaceLighting
-			|| settings.temporalResolve || settings.hdrCamera || settings.toneAndGrade
-			|| settings.spatialAA || settings.presentationEffects || settings.coverageAA || settings.customStages || settings.outputDithering)) return 0u;
+		if(!settings.executionAvailable || !settings.HasCameraPasses()) return 0u;
 		std::uint64_t signature = 1469598103934665603ull;
 		for(const bool enabled : {settings.screenSpaceLighting, settings.temporalResolve,
 			settings.hdrCamera, settings.toneAndGrade, settings.spatialAA,
-			settings.presentationEffects, settings.coverageAA, settings.motionBlur, settings.outputDithering}) HashCombine(signature, enabled ? 1u : 0u);
+			settings.presentationEffects, settings.coverageAA, settings.motionBlur, settings.outputDithering,
+			settings.variableRateShading}) HashCombine(signature, enabled ? 1u : 0u);
 		HashCombine(signature, settings.antiAliasingMode);
 		HashCombine(signature, settings.customStages);
 		HashCombine(signature, settings.sampleCount);
@@ -362,24 +361,14 @@ namespace TerraEngine::Renderer {
 		settings.outputSize = {snapshot.outputWidth, snapshot.outputHeight};
 		settings.sampleCount = snapshot.sampleCount;
 		settings.resourceFormatGeneration = snapshot.lifecycle.backendResourceGeneration;
-		for(const auto& entry : snapshot.values)
-		{
-			if(entry.id == GraphicsSettings::GraphicsSettingId::AntiAliasingMode)
-			{
-				if(const auto mode = std::get_if<std::uint32_t>(&entry.value))
-					settings.antiAliasingMode = *mode;
-			}
-			if(entry.id == GraphicsSettings::GraphicsSettingId::FixedExposureCompensation)
-			{
-				if(const auto exposure = std::get_if<float>(&entry.value))
-					settings.fixedExposureCompensation = *exposure;
-			}
-			if(entry.id == GraphicsSettings::GraphicsSettingId::InternalResolutionScale)
-			{
-				if(const auto scale = std::get_if<float>(&entry.value))
-					settings.internalResolutionScale = *scale;
-			}
-		}
+		// Check the canonical tuple before selecting any AA work. The sample
+		// count carried by the snapshot must still match the derived raster.
+		GraphicsSettings::GraphicsAAConfiguration raster;
+		if (GraphicsSettings::ResolveGraphicsAAConfiguration(snapshot.values, raster)
+			!= GraphicsSettings::GraphicsRequestReason::None || raster.sampleCount != snapshot.sampleCount)
+			return settings;
+		settings.antiAliasingMode = static_cast<std::uint32_t>(raster.antiAliasing);
+		settings.internalResolutionScale = raster.internalScale;
 		const auto color = GraphicsSettings::ResolvePostProcessColorSettings(snapshot.values);
 		settings.fixedExposureCompensation = color.compensationEV;
 		settings.hdrCamera = color.HasExposure() || color.HasBloom();
@@ -393,23 +382,15 @@ namespace TerraEngine::Renderer {
 			settings.motionBlur = effects.motionBlur.Active();
 			settings.screenSpaceLighting = effects.HasScreenSpace();
 		}
-		settings.spatialAA = settings.antiAliasingMode >= 1u
-			&& settings.antiAliasingMode <= 3u;
-		GraphicsSettings::GraphicsAAConfiguration raster;
-		const bool validAA = GraphicsSettings::ResolveGraphicsAAConfiguration(snapshot.values, raster) == GraphicsSettings::GraphicsRequestReason::None;
-		settings.coverageAA = validAA
-			&& raster.antiAliasing == GraphicsSettings::GraphicsAntiAliasingMode::MSAA
-			&& settings.sampleCount == raster.sampleCount;
-		settings.temporalResolve = validAA
-			&& (raster.antiAliasing == GraphicsSettings::GraphicsAntiAliasingMode::TAA
-				|| raster.upscaling == GraphicsSettings::GraphicsUpscalingMode::Temporal)
-			&& settings.sampleCount == 1u;
-		// Coverage resolves into the same native-extent image consumed by the
-		// color and overlay stages. The backend certifies the exact attachments.
+		settings.spatialAA = raster.SpatialFilter() != GraphicsSettings::GraphicsAntiAliasingMode::Off;
+		settings.coverageAA = raster.sampleCount == 4u;
+		settings.temporalResolve = raster.UsesTemporalResolve();
+		settings.variableRateShading = raster.variableRateShading;
+		// The backend certifies the exact raster attachments before the graph
+		// exposes the camera stages, including VRS-only raster and presentation.
 		settings.executionAvailable = snapshot.postProcessResourceGeneration != 0u
 			&& snapshot.postProcessResourceGeneration == settings.resourceFormatGeneration
-			&& (settings.coverageAA || settings.temporalResolve || ((settings.screenSpaceLighting || settings.hdrCamera || color.Active() || settings.spatialAA || settings.presentationEffects || settings.customStages || settings.outputDithering) && settings.sampleCount == 1u
-				&& (settings.antiAliasingMode == 0u || settings.spatialAA)))
+			&& settings.HasCameraPasses()
 			&& (settings.internalResolutionScale == 1.0f || settings.temporalResolve);
 		return settings;
 	}
@@ -422,6 +403,22 @@ namespace TerraEngine::Renderer {
 			|| camera->objectLifetimeGeneration == 0 || camera->componentGeneration == 0 || camera->bindingGeneration == 0
 			|| std::find(snapshot.graphicsCameraIdentities.begin(), snapshot.graphicsCameraIdentities.end(), *camera) == snapshot.graphicsCameraIdentities.end()) return;
 		view.graphicsCamera = camera;
+		auto bindingExtent = view.targetSize;
+		if(view.outputKind == RenderOutputKind::MainRuntimeView && bindingExtent == glm::uvec2{})
+		{
+			// The presentation keeps its native-swapchain sentinel. Protected
+			// planning copied the actual physical extent into this frame's exact
+			// camera request, so workers need no window or Vulkan owner access.
+			bool found = false;
+			for(const auto& request : snapshot.viewRequests)
+				if(request.outputKind == view.outputKind && request.viewType == view.viewType
+					&& request.outputId == view.outputId && request.graphicsCamera == camera
+					&& request.targetSize.x && request.targetSize.y)
+				{
+					if(found) return; // Ambiguous camera requests cannot donate a view.
+					bindingExtent = request.targetSize;found = true;
+				}
+		}
 		for(const auto& prior : snapshot.publishedGraphicsCameraViews)
 		{
 			if(prior.target.scope != GraphicsSettings::GraphicsScope::Camera || prior.target.camera != camera || !prior.target.view
@@ -432,14 +429,15 @@ namespace TerraEngine::Renderer {
 			// inventing a viewport size. Its protected registry already checks the
 			// backend owner; every other view must match explicit dimensions.
 			const bool nativeRuntimeExtent = view.outputKind == RenderOutputKind::MainRuntimeView
-				&& view.targetSize.x == 0 && view.targetSize.y == 0;
-			if(!nativeRuntimeExtent && (prior.width != view.targetSize.x || prior.height != view.targetSize.y)) continue;
+				&& bindingExtent.x == 0 && bindingExtent.y == 0;
+			if(!nativeRuntimeExtent && (prior.width != bindingExtent.x || prior.height != bindingExtent.y)) continue;
 			// Duplicate exact registrations cannot prove a unique lifetime.
 			if(view.graphicsView) { view.graphicsView.reset(); return; }
 			view.graphicsView = prior.target.view;
 		}
-		if(view.graphicsView || view.targetSize.x == 0 || view.targetSize.y == 0
-			|| (view.outputKind != RenderOutputKind::OffscreenTexture && view.outputKind != RenderOutputKind::GameView)) return;
+		if(view.graphicsView || bindingExtent.x == 0 || bindingExtent.y == 0
+			|| (view.outputKind != RenderOutputKind::OffscreenTexture && view.outputKind != RenderOutputKind::GameView
+				&& view.outputKind != RenderOutputKind::MainRuntimeView)) return;
 		// Protected collection plans private lifetimes for dedicated captures and
 		// Game history before their first accepted draw. Zero is never C# visible.
 		for(const auto& planned : snapshot.cameraGraphicsSettings)
@@ -448,13 +446,13 @@ namespace TerraEngine::Renderer {
 				|| planned->target.camera != camera || !planned->target.view || planned->target.view->lifetimeGeneration == 0
 				|| planned->target.view->outputKind != view.outputKind || planned->target.view->viewType != view.viewType
 				|| planned->target.view->outputId != view.outputId || planned->lifecycle != snapshot.graphicsSettingsLifecycle
-				|| planned->outputWidth != view.targetSize.x || planned->outputHeight != view.targetSize.y) continue;
+				|| planned->outputWidth != bindingExtent.x || planned->outputHeight != bindingExtent.y) continue;
 			// A planned output can have a smaller color extent. Validate that
 			// extent using the same typed configuration as the protected planner.
 			GraphicsSettings::GraphicsAAConfiguration aa;
 			if(GraphicsSettings::ResolveGraphicsAAConfiguration(planned->values, aa) != GraphicsSettings::GraphicsRequestReason::None
-				|| planned->internalWidth != GraphicsSettings::ResolveGraphicsAAInternalDimension(view.targetSize.x, aa)
-				|| planned->internalHeight != GraphicsSettings::ResolveGraphicsAAInternalDimension(view.targetSize.y, aa)) continue;
+				|| planned->internalWidth != GraphicsSettings::ResolveGraphicsAAInternalDimension(bindingExtent.x, aa)
+				|| planned->internalHeight != GraphicsSettings::ResolveGraphicsAAInternalDimension(bindingExtent.y, aa)) continue;
 			if(view.graphicsView) { view.graphicsView.reset(); return; }
 			view.graphicsView=planned->target.view;
 		}
@@ -502,6 +500,14 @@ namespace TerraEngine::Renderer {
 		RenderFrameViewRequest verified=view;
 		BindGraphicsCameraViewProvenance(verified,snapshot,view.graphicsCamera);
 		if(verified.graphicsView != view.graphicsView) return snapshot.graphicsSettings;
+		// Preview is the final layer over the displayed camera only. Standalone
+		// and dedicated captures keep their usual game/camera resolution order.
+		const auto& preview = snapshot.gameViewGraphicsSettings;
+		if (view.outputKind == RenderOutputKind::GameView && preview
+			&& preview->target.scope == GraphicsSettings::GraphicsScope::Camera
+			&& preview->target.camera == view.graphicsCamera && preview->target.view == view.graphicsView
+			&& preview->lifecycle == snapshot.graphicsSettingsLifecycle)
+			return preview;
 		for(const auto& authored : snapshot.cameraPostProcessAuthoring)
 			if(authored && authored->target.camera == view.graphicsCamera && authored->target.view == view.graphicsView
 				&& authored->lifecycle == snapshot.graphicsSettingsLifecycle && authored->settings) return authored->settings;

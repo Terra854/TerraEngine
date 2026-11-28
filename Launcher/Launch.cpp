@@ -39,6 +39,7 @@
 #include "PostProcessColorRuntimeFixture.h"
 #include "PostProcessAuthoringRuntimeFixture.h"
 #include "PostProcessTemporalRuntimeFixture.h"
+#include "../Tests/Support/PostProcessing/RuntimePrecedenceEvidence.h"
 #endif
 
 // The launcher is always the export entry point, so it always carries the
@@ -561,6 +562,34 @@ int main(int argc, char *argv[])
 			return 0;
 		}
 
+#if defined(TERRAENGINE_POST_PROCESS_COLOR_FIXTURE) && TERRAENGINE_POST_PROCESS_COLOR_FIXTURE
+		// This opt-in test host keeps the normal exported scene, renderer and
+		// MainRuntime presentation. Only its loop termination is bounded; it does
+		// not route through a dedicated capture fixture or alter launch settings.
+		std::string precedenceReason;
+		auto precedence = TerraEngine::TestSupport::RuntimePrecedenceEvidence::OpenFromEnvironment(precedenceReason);
+		if (precedence) {
+			if(argc != 1) throw std::runtime_error("Runtime precedence opt-in requires the ordinary argument-free exported launch.");
+			Engine precedenceEngine;
+			precedenceEngine.Initialize();
+			const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(180);
+			auto previous = std::chrono::steady_clock::now();
+			bool terminal = false;
+			for(;;) {
+				const auto now = std::chrono::steady_clock::now();
+				if(now >= deadline) break;
+				const auto delta = std::chrono::duration<float>(now - previous).count();previous = now;
+				if(!precedenceEngine.Update(delta)) break;
+				if(precedence->ShouldStop(precedenceReason)) { terminal = true;precedenceEngine.SignalShutdown();break; }
+			}
+			precedenceEngine.Shutdown();
+			if(!terminal) throw std::runtime_error("Runtime precedence host ended before its bounded managed terminal observation.");
+			if(!precedenceReason.empty()) throw std::runtime_error(precedenceReason);
+			return 0;
+		}
+		// A malformed or editor-host opt-in is not interpreted as permission to
+		// run this test loop. Normal launcher behavior remains the default.
+#endif
 		Engine engine;
 		if (HasArgument(argc, argv, "--headless-cpu-fallback")) {
 			// This is the shipped renderer-unavailable path, not a launcher-only

@@ -163,7 +163,7 @@ namespace TerraEngine::Renderer::Vulkan
 	}
 
 	VkResult CreateIndexedMsaa4RenderPass(VkDevice device, const IndexedMsaa4Attachments& attachments,
-		VkRenderPass& renderPass) noexcept
+		VkRenderPass& renderPass, const CameraRasterRateAttachment* rate) noexcept
 	{
 		using A = IndexedMsaa4Attachments;
 		if (!device || renderPass) return VK_ERROR_INITIALIZATION_FAILED;
@@ -173,8 +173,10 @@ namespace TerraEngine::Renderer::Vulkan
 			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 			VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
-		std::array<VkAttachmentDescription2, A::RasterAttachmentCount> descriptions{};
-		for (std::size_t i = 0; i < descriptions.size(); ++i)
+		if(rate && !QualifiesCameraRasterRateAttachment(*rate, device, rate->rasterExtent, VK_SAMPLE_COUNT_4_BIT))
+			return VK_ERROR_INITIALIZATION_FAILED;
+		std::array<VkAttachmentDescription2, A::RasterAttachmentCount + 1> descriptions{};
+		for (std::size_t i = 0; i < A::RasterAttachmentCount; ++i)
 		{
 			auto& description = descriptions[i];
 			description.sType = VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_2;
@@ -206,6 +208,25 @@ namespace TerraEngine::Renderer::Vulkan
 		depthResolve.depthResolveMode = VK_RESOLVE_MODE_SAMPLE_ZERO_BIT;
 		depthResolve.stencilResolveMode = VK_RESOLVE_MODE_NONE;
 		depthResolve.pDepthStencilResolveAttachment = &resolvedDepth;
+		VkAttachmentReference2 rateReference{VK_STRUCTURE_TYPE_ATTACHMENT_REFERENCE_2};
+		rateReference.attachment = static_cast<std::uint32_t>(A::RasterAttachmentCount);
+		rateReference.layout = VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR;
+		VkFragmentShadingRateAttachmentInfoKHR rateInfo{VK_STRUCTURE_TYPE_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR};
+		if(rate)
+		{
+			auto& description = descriptions.back();
+			description.sType = VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_2;
+			description.format = VK_FORMAT_R8_UINT; description.samples = VK_SAMPLE_COUNT_1_BIT;
+			description.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; description.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+			description.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+			description.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+			description.initialLayout = description.finalLayout = rateReference.layout;
+			rateInfo.pFragmentShadingRateAttachment = &rateReference;
+			rateInfo.shadingRateAttachmentTexelSize = rate->texelSize;
+			// Both subpass extensions are required: never replace the depth resolve
+			// when adding a rate attachment to the four-sample camera pass.
+			depthResolve.pNext = &rateInfo;
+		}
 		VkSubpassDescription2 subpass{VK_STRUCTURE_TYPE_SUBPASS_DESCRIPTION_2};
 		subpass.pNext = &depthResolve;
 		subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
@@ -231,7 +252,7 @@ namespace TerraEngine::Renderer::Vulkan
 			VkSubpassDependency2{VK_STRUCTURE_TYPE_SUBPASS_DEPENDENCY_2, nullptr, 0, VK_SUBPASS_EXTERNAL,
 				writes, uses, renderAccess, useAccess, 0, 0}};
 		VkRenderPassCreateInfo2 create{VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO_2};
-		create.attachmentCount = static_cast<uint32_t>(descriptions.size());
+		create.attachmentCount = static_cast<uint32_t>(A::RasterAttachmentCount + (rate ? 1u : 0u));
 		create.pAttachments = descriptions.data();
 		create.subpassCount = 1;
 		create.pSubpasses = &subpass;
@@ -356,6 +377,8 @@ namespace TerraEngine::Renderer::Vulkan
 		try
 		{
 			Require(info.physicalDevice && info.device && info.allocator && info.extent.width && info.extent.height, "MSAA creation requires a live device/allocator and nonempty extent.");
+			Require(!info.shadingRate || QualifiesCameraRasterRateAttachment(*info.shadingRate,
+				info.device, info.extent, VK_SAMPLE_COUNT_4_BIT), "MSAA rate attachment does not match the exact retained device, extent or sample profile.");
 			const auto specification = DescribeIndexedMsaa4Attachments(info.resolvedColor.format, info.resolvedDepth.format);
 			Require(SupportsIndexedMsaa4Attachments(info.physicalDevice, info.extent, specification), "The exact MSAA4 image formats, usages, extent or depth sample-zero resolve are unsupported.");
 			const auto borrowed = [&](const IndexedMsaa4BorrowedImage& image, VkFormat format, VkImageUsageFlags required) {
@@ -379,19 +402,25 @@ namespace TerraEngine::Renderer::Vulkan
 			auto candidate = std::make_shared<IndexedMsaa4Resources>();
 			candidate->device = info.device; candidate->allocator = info.allocator; candidate->extent = info.extent;
 			candidate->identityDestination = info.destinationIdentity; candidate->identityFinalLayout = info.identityFinalLayout;
+			candidate->shadingRate = info.shadingRate;
+			candidate->resolvedImageOwner = info.resolvedImageOwner;
 			static_cast<IndexedMsaa4BorrowedImage&>(candidate->images[A::ResolvedColor]) = info.resolvedColor;
 			static_cast<IndexedMsaa4BorrowedImage&>(candidate->images[A::ResolvedDepth]) = info.resolvedDepth;
 			for (const auto index : {A::Color, A::Identity, A::Depth, A::ResolvedIdentity, A::HiZDepthSeed}) CreatePrivateImage(*candidate, index, specification);
 			candidate->renderPass = info.compatibleRenderPass;
 			if (!candidate->renderPass)
 			{
-				Check(CreateIndexedMsaa4RenderPass(info.device, specification, candidate->renderPass), "MSAA4 raster render pass creation failed.");
+				Check(CreateIndexedMsaa4RenderPass(info.device, specification, candidate->renderPass,
+					info.shadingRate ? &*info.shadingRate : nullptr), "MSAA4 raster render pass creation failed.");
 				candidate->ownsRenderPass = true;
 			}
-			std::array<VkImageView, A::RasterAttachmentCount> views{};
-			for (std::size_t index = 0; index < views.size(); ++index) views[index] = candidate->images[index].view;
+			std::array<VkImageView, A::RasterAttachmentCount + 1> views{};
+			for (std::size_t index = 0; index < A::RasterAttachmentCount; ++index) views[index] = candidate->images[index].view;
+			if(info.shadingRate) views.back() = info.shadingRate->view;
 			VkFramebufferCreateInfo framebuffer{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
-			framebuffer.renderPass = candidate->renderPass; framebuffer.attachmentCount = static_cast<std::uint32_t>(views.size()); framebuffer.pAttachments = views.data();
+			framebuffer.renderPass = candidate->renderPass;
+			framebuffer.attachmentCount = static_cast<std::uint32_t>(A::RasterAttachmentCount + (info.shadingRate ? 1u : 0u));
+			framebuffer.pAttachments = views.data();
 			framebuffer.width = info.extent.width; framebuffer.height = info.extent.height; framebuffer.layers = 1;
 			Check(vkCreateFramebuffer(info.device, &framebuffer, nullptr, &candidate->framebuffer), "MSAA4 raster framebuffer creation failed.");
 			CreateResolveDescriptors(*candidate);

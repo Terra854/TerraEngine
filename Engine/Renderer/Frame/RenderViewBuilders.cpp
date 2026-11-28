@@ -1,8 +1,14 @@
 // Existing Scene, Game/runtime and dedicated capture view preparation in original output order.
 #include "RenderFrameSealing.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#endif
 #include "Renderer/DirectionalShadowProjection.h"
 #include "Tests/Support/RendererEfficiency/Renderer/RendererEfficiencyFixtureCameras.h"
 #include "Tests/Support/RendererEfficiency/Renderer/RendererEfficiencyFixtureControls.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsFixtureControls.h"
+#endif
 #include "Profiling/ProfilerScope.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -406,6 +412,12 @@ void RenderSystem::PrepareFrameGameViews(const FrameVisibilityInputs& visibility
 			// before local GLM configuration defines are visible.
 			runtimeFrameData.projectionMatrix = glm::perspectiveRH_ZO(glm::radians(clampedFov), safeAspect, nearPlane, farPlane);
 			runtimeFrameData.projectionMatrix[1][1] *= -1;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			if (TerraEngine::TestSupport::IsGameViewGraphicsMatrixHost("ExportedRuntime"))
+				runtimeFrameData.projectionMatrix = TerraEngine::TestSupport::GameViewGraphicsMatrixProjection();
+			if (const auto replay = TerraEngine::TestSupport::ReadGameViewGraphicsReplayPermit(); replay && cameras[cameraIndex].graphicsCamera == replay->camera)
+				runtimeFrameData.projectionMatrix = replay->projection;
+#endif
 			runtimeFrameData.cameraLocalPosition = glm::vec3(0.0F);
 			runtimeFrameData.referenceFrame = FindFrameReferenceFrame(renderFrameSnapshot,
 				RenderOutputKind::MainRuntimeView, 2U, runtimeFrameData.graphicsCamera);

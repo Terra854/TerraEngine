@@ -6,6 +6,7 @@
 #include <memory>
 
 namespace TerraEngine::Tests { struct GraphicsSettingsControllerTestAccess; }
+namespace TerraEngine::Renderer { struct GraphicsCameraCandidateIdentity; }
 
 namespace TerraEngine::Renderer::GraphicsSettings
 {
@@ -26,10 +27,14 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		// Only the protected resource owner supplies a nonzero preparation proof.
 		// A failed known view/mode qualification can report Unsupported separately
 		// from allocation or pipeline creation failure without publishing changes.
+		// A protected producer may accept unconsumed Game intent with deferred
+		// qualification. Such a publication has certificate zero, never GPU proof.
 		GraphicsRequestReceipt Publish(GraphicsPreparedCandidate candidate,
 			const GraphicsPreparationContext& context, bool resourcesReady = true,
 			std::uint64_t postProcessResourceGeneration = 0,
-			GraphicsRequestReason resourceFailureReason = GraphicsRequestReason::PreparationFailed);
+			GraphicsRequestReason resourceFailureReason = GraphicsRequestReason::PreparationFailed,
+			std::string resourceFailureDetail = {},
+			GraphicsResourceQualification qualification = GraphicsResourceQualification::Required);
 		// Full lifetime changes cancel backend work. Committed camera overrides
 		// survive a resource rebuild while their project/session/target lives.
 		void Invalidate(const GraphicsPreparationContext& context,
@@ -43,6 +48,10 @@ namespace TerraEngine::Renderer::GraphicsSettings
 			std::span<const GraphicsSettingValue> values, QualityPreset preset,
 			std::uint64_t verifiedPostProcessGeneration = 0);
 		void UpdateViewExtent(const GraphicsTarget& target, std::uint32_t width, std::uint32_t height);
+		// Adopt only an exact recorded native temporal-view resource proof. The
+		// canonical Game/camera request and its receipt remain unchanged.
+		void UpdateViewExtent(const GraphicsTarget& target, std::uint32_t width, std::uint32_t height,
+			const TerraEngine::Renderer::GraphicsCameraCandidateIdentity* qualification);
 		GraphicsSettingsSnapshot ProjectCandidateForView(const GraphicsPreparedCandidate& candidate,
 			const GraphicsTarget& target) const;
 		std::optional<GraphicsRequestReceipt> GetReceipt(GraphicsRequestId requestId) const;

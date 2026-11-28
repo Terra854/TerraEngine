@@ -15,6 +15,7 @@ using TerraEngine;
 // The script never fabricates rendering evidence or changes a debug route.
 public sealed partial class TemporalAAFixture : Script
 {
+	private MatrixController? _matrixController;
 	private const GraphicsSettingId Aa = (GraphicsSettingId)64;
 	private const GraphicsSettingId Scale = (GraphicsSettingId)66;
 	private const GraphicsSettingId Upscaling = (GraphicsSettingId)89;
@@ -43,6 +44,15 @@ public sealed partial class TemporalAAFixture : Script
 
 	public override void OnStart()
 	{
+		// Matrix checkpoints have their own version and do not acknowledge the
+		// standalone temporal acceptance protocol.
+		string? matrixRoot = Environment.GetEnvironmentVariable("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT");
+		if (!string.IsNullOrWhiteSpace(matrixRoot)) {
+			_matrixController = new MatrixController(matrixRoot,
+				Environment.GetEnvironmentVariable("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_RUN_NONCE") ?? string.Empty,
+				Environment.GetEnvironmentVariable("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_HOST_TYPE") ?? string.Empty);
+			return;
+		}
 		string? root = Environment.GetEnvironmentVariable("TERRAENGINE_TEMPORAL_AA_FIXTURE_ROOT");
 		string? run = Environment.GetEnvironmentVariable("TERRAENGINE_TEMPORAL_AA_FIXTURE_RUN_ID");
 		if (string.IsNullOrWhiteSpace(root) && string.IsNullOrWhiteSpace(run)) return;
@@ -57,6 +67,7 @@ public sealed partial class TemporalAAFixture : Script
 
 	public override void OnUpdate()
 	{
+		if (_matrixController is not null) { _matrixController.Tick(); return; }
 		if (!_configured) return;
 		if (_finished) { Observe(_status); return; }
 		try {
@@ -120,20 +131,20 @@ public sealed partial class TemporalAAFixture : Script
 		case Phase.RejectCombination:
 			if (_request == 0) {
 				_before = Published(); if (_before is null) return;
-				Begin(Graphics.ApplySettings(new[] { new GraphicsSettingValue(Aa, 4U), new GraphicsSettingValue(Upscaling, 1U),
-					new GraphicsSettingValue(Scale, 0.5F) }, expectedRevision: _before.Revision)); return;
+				// Unknown AA is invalid independently of newly supported valid combinations.
+				Begin(Graphics.ApplySettings(new[] { new GraphicsSettingValue(Aa, 6U) }, expectedRevision: _before.Revision)); return;
 			}
 			if (Terminal() is not { } rejected) return;
-			Require(rejected.State == GraphicsRequestState.Rejected && rejected.Reason == GraphicsRequestReason.Unsupported
-				&& !string.IsNullOrWhiteSpace(rejected.Detail), "MSAA with temporal upscaling must reject atomically as Unsupported with an explicit diagnostic.");
+			Require(rejected.State == GraphicsRequestState.Rejected && rejected.Reason == GraphicsRequestReason.InvalidValue
+				&& !string.IsNullOrWhiteSpace(rejected.Detail), "An unknown AA mode must reject atomically as InvalidValue with an explicit diagnostic.");
 			_effective = Published(); if (_effective is null) return;
 			Unchanged(_before!, _effective);
-			_checks.Add("msaa-plus-upscaling-unsupported-atomic-settings-rollback");
+			_checks.Add("invalid-aa-mode-atomic-settings-rollback");
 			SetPhase(Phase.RollbackCapture); break;
 		case Phase.RollbackCapture:
 			RequireCurrentPublication();
-			if (!TryAcknowledge("unsupported-msaa-upscale", rollback: true)) return;
-			_checks.Add("msaa-plus-upscaling-external-native-rollback-acknowledged");
+			if (!TryAcknowledge("invalid-aa-mode", rollback: true)) return;
+			_checks.Add("invalid-aa-mode-external-native-rollback-acknowledged");
 			SetPhase(Phase.Done); break;
 		case Phase.Done:
 			Require(_acknowledgements.Count == 4 && _publications.Count == 3, "Missing required native rows or rollback evidence.");
@@ -310,11 +321,171 @@ public sealed partial class TemporalAAFixture : Script
 				writer.WriteStartArray("nativeAcknowledgements"); foreach (var ack in _acknowledgements) ack.WriteTo(writer); writer.WriteEndArray();
 				writer.WriteStartArray("checks"); foreach (string check in _checks) writer.WriteStringValue(check); writer.WriteEndArray();
 				writer.WriteStartArray("blocked"); foreach (string blocked in _blocked) writer.WriteStringValue(blocked); writer.WriteEndArray();
-				writer.WriteString("captureCaseId", _phase == Phase.RollbackCapture ? "unsupported-msaa-upscale" : Cases[Math.Min(_caseIndex, Cases.Length - 1)].Id);
+				writer.WriteString("captureCaseId", _phase == Phase.RollbackCapture ? "invalid-aa-mode" : Cases[Math.Min(_caseIndex, Cases.Length - 1)].Id);
 				WriteSnapshot(writer, "effective", _effective); WriteSnapshot(writer, "before", _before); writer.WriteEndObject();
 			}
 			string path = Path.Combine(_root, "temporal-aa-observation.json"), temporary = path + "." + _boot + ".tmp";
 			File.WriteAllBytes(temporary, bytes.ToArray()); File.Move(temporary, path, true);
 		} catch (IOException) { /* A runner may briefly share the current observation; retry the atomic write next update. */ }
+	}
+
+	// This controller proves managed requests/publications only. The independent
+	// runner classifies actual native images, commands, rates and quality; absent
+	// native observations remain explicit Unverified rows instead of fake ACKs.
+	private sealed class MatrixController
+	{
+		private sealed record Row(string Id, uint Aa, uint Upscaling, bool Vrs);
+		private static readonly Row[] Rows = MakeRows();
+		private readonly string _directory, _nonce, _host, _bootId = Guid.NewGuid().ToString("N");
+		private readonly List<JsonElement> _results = new();
+		private GraphicsSettingsSnapshot? _active, _prior;
+		private GraphicsRequestReceipt? _receipt;
+		private int _index, _stableFrames;
+		private ulong _id;
+		private string _phase = "Baseline", _failure = string.Empty;
+		private long _entered = Stopwatch.GetTimestamp();
+		private bool _done;
+		private static Row[] MakeRows()
+		{
+			var rows = new List<Row>();
+			string[] labels = { "off", "fxaa", "smaa", "cmaa2", "msaa4", "taa" };
+			for (uint up = 0; up < 2; ++up) for (uint aa = 0; aa < 6; ++aa) foreach (bool rate in new[] { false, true })
+				rows.Add(new((up == 0 ? "native-" : "temporal-") + labels[aa] + "-rate-" + (rate ? "on" : "off"), aa, up, rate));
+			return rows.ToArray();
+		}
+		public MatrixController(string directory, string nonce, string host)
+		{
+			_directory = Path.GetFullPath(directory); _nonce = nonce; _host = host;
+			try {
+				Require(Directory.Exists(_directory) && !string.IsNullOrWhiteSpace(nonce) && nonce.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'), "Invalid matrix evidence root/nonce.");
+				Require(host is "EditorGameView" or "ExportedRuntime", "Unknown matrix host type.");
+				Publish();
+			} catch (Exception error) { _failure = error.ToString(); _done = true; Publish(); }
+		}
+		private void Enter(string phase) { _phase = phase; _entered = Stopwatch.GetTimestamp(); Publish(); }
+		public void Tick()
+		{
+			try {
+				if (_done) return;
+				_active = Graphics.ReadSettings().Snapshot;
+				if (_active is null || _active.PublishedFrameId == 0) return;
+				if (_phase == "Baseline") {
+					if (++_stableFrames < 3) return;
+					Publish();
+					string start = Path.Combine(_directory, "matrix-start.json");
+					if (!File.Exists(start)) return;
+					using var input = ReadSharedDocument(start);
+					Require(input.RootElement.GetProperty("runNonce").GetString() == _nonce && input.RootElement.GetProperty("bootId").GetString() == _bootId, "Matrix start identity differs.");
+					Enter("Apply"); return;
+				}
+				if (_phase == "Apply") {
+					_prior = _active;
+					var row = Rows[_index];
+					_receipt = Graphics.ApplySettings(new[] { new GraphicsSettingValue(Aa, row.Aa),
+						new GraphicsSettingValue(Upscaling, row.Upscaling), new GraphicsSettingValue(Scale, row.Upscaling == 0 ? 1F : 0.5F),
+						new GraphicsSettingValue(Sharpness, 0F), new GraphicsSettingValue(GraphicsSettingId.VariableRateShading, row.Vrs) }, expectedRevision: _prior.Revision);
+					_id = _receipt.RequestId; Require(_id != 0, "Matrix request has no native request ID."); Enter("Settle"); return;
+				}
+				if (_phase == "Settle") {
+					_receipt = Graphics.ReadRequest(_id); if (_receipt is null) return;
+					Require(_receipt.RequestId == _id, "Matrix native receipt correlation differs.");
+					if (_receipt.State is GraphicsRequestState.Submitted or GraphicsRequestState.Accepted or GraphicsRequestState.PendingRebuild) {
+						Require(Stopwatch.GetElapsedTime(_entered).TotalSeconds < 90, "Matrix native request did not settle."); return;
+					}
+					if (_receipt.State == GraphicsRequestState.Applied) {
+						if (_active.Revision != _receipt.EffectiveRevision || _active.PublishedFrameId < _receipt.AppliedFrameId) return;
+						var row = Rows[_index];
+						Require(Unsigned(_active, Aa) == row.Aa && Unsigned(_active, Upscaling) == row.Upscaling
+							&& (_active.Values.First(v => v.Id == GraphicsSettingId.VariableRateShading).Value is bool vrs) && vrs == row.Vrs,
+							"Applied matrix values differ from requested tuple.");
+						Require(_active.SampleCount == (row.Aa == 4 ? 4U : 1U), "Applied matrix sample count differs.");
+						uint w = row.Upscaling == 0 ? _active.OutputWidth : Math.Max(1U, _active.OutputWidth / 2U);
+						uint h = row.Upscaling == 0 ? _active.OutputHeight : Math.Max(1U, _active.OutputHeight / 2U);
+						Require(_active.InternalWidth == w && _active.InternalHeight == h, "Matrix native/half per-axis floor extent differs.");
+					} else if (_receipt.State == GraphicsRequestState.Rejected) {
+						Require(_prior is not null && _active.Revision == _prior.Revision && SameLifetime(_prior, _active), "Rejected matrix request changed the prior publication.");
+					}
+					Enter("NativeEvidence"); return;
+				}
+				if (_phase == "NativeEvidence") {
+					string evidence = Path.Combine(_directory, "matrix-native-" + Rows[_index].Id + ".json");
+					JsonElement? native = null;
+					if (File.Exists(evidence)) {
+						using var document = ReadSharedDocument(evidence);
+						var record = document.RootElement;
+						Require(record.GetProperty("schemaVersion").GetInt32() == 1 && record.GetProperty("fixtureId").GetString() == "game-view-graphics-native-v1"
+							&& record.GetProperty("runNonce").GetString() == _nonce && record.GetProperty("bootId").GetString() == _bootId
+							&& record.GetProperty("caseId").GetString() == Rows[_index].Id && record.GetProperty("hostType").GetString() == _host
+							&& record.GetProperty("requestId").GetString() == Decimal(_id), "Matrix native evidence identity differs.");
+						native = record.Clone();
+					} else if (Stopwatch.GetElapsedTime(_entered).TotalSeconds < 10) return;
+					using var bytes = new MemoryStream();
+					using (var writer = new Utf8JsonWriter(bytes)) {
+						writer.WriteStartObject(); WriteRow(writer, Rows[_index]);
+						writer.WriteString("requestId", Decimal(_id)); writer.WritePropertyName("receipt"); WriteReceipt(writer, _receipt!);
+						WriteMatrixSnapshot(writer, "effective", _active); WriteMatrixSnapshot(writer, "before", _prior);
+						writer.WriteString("status", "Unverified"); writer.WriteString("reason", native is null ? "Native evidence was not published before the bounded checkpoint deadline." : "Managed publication observed; independent native/quality classification required.");
+						writer.WriteString("nativeEvidenceFile", "matrix-native-" + Rows[_index].Id + ".json");
+						writer.WriteBoolean("nativeEvidenceObserved", native is not null); writer.WriteEndObject();
+					}
+					using (var row = JsonDocument.Parse(bytes.ToArray())) _results.Add(row.RootElement.Clone());
+					_id = 0; _receipt = null;
+					if (++_index == Rows.Length) { _phase = "Done"; _done = true; Publish(); } else Enter("Apply");
+				}
+			} catch (IOException) { /* Atomic publication may momentarily be shared. Retry without inventing an observation. */ }
+			catch (JsonException) { /* Retry an in-progress external atomic publication. */ }
+			catch (Exception error) { _failure = error.ToString(); _done = true; _phase = "Failed"; Publish(); }
+		}
+		private static void WriteMatrixSnapshot(Utf8JsonWriter writer, string name, GraphicsSettingsSnapshot? snapshot)
+		{
+			if (snapshot is null) { writer.WriteNull(name); return; }
+			// Preserve the standalone snapshot wire shape and extend only this new
+			// matrix family with the fields needed to prove exact VRS rollback.
+			using var bytes = new MemoryStream();
+			using (var copy = new Utf8JsonWriter(bytes)) { copy.WriteStartObject(); WriteSnapshot(copy, "snapshot", snapshot); copy.WriteEndObject(); }
+			using var document = JsonDocument.Parse(bytes.ToArray());
+			writer.WriteStartObject(name);
+			foreach (var property in document.RootElement.GetProperty("snapshot").EnumerateObject()) property.WriteTo(writer);
+			var vrs = snapshot.Values.FirstOrDefault(v => v.Id == GraphicsSettingId.VariableRateShading);
+			if (vrs.Value is bool enabled) writer.WriteBoolean("vrsEnabled", enabled); else writer.WriteNull("vrsEnabled");
+			var sharpness = snapshot.Values.FirstOrDefault(v => v.Id == Sharpness);
+			if (sharpness.Value is float value) writer.WriteNumber("sharpness", value); else writer.WriteNull("sharpness");
+			writer.WriteEndObject();
+		}
+		private static JsonDocument ReadSharedDocument(string file)
+		{
+			// The native writer atomically replaces complete observations. Sharing
+			// deletion prevents this short read from blocking its publication edge.
+			using var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			return JsonDocument.Parse(input);
+		}
+		private static void WriteRow(Utf8JsonWriter writer, Row row)
+		{
+			writer.WriteString("caseId", row.Id); writer.WriteNumber("aaMode", row.Aa); writer.WriteNumber("upscalingMode", row.Upscaling);
+			writer.WriteBoolean("vrsEnabled", row.Vrs); writer.WriteNumber("internalScale", row.Upscaling == 0 ? 1F : 0.5F); writer.WriteNumber("sharpness", 0F);
+		}
+		private void Publish()
+		{
+			using var bytes = new MemoryStream();
+			using (var writer = new Utf8JsonWriter(bytes, new JsonWriterOptions { Indented = true })) {
+				writer.WriteStartObject(); writer.WriteNumber("schemaVersion", 1); writer.WriteString("fixtureId", "game-view-graphics-matrix-v1");
+				writer.WriteString("runNonce", _nonce); writer.WriteString("bootId", _bootId); writer.WriteString("hostType", _host);
+				writer.WriteString("phase", _phase); writer.WriteString("status", _failure.Length != 0 ? "Failed" : _done ? "Collected" : "Pending");
+				writer.WriteString("failure", _failure); writer.WriteString("caseId", Rows[Math.Min(_index, Rows.Length - 1)].Id);
+				writer.WriteString("requestId", Decimal(_id)); writer.WriteNumber("completedCaseCount", _results.Count);
+				if (_receipt is null) writer.WriteNull("receipt"); else { writer.WritePropertyName("receipt"); WriteReceipt(writer, _receipt); }
+				WriteMatrixSnapshot(writer, "effective", _active); WriteMatrixSnapshot(writer, "before", _prior);
+				writer.WriteStartArray("cases"); foreach (var row in Rows) { writer.WriteStartObject(); WriteRow(writer, row); writer.WriteEndObject(); } writer.WriteEndArray();
+				writer.WriteStartArray("attempts"); foreach (var result in _results) result.WriteTo(writer); writer.WriteEndArray(); writer.WriteEndObject();
+			}
+			string file = Path.Combine(_directory, "matrix-observation.json"), temporary = file + "." + _bootId + ".tmp";
+			File.WriteAllBytes(temporary, bytes.ToArray());
+			// A Windows reader can be releasing the previous checkpoint as this
+			// one finishes. Keep the completed bytes for a short bounded retry.
+			for (int attempt = 0; ; ++attempt) {
+				try { File.Move(temporary, file, true); return; }
+				catch (UnauthorizedAccessException) when (attempt < 5) { System.Threading.Thread.Sleep(2); }
+			}
+		}
 	}
 }

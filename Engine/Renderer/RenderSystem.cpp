@@ -12,6 +12,9 @@
 #include "Frame/RenderCaptureOperationState.h"
 #include "Frame/RenderScratchEpisode.h"
 #include "Frame/RenderFrameCapture.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#endif
 #include "Frame/RenderSnapshotPreparation.h"
 #include "Frame/RenderVirtualGeometrySelection.h"
 #include "Renderer/SyntheticCapture.h"
@@ -617,184 +620,6 @@ RenderSystem::PickVirtualGeometryVisibilityRecord(
 	return pick;
 }
 
-std::optional<TerraEngine::Renderer::ConventionalVisibilityIdentityTargetMetadata>
-RenderSystem::GetConventionalVisibilityIdentityPickTarget(
-	RenderViewType viewType, bool dedicatedCaptureTarget) const
-{
-	if (!rhi) return std::nullopt;
-	const auto metadata = rhi->GetConventionalVisibilityIdentityTargetMetadata(
-		viewType, dedicatedCaptureTarget);
-	return metadata && metadata->IsComplete() ? metadata : std::nullopt;
-}
-
-bool RenderSystem::RequestConventionalVisibilityIdentityPick(
-	RenderViewType viewType, const glm::uvec2& pixel,
-	bool dedicatedCaptureTarget)
-{
-	const auto target = GetConventionalVisibilityIdentityPickTarget(viewType, dedicatedCaptureTarget);
-	return target && RequestConventionalVisibilityIdentityPick(
-		viewType, pixel, dedicatedCaptureTarget, *target);
-}
-
-bool RenderSystem::RequestConventionalVisibilityIdentityPick(
-	RenderViewType viewType, const glm::uvec2& pixel,
-	bool dedicatedCaptureTarget,
-	const TerraEngine::Renderer::ConventionalVisibilityIdentityTargetMetadata& expectedTarget)
-{
-	if (!rhi) return false;
-	TerraEngine::Renderer::ConventionalVisibilityIdentityReadbackRequest request{};
-	request.viewType = viewType;
-	request.pixel = pixel;
-	request.dedicatedCaptureTarget = dedicatedCaptureTarget;
-	const auto targetMetadata =
-		rhi->GetConventionalVisibilityIdentityTargetMetadata(
-			viewType, dedicatedCaptureTarget);
-	if(!targetMetadata || !targetMetadata->IsComplete()) return false;
-	// Normalization and queue admission are separate UI calls. Reject a target
-	// replacement before the old pixel can be read from the new attachment.
-	if (expectedTarget.viewType != viewType
-		|| expectedTarget.dedicatedCaptureTarget != dedicatedCaptureTarget
-		|| expectedTarget.rendererGeneration != targetMetadata->rendererGeneration
-		|| expectedTarget.targetGeneration != targetMetadata->targetGeneration
-		|| expectedTarget.identityExtent != targetMetadata->identityExtent)
-		return false;
-	CaptureConventionalVisibilityIdentitySnapshot requestSnapshot{};
-	std::vector<GpuVirtualGeometryPacketRecord> requestVisibilityRecords;
-	{
-		std::lock_guard<std::mutex> lock(statsMutex);
-		// Conventional typed identity is valid for direct meshes as well as VG
-		// packets. A dedicated capture target can outlive ordinary Scene/Game
-		// frames, so select its own retained immutable table instead of asking the
-		// Vulkan target to match a newer normal-frame id.
-		const CaptureConventionalVisibilityIdentitySnapshot* captureSnapshot =
-			viewType == RenderViewType::Scene
-				? &latestSceneCaptureIdentitySnapshot : &latestGameCaptureIdentitySnapshot;
-		if(dedicatedCaptureTarget)
-		{
-			requestSnapshot = *captureSnapshot;
-			requestVisibilityRecords = viewType == RenderViewType::Scene
-				? latestSceneCaptureVisibilityRecords
-				: latestGameCaptureVisibilityRecords;
-		}
-		else
-		{
-			requestSnapshot.frameId = latestRenderFrameSnapshot.frameId;
-			requestSnapshot.rendererGeneration =
-				latestRendererRecoverySnapshot.renderSessionGeneration;
-			requestSnapshot.targetGeneration = targetMetadata->targetGeneration;
-			requestSnapshot.originGeneration = targetMetadata->originGeneration;
-			requestSnapshot.spatialGeneration = targetMetadata->spatialGeneration;
-			requestSnapshot.residencyGeneration = targetMetadata->residencyGeneration;
-			requestSnapshot.table =
-				latestRenderFrameSnapshot.conventionalVisibilityIdentityTable;
-			requestVisibilityRecords = viewType == RenderViewType::Scene
-				? latestSceneVirtualGeometryVisibilityRecords
-				: latestGameVirtualGeometryVisibilityRecords;
-		}
-		if (!requestSnapshot.IsUsable()
-			|| requestSnapshot.frameId != targetMetadata->frameId
-			|| requestSnapshot.rendererGeneration != targetMetadata->rendererGeneration
-			|| requestSnapshot.targetGeneration != targetMetadata->targetGeneration
-			|| requestSnapshot.originGeneration != targetMetadata->originGeneration
-			|| requestSnapshot.spatialGeneration != targetMetadata->spatialGeneration
-			|| requestSnapshot.residencyGeneration != targetMetadata->residencyGeneration) {
-			return false;
-		}
-		request.frameId = requestSnapshot.frameId;
-		request.rendererGeneration = requestSnapshot.rendererGeneration;
-		request.targetGeneration = requestSnapshot.targetGeneration;
-		request.originGeneration = requestSnapshot.originGeneration;
-		request.spatialGeneration = requestSnapshot.spatialGeneration;
-		request.residencyGeneration = requestSnapshot.residencyGeneration;
-	}
-	if (!rhi->QueueConventionalVisibilityIdentityReadback(request)) {
-		std::lock_guard<std::mutex> lock(statsMutex);
-		std::string& failureReason = viewType == RenderViewType::Scene
-			? latestSceneAuthoritativeIdentityFailureReason
-			: latestGameAuthoritativeIdentityFailureReason;
-		failureReason = dedicatedCaptureTarget
-			? "Vulkan rejected the dedicated capture identity request; the retained capture frame no longer matches its target."
-			: "Vulkan rejected the viewport identity request; the rendered frame no longer matches its target.";
-		return false;
-	}
-	{
-		std::lock_guard<std::mutex> lock(statsMutex);
-		// A fresh GPU request invalidates any older value for this view. The
-		// replacement is visible only when DrainConventional... observes its fence.
-		if (viewType == RenderViewType::Scene) {
-			pendingSceneAuthoritativeIdentityPixel = pixel;
-			pendingSceneAuthoritativeIdentityFromCapture = dedicatedCaptureTarget;
-			pendingSceneIdentitySnapshot = std::move(requestSnapshot);
-			pendingSceneIdentityVisibilityRecords = std::move(requestVisibilityRecords);
-			latestSceneAuthoritativeIdentityPick.reset();
-			latestSceneAuthoritativeIdentityFailureReason.clear();
-		} else {
-			pendingGameAuthoritativeIdentityPixel = pixel;
-			pendingGameAuthoritativeIdentityFromCapture = dedicatedCaptureTarget;
-			pendingGameIdentitySnapshot = std::move(requestSnapshot);
-			pendingGameIdentityVisibilityRecords = std::move(requestVisibilityRecords);
-			latestGameAuthoritativeIdentityPick.reset();
-			latestGameAuthoritativeIdentityFailureReason.clear();
-		}
-	}
-	return true;
-}
-
-std::optional<VirtualGeometryVisibilityPick>
-RenderSystem::GetLatestAuthoritativeConventionalVisibilityIdentityPick(
-	RenderViewType viewType, const glm::uvec2& pixel) const
-{
-	std::lock_guard<std::mutex> lock(statsMutex);
-	const std::optional<VirtualGeometryVisibilityPick>& pick =
-		viewType == RenderViewType::Scene
-		? latestSceneAuthoritativeIdentityPick : latestGameAuthoritativeIdentityPick;
-	const glm::uvec2 storedPixel = viewType == RenderViewType::Scene
-		? latestSceneAuthoritativeIdentityPixel : latestGameAuthoritativeIdentityPixel;
-	if (storedPixel != pixel || !pick || !pick->IsValid()) return std::nullopt;
-	return pick;
-}
-
-TerraEngine::Renderer::AuthoritativeVisibilityPickState
-RenderSystem::GetConventionalVisibilityIdentityPickState(
-	RenderViewType viewType, const glm::uvec2& pixel,
-	bool dedicatedCaptureTarget) const
-{
-	std::lock_guard<std::mutex> lock(statsMutex);
-	TerraEngine::Renderer::AuthoritativeVisibilityPickState state{};
-	state.pixel = pixel;
-	state.dedicatedCaptureTarget = dedicatedCaptureTarget;
-	const std::optional<VirtualGeometryVisibilityPick>& completed =
-		viewType == RenderViewType::Scene
-		? latestSceneAuthoritativeIdentityPick : latestGameAuthoritativeIdentityPick;
-	const glm::uvec2 completedPixel = viewType == RenderViewType::Scene
-		? latestSceneAuthoritativeIdentityPixel : latestGameAuthoritativeIdentityPixel;
-	const bool completedFromCapture = viewType == RenderViewType::Scene
-		? latestSceneAuthoritativeIdentityFromCapture : latestGameAuthoritativeIdentityFromCapture;
-	const std::optional<glm::uvec2>& pending = viewType == RenderViewType::Scene
-		? pendingSceneAuthoritativeIdentityPixel : pendingGameAuthoritativeIdentityPixel;
-	const bool pendingFromCapture = viewType == RenderViewType::Scene
-		? pendingSceneAuthoritativeIdentityFromCapture : pendingGameAuthoritativeIdentityFromCapture;
-	const std::string& failureReason = viewType == RenderViewType::Scene
-		? latestSceneAuthoritativeIdentityFailureReason : latestGameAuthoritativeIdentityFailureReason;
-	if (completedPixel == pixel && completed && completed->IsValid()
-		&& completedFromCapture == dedicatedCaptureTarget) {
-		state.status = TerraEngine::Renderer::AuthoritativeVisibilityPickStatus::Ready;
-		state.pick = completed;
-		state.dedicatedCaptureTarget = completedFromCapture;
-		return state;
-	}
-	if (pending && *pending == pixel && pendingFromCapture == dedicatedCaptureTarget) {
-		state.status = TerraEngine::Renderer::AuthoritativeVisibilityPickStatus::Pending;
-		state.reason = "The typed Vulkan identity copy is waiting for its frame fence.";
-		return state;
-	}
-	state.status = TerraEngine::Renderer::AuthoritativeVisibilityPickStatus::Unavailable;
-	state.reason = failureReason.empty()
-		? "No authoritative Vulkan identity result is available for this pixel."
-		: failureReason;
-	return state;
-}
-
 std::optional<TerraEngine::Renderer::RenderReferenceFrame>
 RenderSystem::GetLatestRenderReferenceFrame(RenderViewType viewType) const
 {
@@ -1283,7 +1108,9 @@ bool RenderSystem::IsInitialSceneViewHidden(RenderViewType viewType) const
 	return (initialSceneHiddenViews.load(std::memory_order_acquire) & viewBit) != 0u;
 }
 
-RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
+// One protected frame-start transaction precedes all snapshot/scratch borrows.
+// False preserves the coroutine's original early completion while startup loads.
+bool RenderSystem::PrepareFrameStartAtProtectedBoundary()
 {
 	if (!initialized) {
 		if (auto* native = dynamic_cast<VulkanContext*>(rhi.get()); native && native->IsInitializationDeferred()) {
@@ -1295,11 +1122,11 @@ RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
 	// Initialization can have a ready device while worker texture decoding is
 	// pending for the claimed launch profile. Keep later views unpublished and
 	// retry at this protected boundary without waiting on the render thread.
-	if(!initialized) co_return;
+	if(!initialized) return false;
 	if(!graphicsSettingsState->startupFinalized && dynamic_cast<VulkanContext*>(rhi.get()))
 	{
 		FinalizeGraphicsStartupAtProtectedBoundary();
-		if(!initialized || !graphicsSettingsState->startupFinalized) co_return;
+		if(!initialized || !graphicsSettingsState->startupFinalized) return false;
 	}
 	if (!editorModeEnabled)
 	{
@@ -1338,6 +1165,48 @@ RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
 			}
 		}
 	}
+
+	return true;
+}
+
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+// Refresh only the existing copied replay camera at its original protected point.
+// The immutable world capture and camera span are borrowed for this call only.
+void RenderSystem::RefreshReplayCameraAtProtectedBoundary(std::span<const CameraEntry> cameras,
+	const FrameWorldTransforms& worldCapture)
+{
+	const auto* worldTransforms = worldCapture.worldTransforms;
+	if (const auto replay = TerraEngine::TestSupport::ReadGameViewGraphicsReplayPermit())
+	{
+		// The UI camera came from the preceding PostFrame. Refresh this test
+		// lane from current protected transforms, never the JSON-requested pose.
+		// Runtime follows its real swapchain; only the editor owns a dock extent.
+		SetGameViewTargetSize(editorModeEnabled ? replay->outputExtent : glm::uvec2{});
+		if (editorModeEnabled)
+		{
+			gameViewCameras.clear();
+			for (const auto& camera : cameras)
+			{
+				if (camera.graphicsCamera != replay->camera) continue;
+				const auto found = worldTransforms->find(camera.entity);
+				if (found == worldTransforms->end()) break;
+				const auto& pose = found->second;
+				const auto rotation = glm::normalize(pose.rotation);
+				auto up = rotation * camera.camera.up;
+				if (glm::length(up) < 0.0001f) up = {0.0f, 1.0f, 0.0f};
+				const auto view = glm::lookAt(glm::vec3(0.0f), rotation * glm::vec3(0.0f, 0.0f, -1.0f), glm::normalize(up));
+				SetGameViewCamera(view, replay->projection, pose.position, camera.graphicsCamera);
+				SetGameViewSuppressed(false);
+				break;
+			}
+		}
+	}
+}
+#endif
+
+RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
+{
+	if(!PrepareFrameStartAtProtectedBoundary()) co_return;
 
 	// Only protected capture allocates/resets this unsynchronized resource. The
 	// previous continuation was retired before entry; lease release never resets.
@@ -1421,6 +1290,9 @@ RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
 	const FrameWorldTransforms worldCapture = CaptureFrameWorldTransforms();
 	const auto* worldTransforms = worldCapture.worldTransforms;
 	const auto* transformPropagation = worldCapture.transformPropagation;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	RefreshReplayCameraAtProtectedBoundary(cameras, worldCapture);
+#endif
 
 
 	activeRenderFrameId = nextRenderFrameId++;
@@ -1478,6 +1350,12 @@ RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
 	// frame must agree with it; querying recovery state per renderable could mix a
 	// pre-loss and post-loss generation in one snapshot.
 	const std::uint64_t snapshotRendererGeneration = protectedRendererGeneration;
+	// One protected native read serves every standalone camera in this frame.
+	std::optional<glm::uvec2> nativeMainRuntimeExtent;
+	if(!editorModeEnabled)
+		if(const auto* native = dynamic_cast<VulkanContext*>(rhi.get()))
+			nativeMainRuntimeExtent = native->ReadMainRuntimeExtent(snapshotRendererGeneration,
+				renderFrameSnapshot.graphicsSettingsLifecycle.backendResourceGeneration);
 	const auto makeViewRequest = [&](RenderOutputKind outputKind,
 		RenderViewType viewType,
 		const glm::uvec2& targetSize,
@@ -1489,6 +1367,11 @@ RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
 		request.outputKind = outputKind;
 		request.viewType = viewType;
 		request.targetSize = targetSize;
+		// Standalone output still follows the native swapchain sentinel. The
+		// graph alone needs the actual committed physical extent to plan a new
+		// temporal view before that view has any accepted recording to register.
+		if(outputKind == RenderOutputKind::MainRuntimeView && request.targetSize == glm::uvec2{} && nativeMainRuntimeExtent)
+			request.targetSize = *nativeMainRuntimeExtent;
 		request.outputId = outputId;
 		request.viewInstanceIndex = static_cast<std::uint32_t>(std::count_if(
 			renderFrameSnapshot.viewRequests.begin(),renderFrameSnapshot.viewRequests.end(),[&](const auto& prior) {
@@ -1568,6 +1451,40 @@ RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
 			pendingDedicatedCaptureTargetSize,
 			pendingDedicatedCaptureIdentity.outputId,
 			pendingDedicatedCaptureCanonicalOrigin, backendCapture.pendingDedicatedCaptureGraphicsCamera));
+	}
+	if (editorModeEnabled)
+	{
+		using namespace TerraEngine::Renderer::GraphicsSettings;
+		// Game cameras share one editor image. Its last planned writer is the
+		// only camera whose settings are editable in this panel.
+		const auto displayed = std::find_if(renderFrameSnapshot.viewRequests.rbegin(),
+			renderFrameSnapshot.viewRequests.rend(), [](const auto& view) {
+				return view.outputKind == RenderOutputKind::GameView && view.graphicsCamera && view.graphicsView;
+			});
+		GameViewGraphicsContext preview;
+		preview.lifecycle = renderFrameSnapshot.graphicsSettingsLifecycle;
+		preview.projectGeneration = preview.lifecycle.projectGeneration;
+		preview.frameId = activeRenderFrameId;
+		if (displayed != renderFrameSnapshot.viewRequests.rend())
+		{
+			preview.target = GraphicsTarget{GraphicsScope::Camera, displayed->graphicsCamera, displayed->graphicsView};
+			preview.base = TerraEngine::Renderer::SelectGraphicsSettingsForView(renderFrameSnapshot, *displayed);
+			preview.outputWidth = displayed->targetSize.x;
+			preview.outputHeight = displayed->targetSize.y;
+		}
+		CaptureGameViewGraphicsSettingsAtProtectedBoundary(std::move(preview));
+		PrepareGameViewGraphicsSettings();
+		const auto gameView = ReadGameViewGraphicsSettings();
+		// A joined managed transition supplies the qualified displayed root
+		// even when it cleared the last explicit preview setting.
+		if (gameView && gameView->effective
+			&& (!gameView->overrides.empty() || (gameView->effective->acceptedIntent
+				&& gameView->effective->acceptedIntent->provenance.origin == GraphicsRequestOrigin::ManagedGameplay))
+			&& displayed != renderFrameSnapshot.viewRequests.rend()
+			&& gameView->effective->target.camera == displayed->graphicsCamera
+			&& gameView->effective->target.view == displayed->graphicsView
+			&& gameView->effective->lifecycle == renderFrameSnapshot.graphicsSettingsLifecycle)
+			renderFrameSnapshot.gameViewGraphicsSettings = gameView->effective;
 	}
 	if(renderFrameSnapshot.viewRequests.empty()) {
 		CompleteFrameWithoutViews(renderFrameSnapshot, protectedSceneGeneration,
@@ -2080,6 +1997,7 @@ TerraEngine::Scheduling::SystemDeclaration RenderSystem::SchedulerDeclaration()
 		TerraEngine::Scheduling::kResourceRendererDeviceIncidentLog,
 		TerraEngine::Scheduling::kResourceRuntimeRenderSettingsQueue,
 		"GraphicsSettingsRequestQueue", "GraphicsSettingsPreparedCandidates",
+		"GameViewGraphicsRequestQueue", "GameViewGraphicsNativeCompletion",
 		"PostProcessAuthoringRequestQueue", "PostProcessAuthoringSceneReceipts",
 		TerraEngine::Scheduling::kResourceAnimatedGeometryPageDemands,
 		TerraEngine::Scheduling::kResourceAnimatedGeometryOutputs,
@@ -2131,6 +2049,7 @@ TerraEngine::Scheduling::SystemDeclaration RenderSystem::SchedulerDeclaration()
 		TerraEngine::Scheduling::kResourceRendererDeviceIncidentLog,
 		TerraEngine::Scheduling::kResourceRuntimeRenderSettings,
 		"GraphicsSettingsEffectiveSnapshots", "GraphicsSettingsPreparedCandidates",
+		"GameViewGraphicsPublication", "GameViewGraphicsPreparedCandidate", "GameViewGraphicsNativeCompletion",
 		TerraEngine::Scheduling::kResourceAnimatedGeometryPageDemands,
 		TerraEngine::Scheduling::kResourceAnimatedGeometryDeformationPlans,
 		TerraEngine::Scheduling::kResourceAnimatedGeometryOutputs,
@@ -2212,8 +2131,9 @@ std::vector<TerraEngine::Scheduling::FrameWorkloadDeclaration> RenderSystem::Dec
 	snapshot.stableDescriptorId = "RenderSystem/Render/RenderPublicationCapture";
 	snapshot.activationPredicateKey = "render-system-frame";
 	snapshot.reads = {
-		"Window", "SceneGraph", "Resources",
+		"Window", "SceneGraph", "Resources", "ActivePresentationState",
 		"GraphicsSettingsRequestQueue", "GraphicsSettingsPreparedCandidates",
+		"GameViewGraphicsRequestQueue", "GameViewGraphicsNativeCompletion",
 		"PostProcessAuthoringRequestQueue", "PostProcessAuthoringSceneReceipts",
 		kResourceRuntimeRenderSettingsQueue, "RendererEfficiencyOptionsQueue",
 		kResourceSceneChangePublication,
@@ -2224,8 +2144,9 @@ std::vector<TerraEngine::Scheduling::FrameWorkloadDeclaration> RenderSystem::Dec
 		kResourceAnimatedGeometryPublications
 	};
 	snapshot.writes = {
-		kResourceRuntimeRenderSettings, "RendererEfficiencyOptions",
+		kResourceRuntimeRenderSettings, "RendererEfficiencyOptions", "Renderer",
 		"GraphicsSettingsEffectiveSnapshots", "GraphicsSettingsPreparedCandidates",
+		"GameViewGraphicsPublication", "GameViewGraphicsPreparedCandidate", "GameViewGraphicsNativeCompletion",
 		"PostProcessAuthoringPublications", "SceneMutationQueue",
 		kResourceRendererFrameScratch,
 		// Request admission stays at this protected boundary; workers consume
@@ -2244,7 +2165,7 @@ std::vector<TerraEngine::Scheduling::FrameWorkloadDeclaration> RenderSystem::Dec
 	snapshot.protectedCommit = "Admits deduplicated async requests for missing mesh/material publications, then captures the already-published scene change packet, exact transforms, resources, immutable shadowcaster lifetime/resource/deformation inputs, animation presentation, page publication, readback, requested views, backend capabilities, and renderer generations without lowering the crowd.";
 	snapshot.protectedCommit += " Retires the previous continuation before allocating/resetting the exclusive renderer-owned camera/light scratch episode.";
 	snapshot.protectedCommit += " Retries zero-extent startup before capture; unready presentation publishes no render work.";
-	snapshot.protectedCommit += " Captures typed graphics context and publishes completed CPU candidates without waiting for worker or backend preparation.";
+	snapshot.protectedCommit += " Captures typed graphics context, publishes completed CPU and Game View candidates, and prepares the exact native targets of a new or recovering standalone temporal view before recording.";
 	snapshot.protectedReason = snapshot.protectedCommit;
 	snapshot.profilingLabel = "RenderSystem.RenderPublicationCapture";
 
@@ -2322,7 +2243,7 @@ std::vector<TerraEngine::Scheduling::FrameWorkloadDeclaration> RenderSystem::Dec
 		"RendererEfficiencyOptions",
 		kResourceRendererFrameScratch,
 		"LightingDepthPreparedInputs", "LightingDepthQueryOwners",
-		"SceneGraph", "Resources", "GraphicsSettingsEffectiveSnapshots",
+		"SceneGraph", "Resources", "GraphicsSettingsEffectiveSnapshots", "GameViewGraphicsPreparedCandidate",
 		kResourcePersistentRenderSceneState, kResourceDynamicRenderFrameState,
 		kResourceRenderViewSelections, kResourceVirtualGeometryClusterPackets,
 		kResourceVirtualGeometryBatchPlans,
@@ -2330,7 +2251,7 @@ std::vector<TerraEngine::Scheduling::FrameWorkloadDeclaration> RenderSystem::Dec
 	};
 	commit.writes = {
 		"LightingDepthQueryOwners", "LightingDepthEvidence",
-		"PostProcessAuthoringPublications", "Resources",
+		"PostProcessAuthoringPublications", "Resources", "GraphicsSettingsPreparedCandidates", "GameViewGraphicsNativeCompletion",
 		kResourceRenderFramePublication, kResourceRenderInstanceStreamPublication,
 		kResourceVirtualGeometryGpuPacketFrameSets, kResourceVirtualGeometryGeneratedSubmissions,
 		kResourceVirtualGeometryCounterReadbacks, kResourceVirtualGeometryVisibilitySnapshots

@@ -97,6 +97,37 @@ namespace TerraEngine::Tests
 			test.Expect(cameraOrigin.Succeeded() && glm::length(a - b) < 0.00001f,
 				"Spatial and camera-relative projections must place one physical caster in the same texel.");
 		});
+		registry.Add("Renderer.Efficiency.StaticShadowPolicy.TexelGridSurvivesCanonicalCellCrossing", [](TestContext& test) {
+			// These are two nearby normalized addresses, not a giant float world
+			// position. Previously discarding the cell shifted the grid 0.8 texel.
+			constexpr double epsilon = 1.0 / 4096.0;
+			for (const auto cell : {std::int64_t{0}, std::int64_t{-1},
+				std::numeric_limits<std::int64_t>::min(), std::numeric_limits<std::int64_t>::max() - 1})
+			{
+				const Scene::WorldPosition before{{cell, -17, 42}, {Scene::kWorldCellHalfEdgeMetres - epsilon, 0.0, 0.0}};
+				const Scene::WorldPosition after{{cell + 1, -17, 42}, {-Scene::kWorldCellHalfEdgeMetres + epsilon, 0.0, 0.0}};
+				for (const auto direction : {glm::vec3(0.0f, -1.0f, 0.0f), glm::normalize(glm::vec3(0.3f, -0.8f, 0.5f))})
+				{
+					const auto a = BuildDirectionalShadowProjection(direction, glm::vec3(0.0f), before);
+					const auto b = BuildDirectionalShadowProjection(direction, glm::vec3(0.0f), after);
+					const auto pointA = a.viewProjection * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+					const auto pointB = b.viewProjection * glm::vec4(-2.0 * epsilon, 0.0, 0.0, 1.0);
+					test.Expect(glm::length(glm::vec2(pointA - pointB)) < 0.000002f,
+						"Continuous physical motion across a signed canonical cell must retain the same shadow texels, including extreme cells.");
+					const auto fittedA = BuildDirectionalShadowProjection(direction, glm::vec3(0.0f), before, 4096u, true);
+					const auto fittedB = BuildDirectionalShadowProjection(direction, glm::vec3(0.0f), after, 4096u, true);
+					test.Expect(glm::length(glm::vec2(fittedA.viewProjection * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f)
+						- fittedB.viewProjection * glm::vec4(-2.0 * epsilon, 0.0, 0.0, 1.0))) < 0.000002f,
+						"Fitted Scene coverage must retain the same full canonical phase as ordinary shadow projection.");
+				}
+			}
+			const Scene::WorldPosition zeroCell{{}, {0.125, 2.0, -3.25}};
+			const glm::vec3 direction(0.0f, -1.0f, 0.0f);
+			const auto legacy = BuildDirectionalShadowProjection(direction, glm::vec3(0.0f), zeroCell.offsetMetres, 1024u, false);
+			const auto canonical = BuildDirectionalShadowProjection(direction, glm::vec3(0.0f), zeroCell, 1024u, false);
+			test.Expect(legacy.center == canonical.center && legacy.viewProjection == canonical.viewProjection,
+				"The zero-cell canonical overload must retain the established rounding and projection exactly.");
+		});
 		registry.Add("Renderer.Efficiency.StaticShadowPolicy.SceneViewDollyRetainsDirectionalCoverage", [](TestContext& test) {
 			const glm::vec3 subject(0.0f);
 			const glm::vec3 light(0.0f, 1.0f, 0.0f);

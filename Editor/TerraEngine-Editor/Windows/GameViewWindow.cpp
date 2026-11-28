@@ -7,6 +7,7 @@
 #include "ViewportLoadingIndicator.h"
 #include "../Subsystems/MainEditorSubsystem.h"
 #include "Engine/Renderer/RenderSystem.h"
+#include "Engine/Renderer/GraphicsSettings/GraphicsSettingsCatalog.h"
 #include "Engine/Renderer/RendererRecovery.h"
 #include "Engine/Components/CameraComponent.h"
 #include "Engine/Components/Transform.h"
@@ -15,16 +16,83 @@
 #include "Engine/Audio/AudioSystem.h"
 #include <imgui.h>
 #include <glm/gtc/matrix_transform.hpp>
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewGraphicsFixtureControls.h"
+#include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#endif
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cmath>
+#include <cctype>
+#include <limits>
 #include <string>
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+#include "Tests/Support/PostProcessing/EditorPrecedenceBridge.h"
+#include <cstdlib>
+#include <filesystem>
+#endif
 
 namespace
 {
+	using namespace TerraEngine::Renderer::GraphicsSettings;
+	const char* GraphicsReasonLabel(GraphicsRequestReason reason)
+	{
+		switch(reason)
+		{
+		case GraphicsRequestReason::None: return "Ready";
+		case GraphicsRequestReason::InvalidSetting: return "Setting is not available";
+		case GraphicsRequestReason::InvalidValue: return "Value is outside the supported range";
+		case GraphicsRequestReason::Unsupported: return "Configuration is not supported";
+		case GraphicsRequestReason::InvalidScope: return "Setting cannot be previewed here";
+		case GraphicsRequestReason::StaleLifetime: return "View changed; try again";
+		case GraphicsRequestReason::StaleRevision: return "Settings changed; try again";
+		case GraphicsRequestReason::TargetUnavailable: return "Waiting for a Game camera";
+		case GraphicsRequestReason::PreparationFailed: return "Graphics preparation failed";
+		case GraphicsRequestReason::ConflictingRequest: return "Another change superseded this request";
+		case GraphicsRequestReason::ExplicitCancellation: return "Change cancelled";
+		default: return "Change was not applied";
+		}
+	}
+	std::string GraphicsValueLabel(const GraphicsValue* value, GraphicsSettingId id)
+	{
+		if(!value) return "Not published";
+		if(const auto* flag=std::get_if<bool>(value)) return *flag ? "On" : "Off";
+		if(const auto* mode=std::get_if<std::uint32_t>(value))
+		{
+			constexpr const char* aa[]{"Off","FXAA","SMAA","CMAA2","4x MSAA","TAA"};
+			constexpr const char* upscaling[]{"Off","Temporal"};
+			constexpr const char* tone[]{"Legacy","Neutral","Filmic","GT7"};
+			constexpr const char* exposure[]{"Legacy","Fixed","Automatic"};
+			if(id==GraphicsSettingId::AntiAliasingMode && *mode<std::size(aa)) return aa[*mode];
+			if(id==GraphicsSettingId::UpscalingMode && *mode<std::size(upscaling)) return upscaling[*mode];
+			if(id==GraphicsSettingId::ToneMappingMode && *mode<std::size(tone)) return tone[*mode];
+			if(id==GraphicsSettingId::ExposureMode && *mode<std::size(exposure)) return exposure[*mode];
+			return std::to_string(*mode);
+		}
+		if(const auto* scalar=std::get_if<float>(value))
+		{
+			char text[32]; std::snprintf(text,sizeof(text),"%.3g",static_cast<double>(*scalar)); return text;
+		}
+		return "Configured by game";
+	}
+	std::string GraphicsFieldLabel(const GraphicsSettingDescriptor& descriptor)
+	{
+		// Discovery owns the actual field. Present its final name as readable words
+		// rather than exposing the internal settings namespace in the popup.
+		const auto dot=descriptor.name.find_last_of('.');
+		const auto name=std::string_view(descriptor.name).substr(dot==std::string::npos ? 0 : dot+1);
+		std::string label;
+		for(const unsigned char c : name)
+		{
+			if(!label.empty() && std::isupper(c)) label+=' ';
+			label+=static_cast<char>(c);
+		}
+		if(!label.empty()) label[0]=static_cast<char>(std::toupper(static_cast<unsigned char>(label[0])));
+		return label;
+	}
 	void DrawGameViewPlaceholder(const ImVec2& availableSize, const char* message)
 	{
 		// A content-free Game View emits one background rectangle and one label.
@@ -56,6 +124,28 @@ GameViewWindow::GameViewWindow(MainEditorSubsystem* owner)
 
 void GameViewWindow::OnBeforeBegin()
 {
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	if(!m_EditorPrecedenceInitialized)
+	{
+		m_EditorPrecedenceBridge = TerraEngine::TestSupport::EditorPrecedence::Bridge::FromEnvironment();
+		m_EditorPrecedenceInitialized = true;
+	}
+	if(!m_TestGameViewFocused)
+	{
+		const auto* matrixRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT");
+		std::error_code error;
+		const bool matrix = matrixRoot && std::filesystem::path(matrixRoot).is_absolute()
+			&& std::filesystem::is_directory(matrixRoot, error) && !error;
+		const bool playing = RenderSystem::Instance().GetGraphicsSettingsLifecycleSnapshot().playSessionGeneration != 0;
+		if((matrix || m_EditorPrecedenceBridge || TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled()) && playing)
+		{
+			// Select the actual docked tab after Play has installed its layout.
+			// An earlier focus request can be lost when the editor opens a project.
+			ImGui::SetNextWindowFocus(); ImGui::SetNextWindowCollapsed(false);
+			m_TestGameViewFocused = true;
+		}
+	}
+#endif
 	// Begin can report a docked tab as collapsed, in which case OnGui is not
 	// called. Clear this frame's request first and let an expanded active window
 	// explicitly opt back in below. This keeps hidden/collapsed GPU work bounded.
@@ -163,6 +253,9 @@ void GameViewWindow::OnGui() {
 		ImGui::EndCombo();
 	}
 
+	ImGui::SameLine();
+	DrawGraphicsPopup();
+
 	// --- Calculate Render Area ---
 	ImVec2 availableSize = ImGui::GetContentRegionAvail();
 	if (availableSize.x < 1.0f) availableSize.x = 1.0f;
@@ -186,6 +279,19 @@ void GameViewWindow::OnGui() {
 
 	imageSize.x *= m_Scale;
 	imageSize.y *= m_Scale;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	const bool matrixHost = TerraEngine::TestSupport::IsGameViewGraphicsMatrixHost("EditorGameView");
+	const auto replay = TerraEngine::TestSupport::ReadGameViewGraphicsReplayPermit();
+	const bool fixedValidationExtent = matrixHost || bool(m_EditorPrecedenceBridge) || TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled();
+	const auto validationExtent = replay ? replay->outputExtent : glm::uvec2{640u, 360u};
+	if (fixedValidationExtent)
+	{
+		// Use a reproducible real target even when an unattended desktop gives
+		// the dock only a sliver of space. Fit the resulting texture in the dock.
+		const float fit = std::min(availableSize.x / validationExtent.x, availableSize.y / validationExtent.y);
+		imageSize = ImVec2(validationExtent.x * fit, validationExtent.y * fit);
+	}
+#endif
 	// --- Update Cameras ---
 	float aspect = (imageSize.y > 0.0001f) ? (imageSize.x / imageSize.y) : 1.0f;
 	if (aspect <= 0.0001f) aspect = 1.0f;
@@ -236,6 +342,9 @@ void GameViewWindow::OnGui() {
 		// first active prefab camera only so one camera owns the Game View output.
 		for (std::size_t cameraIndex = 0; cameraIndex < cameraCount; ++cameraIndex) {
 			Object obj = cameras[cameraIndex];
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+			if (replay && ObjectManager::instance().getUUID(obj) != replay->camera.cameraId) continue;
+#endif
 			Transform* transform = objectManager.GetComponent<Transform>(obj);
 			CameraComponent* camera = objectManager.GetComponent<CameraComponent>(obj);
 			if (transform == nullptr || camera == nullptr)
@@ -262,6 +371,10 @@ void GameViewWindow::OnGui() {
 			// translation-unit include order for GLM_FORCE_DEPTH_ZERO_TO_ONE.
 			glm::mat4 proj = glm::perspectiveRH_ZO(glm::radians(camera->verticalFovDegrees), aspect, camera->nearPlane, camera->farPlane);
 			proj[1][1] *= -1;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+			if (matrixHost) proj = TerraEngine::TestSupport::GameViewGraphicsMatrixProjection();
+			if (replay) proj = replay->projection;
+#endif
 			// Capture real object lifetimes at this protected UI producer. The renderer
 			// revalidates this copied identity before publishing camera-scoped settings.
 			const TerraEngine::Renderer::GraphicsSettings::GraphicsCameraTarget graphicsCamera{
@@ -290,9 +403,12 @@ void GameViewWindow::OnGui() {
 	// Only an active, renderable Game View publishes target and viewport work.
 	// Hidden, collapsed, recovery, and camera-free paths leave the request empty.
 	RenderSystem::Instance().SetGameViewSuppressed(false);
-	const glm::uvec2 gameTargetSize(
+	glm::uvec2 gameTargetSize(
 		static_cast<std::uint32_t>(std::max(1.0f, std::ceil(imageSize.x))),
 		static_cast<std::uint32_t>(std::max(1.0f, std::ceil(imageSize.y))));
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	if (fixedValidationExtent) gameTargetSize = validationExtent;
+#endif
 	RenderSystem::Instance().SetGameViewTargetSize(gameTargetSize);
 	UISystem::Instance().SetGameViewportSize(glm::vec2(imageSize.x, imageSize.y));
 
@@ -318,7 +434,8 @@ void GameViewWindow::OnGui() {
 		ImGui::PopClipRect();
 
 		const ImVec2 mousePosition = ImGui::GetIO().MousePos;
-		const bool pointerInsideImage = mousePosition.x >= imageMin.x
+		const bool pointerInsideImage = !m_GraphicsPointerBlocked
+			&& mousePosition.x >= imageMin.x
 			&& mousePosition.x <= imageMax.x
 			&& mousePosition.y >= imageMin.y
 			&& mousePosition.y <= imageMax.y;
@@ -425,4 +542,254 @@ void GameViewWindow::OnGui() {
 			textY += lineHeight;
 		}
 	}
+}
+
+// This UI only queues copied project/view intent. GPU resources and effective
+// settings are changed later by the renderer's protected publication boundary.
+void GameViewWindow::DrawGraphicsPopup()
+{
+	auto& renderer=RenderSystem::Instance();
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	using namespace TerraEngine::TestSupport::EditorPrecedence;
+	const auto testControl = m_EditorPrecedenceBridge ? m_EditorPrecedenceBridge->Poll(renderer.ReadGameViewGraphicsSettings(),
+		renderer.GetGraphicsSettingsSnapshot(), ImGui::IsPopupOpen("GameViewGraphics")) : Control{};
+	const auto observe = [&](const std::shared_ptr<const GameViewGraphicsSettingsState>& observed,
+		bool drawn, bool open, bool first, std::vector<PanelField> fields = {}) {
+		if(!m_EditorPrecedenceBridge) return;
+		const auto previewId = m_EditorPrecedenceBridge->PreviewReceiptId(), managedId = m_EditorPrecedenceBridge->ManagedReceiptId();
+		const bool backend = renderer.GetContext() && observed && observed->effective && observed->qualifiedBackendGeneration != 0
+			&& observed->qualifiedBackendGeneration == observed->lifecycle.backendResourceGeneration && observed->effective->publishedFrameId != 0;
+		m_EditorPrecedenceBridge->Observe(observed, renderer.GetGraphicsSettingsSnapshot(), backend, drawn,
+			open, m_EditorPrecedenceUpdateSerial, first, std::move(fields),
+			previewId ? renderer.ReadGameViewGraphicsSettingsReceipt(previewId) : std::nullopt,
+			managedId ? renderer.GetGraphicsSettingsReceipt(managedId) : std::nullopt);
+	};
+#endif
+	const bool openGraphics = ImGui::Button("Graphics");
+	if(openGraphics
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+		|| testControl.action == Action::Open
+#endif
+		) ImGui::OpenPopup("GameViewGraphics");
+	const bool popupOpen=ImGui::IsPopupOpen("GameViewGraphics");
+	// Consume the dismissing click too, even when ImGui closed the popup at
+	// frame start; that click must never activate gameplay beneath the panel.
+	m_GraphicsPointerBlocked=m_GraphicsPopupWasOpen || popupOpen;
+	m_GraphicsPopupWasOpen=popupOpen;
+	if(!popupOpen) m_GraphicsScalarEditId=0;
+	ImGui::SetNextWindowSizeConstraints(ImVec2(400,0),ImVec2(540,640));
+	if(!ImGui::BeginPopup("GameViewGraphics"))
+	{
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+		observe(renderer.ReadGameViewGraphicsSettings(), false, false, false);
+#endif
+		return;
+	}
+	const auto state=renderer.ReadGameViewGraphicsSettings();
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	++m_EditorPrecedenceUpdateSerial;
+	const bool firstPublication = state && state->effective && state->effective != m_EditorPrecedenceLastEffective;
+	if(state) m_EditorPrecedenceLastEffective = state->effective;
+	std::vector<PanelField> observedFields;
+#endif
+	if(!state)
+	{
+		#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+		observe(state, true, true, false);
+		#endif
+		ImGui::TextDisabled("Waiting for graphics settings"); ImGui::EndPopup(); return;
+	}
+	if(m_GraphicsScalarProject!=state->projectGeneration)
+	{
+		m_GraphicsScalarProject=state->projectGeneration; m_GraphicsScalarEditId=0; m_GraphicsRequestId=0;
+	}
+	const bool pending=state->status==GameViewGraphicsStatus::Pending;
+	const bool requestBlocked=pending || state->status==GameViewGraphicsStatus::WaitingForCamera;
+	if(state->status==GameViewGraphicsStatus::WaitingForCamera) ImGui::TextWrapped("Waiting for a valid Game camera.");
+	else if(pending) ImGui::TextDisabled("Preparing change; rendering the previous settings");
+	else if(state->status==GameViewGraphicsStatus::Rejected) ImGui::TextDisabled("Change rejected; previous settings retained");
+	if(state->effective)
+	{
+		const auto& active=*state->effective;
+		ImGui::Text("Render %u x %u  ->  Output %u x %u",active.internalWidth,active.internalHeight,active.outputWidth,active.outputHeight);
+		ImGui::TextDisabled("Toolbar Scale changes display zoom only.");
+	}
+	else ImGui::TextDisabled("No effective render configuration published");
+
+	// A choice submits only the affected preview settings for native qualification.
+	const auto submit=[&](std::vector<GraphicsSettingValue> patches) {
+		GameViewGraphicsRequest request;
+		request.projectGeneration=state->projectGeneration; request.expectedRevision=state->revision;
+		request.lifecycle=state->lifecycle; request.target=state->target;
+		request.patches=std::move(patches);
+		const auto receipt=renderer.QueueGameViewGraphicsSettings(std::move(request));
+		m_GraphicsRequestId=receipt.requestId;
+		return receipt;
+	};
+	const auto descriptorFor=[&](GraphicsSettingId id)->const GraphicsSettingDescriptor* {
+		return state->descriptors ? FindGraphicsSetting(*state->descriptors,id) : nullptr;
+	};
+	const auto patchesFor=[&](GraphicsSettingId id,GraphicsValue value) {
+		std::vector<GraphicsSettingValue> patches{{id,std::move(value)}};
+		if(id==GraphicsSettingId::UpscalingMode)
+		{
+			const bool temporal=std::get<std::uint32_t>(patches.front().value)==1;
+			patches.push_back({GraphicsSettingId::InternalResolutionScale,temporal ? 0.5f : 1.0f});
+			// Explicit Off must remove any inherited sharpening as well as scale.
+			// Temporal retains current sharpness, or starts at the identity value.
+			float sharpness=0;
+			const auto field=TerraEngine::Editor::BuildGameViewGraphicsPanelField(*state,GraphicsSettingId::UpscalingSharpness);
+			if(temporal && field.effective) if(const auto* current=std::get_if<float>(field.effective)) sharpness=*current;
+			patches.push_back({GraphicsSettingId::UpscalingSharpness,sharpness});
+		}
+		return patches;
+	};
+	const auto supported=[&](std::span<const GraphicsSettingValue> patches,std::string& reason) {
+		// Native-size Off remains a valid preview operation even when the
+		// device has not qualified temporal resources. Only this complete neutral
+		// tuple may bypass unavailable temporal-companion descriptor flags.
+		const bool neutralOff=patches.size()==3 && std::all_of(patches.begin(),patches.end(),[](const auto& patch) {
+			return (patch.id==GraphicsSettingId::UpscalingMode && patch.value==GraphicsValue{std::uint32_t{0}})
+				|| (patch.id==GraphicsSettingId::InternalResolutionScale && patch.value==GraphicsValue{1.0f})
+				|| (patch.id==GraphicsSettingId::UpscalingSharpness && patch.value==GraphicsValue{0.0f});
+		});
+		for(const auto& patch : patches)
+		{
+			const auto* descriptor=descriptorFor(patch.id);
+			if(!descriptor || (!descriptor->available && !neutralOff) || !descriptor->cameraScope
+				|| descriptor->activation==GraphicsActivation::NextLaunch || descriptor->activation==GraphicsActivation::ProfileOnly)
+			{
+				reason=descriptor && !descriptor->detail.empty() ? descriptor->detail : "This view has not qualified the setting.";
+				return false;
+			}
+			if(!descriptor->options.empty() && std::find(descriptor->options.begin(),descriptor->options.end(),patch.value)==descriptor->options.end())
+			{ reason="This option is not qualified for the current view."; return false; }
+		}
+		// Request eligibility uses copied values only. Success here is never a
+		// claim that native target preparation or an actual rendered frame passed.
+		auto values=state->effective ? state->effective->values : std::vector<GraphicsSettingValue>{};
+		for(const auto& patch : patches)
+		{
+			const auto found=std::find_if(values.begin(),values.end(),[&](const auto& value){return value.id==patch.id;});
+			if(found==values.end()) values.push_back(patch); else *found=patch;
+		}
+		GraphicsAAConfiguration configuration;
+		const auto result=ResolveGraphicsAAConfiguration(values,configuration);
+		if(result!=GraphicsRequestReason::None) { reason=GraphicsReasonLabel(result); return false; }
+		return true;
+	};
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	if(m_EditorPrecedenceBridge && testControl.action == Action::Patch)
+	{
+		std::string reason;
+		if(requestBlocked) m_EditorPrecedenceBridge->Rejected("The actual popup controls are blocked while pending or waiting for a camera.");
+		else if(!supported(testControl.patches, reason)) m_EditorPrecedenceBridge->Rejected(reason);
+		else m_EditorPrecedenceBridge->Submitted(submit(testControl.patches));
+	}
+#endif
+	const auto drawSource=[&](GraphicsSettingId id) {
+		const auto field=TerraEngine::Editor::BuildGameViewGraphicsPanelField(*state,id);
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+		if(m_EditorPrecedenceBridge)
+		{
+			PanelField row; row.id = id; row.source = field.source; row.reason = field.reason; row.clearReason = field.clearReason;
+			if(field.effective) row.effective = *field.effective;
+			if(field.requested) row.requested = *field.requested;
+			if(field.overrideValue) row.overrideValue = *field.overrideValue;
+			observedFields.push_back(std::move(row));
+		}
+#endif
+		const bool managed=field.source==GameViewGraphicsSource::ManagedGameplay;
+		ImGui::TextDisabled("Effective: %s | %s",GraphicsValueLabel(field.effective,id).c_str(),
+			field.source==GameViewGraphicsSource::EditorPreview ? "Editor preview" : managed ? "Game (C#)" : "Game");
+		if(field.clearReason==GameViewGraphicsClearReason::ManagedWrite)
+			ImGui::TextWrapped("The accepted C# change replaced this preview override.");
+		else if(field.clearReason==GameViewGraphicsClearReason::IncompatibleCoupledOverride)
+			ImGui::TextWrapped("This preview value was removed because it conflicts with the accepted game settings.");
+		if(field.requested && (!field.effective || *field.requested!=*field.effective))
+			ImGui::TextDisabled("Requested: %s",GraphicsValueLabel(field.requested,id).c_str());
+		if(field.reason!=GraphicsRequestReason::None) ImGui::TextWrapped("%s",GraphicsReasonLabel(field.reason));
+	};
+	const auto drawChoice=[&](GraphicsSettingId id,const char* label,std::span<const GraphicsValue> choices) {
+		ImGui::PushID(static_cast<int>(id));
+		const auto field=TerraEngine::Editor::BuildGameViewGraphicsPanelField(*state,id);
+		// Show the published value for inherited and overridden fields alike.
+		const auto preview=GraphicsValueLabel(field.effective,id);
+		ImGui::SetNextItemWidth(235);
+		ImGui::BeginDisabled(requestBlocked);
+		if(ImGui::BeginCombo(label,preview.c_str()))
+		{
+			for(const auto& value : choices)
+			{
+				const auto patches=patchesFor(id,value); std::string reason;
+				const bool available=supported(patches,reason);
+				ImGui::BeginDisabled(!available);
+				if(ImGui::Selectable(GraphicsValueLabel(&value,id).c_str(),field.effective && *field.effective==value)) submit(patches);
+				if(!available && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s",reason.c_str());
+				ImGui::EndDisabled();
+			}
+			ImGui::EndCombo();
+		}
+		ImGui::EndDisabled(); drawSource(id); ImGui::PopID();
+	};
+	const std::array<GraphicsValue,6> aa{0u,1u,2u,3u,4u,5u};
+	const std::array<GraphicsValue,2> upscaling{0u,1u}, switches{false,true};
+	ImGui::Separator();
+	drawChoice(GraphicsSettingId::UpscalingMode,"Upscaling",upscaling);
+	drawChoice(GraphicsSettingId::AntiAliasingMode,"Anti-Aliasing",aa);
+	drawChoice(GraphicsSettingId::VariableRateShading,"Variable Rate Shading",switches);
+
+	const auto drawScalar=[&](const GraphicsSettingDescriptor& descriptor,const char* label) {
+		const auto id=descriptor.id; const auto field=TerraEngine::Editor::BuildGameViewGraphicsPanelField(*state,id);
+		const auto* published=field.effective ? std::get_if<float>(field.effective) : nullptr;
+		const auto* fallback=std::get_if<float>(&descriptor.defaultValue);
+		float value=m_GraphicsScalarEditId==static_cast<std::uint32_t>(id) ? m_GraphicsScalarEditValue : published ? *published : fallback ? *fallback : 0;
+		const auto* minimum=descriptor.minimum ? std::get_if<float>(&*descriptor.minimum) : nullptr;
+		const auto* maximum=descriptor.maximum ? std::get_if<float>(&*descriptor.maximum) : nullptr;
+		std::string reason; const auto patches=patchesFor(id,value);
+		const bool available=supported(patches,reason);
+		ImGui::PushID(static_cast<int>(id)); ImGui::BeginDisabled(requestBlocked || !available);
+		ImGui::SetNextItemWidth(180);
+		if(ImGui::DragFloat(label,&value,0.01f,minimum ? *minimum : 0,maximum ? *maximum : 0,"%.3f",ImGuiSliderFlags_AlwaysClamp))
+		{ m_GraphicsScalarEditId=static_cast<std::uint32_t>(id); m_GraphicsScalarEditValue=value; }
+		if(ImGui::IsItemDeactivatedAfterEdit())
+		{ submit(patchesFor(id,value)); m_GraphicsScalarEditId=0; }
+		if(!available && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s",reason.c_str());
+		ImGui::EndDisabled(); drawSource(id); ImGui::PopID();
+	};
+	if(const auto* sharpness=descriptorFor(GraphicsSettingId::UpscalingSharpness)) drawScalar(*sharpness,"Sharpening");
+	if(ImGui::TreeNode("Effects and color"))
+	{
+		if(state->descriptors) for(const auto& descriptor : *state->descriptors)
+		{
+			const auto number=static_cast<std::uint32_t>(descriptor.id);
+			if(number<65 || !descriptor.cameraScope || descriptor.authoringScope!=GraphicsAuthoringScope::None
+				|| IsGraphicsAASetting(descriptor.id)) continue;
+			const auto label=GraphicsFieldLabel(descriptor);
+			if(descriptor.valueKind==GraphicsValueKind::Boolean) drawChoice(descriptor.id,label.c_str(),switches);
+			else if(descriptor.valueKind==GraphicsValueKind::Unsigned32 && !descriptor.options.empty()) drawChoice(descriptor.id,label.c_str(),descriptor.options);
+			else if(descriptor.valueKind==GraphicsValueKind::Scalar) drawScalar(descriptor,label.c_str());
+		}
+		ImGui::TreePop();
+	}
+	auto receipt=state->lastReceipt;
+	if(m_GraphicsRequestId)
+	{
+		const auto own=renderer.ReadGameViewGraphicsSettingsReceipt(m_GraphicsRequestId);
+		if(own && (!receipt || own->sequence>=receipt->sequence)) receipt=own;
+	}
+	if(receipt)
+	{
+		if(receipt->state==GraphicsRequestState::Rejected || receipt->state==GraphicsRequestState::Cancelled)
+			ImGui::TextWrapped("Unchanged: %s",receipt->detail.empty() ? GraphicsReasonLabel(receipt->reason) : receipt->detail.c_str());
+		else if(receipt->state!=GraphicsRequestState::Applied) ImGui::TextDisabled("Change pending native qualification");
+	}
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	const bool closesPopup = testControl.action == Action::Close;
+	if(closesPopup) ImGui::CloseCurrentPopup();
+	// The identifier is scoped to the opener. BeginPopup succeeded, so use
+	// that fact instead of querying the opener's name inside the popup stack.
+	observe(state, true, !closesPopup, firstPublication, std::move(observedFields));
+#endif
+	ImGui::EndPopup();
 }

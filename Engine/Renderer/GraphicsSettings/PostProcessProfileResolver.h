@@ -52,6 +52,10 @@ namespace TerraEngine::Renderer::GraphicsSettings
 		GraphicsRevision baseRevision = 0u;
 		GraphicsSettingsSnapshot settings{};
 		std::vector<TerraEngine::UUID> customEffects;
+		// Sorted exact field dependency on the underlying Game root, even when
+		// authored values currently equal that root. Partial scalar blends keep
+		// dependency; authoritative full/discrete/runtime/player writes remove it.
+		std::vector<GraphicsSettingId> gameInherited;
 	};
 
 	struct PostProcessProfileResolution

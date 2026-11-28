@@ -22,6 +22,7 @@
 #include "Renderer/Terrain/TerrainMaterialRuntimeRegistry.h"
 #include "Renderer/Graph/RenderFrameScratchValidation.h"
 #include "Renderer/GraphicsSettings/PostProcessEffectSettings.h"
+#include "Renderer/RHI/Vulkan/VulkanContext.h"
 #include "Core/Logger/Logger.h"
 #include "Profiling/ProfilerScope.h"
 
@@ -1662,6 +1663,23 @@ void RenderSystem::CompleteFrameWithoutViews(
 		? rhi->GetLatestRendererRecoverySnapshot()
 		: latestRendererRecoverySnapshot;
 	TerraEngine::Renderer::ApplyRendererRecoveryDiagnostics(noViewDiagnostics, finalRecoverySnapshot);
+	if(editorModeEnabled && rhi && renderFrameSnapshot.viewRequests.empty()
+		&& TerraEngine::Renderer::CanSubmitNormalGpuWork(finalRecoverySnapshot))
+	{
+		using namespace TerraEngine::Renderer::GraphicsSettings;
+		// No output exists to qualify an image. Settle only Game rebuild intent
+		// without a GPU certificate; a returning view must qualify its own owner.
+		const auto pending = GetPendingGraphicsSettingsResourcePreparation();
+		if(pending && pending->snapshot.target.scope == GraphicsScope::Game && pending->activation == GraphicsActivation::Rebuild
+			&& pending->lifecycle == renderFrameSnapshot.graphicsSettingsLifecycle
+			&& pending->lifecycle.backendResourceGeneration != 0
+			&& pending->lifecycle.backendResourceGeneration == rhi->GetBackendResourceGeneration()
+			&& pending->acceptedIntent && !pending->acceptedIntent->affectedSettings.empty()
+			&& std::all_of(pending->acceptedIntent->affectedSettings.begin(),
+				pending->acceptedIntent->affectedSettings.end(), IsCameraPostProcessSetting))
+			CompleteGraphicsSettingsResourcePreparation(pending->requestId, pending->lifecycle, true, false,
+				GraphicsRequestReason::None, {}, {}, GraphicsResourceQualification::DeferredWithoutConsumers);
+	}
 	if (TerraEngine::Renderer::RenderDiagnosticsRequested())
 	{
 		noViewDiagnostics.delayedWork.push_back("Render frame skipped because no Scene, Game, or runtime output target was requested.");
@@ -2436,6 +2454,9 @@ RenderSystem::FrameSnapshotCapture RenderSystem::CaptureFrameSnapshotHeader(
 	// non-visible owner here avoids allocating and later destroying another large
 	// crowd snapshot while the concurrently readable latest snapshot stays intact.
 	renderFrameSnapshot.viewRequests.clear();
+	// The preview is the final layer for one frame's exact displayed camera.
+	// Clear the recycled layer before capture resolves the inherited Game base.
+	renderFrameSnapshot.gameViewGraphicsSettings.reset();
 	if(!reuseRenderableRecords)
 	{
 		renderFrameSnapshot.renderables.clear();
@@ -2588,33 +2609,69 @@ void RenderSystem::PlanGameViewHistory(TerraEngine::Renderer::RenderFrameSnapsho
 {
 	using namespace TerraEngine::Renderer;
 	using namespace TerraEngine::Renderer::GraphicsSettings;
-	if(request.outputKind != RenderOutputKind::GameView || request.graphicsView || !request.graphicsCamera
+	const bool runtime=request.outputKind==RenderOutputKind::MainRuntimeView;
+	if((request.outputKind != RenderOutputKind::GameView && !runtime)
+		|| (request.graphicsView && !runtime) || !request.graphicsCamera
 		|| request.targetSize.x == 0 || request.targetSize.y == 0) return;
 
-	// Temporal rendering needs a lifetime to record its first frame, even when a
-	// resize retired the previous native target. Allocate one at the protected
-	// boundary and expose it publicly only after the backend records this output.
+	// Both normal camera outputs need a private lifetime before their first
+	// temporal frame, including the first real standalone frame after resize.
+	// Its copied physical extent was captured from the committed native owner.
+	// Only a recorded view becomes public; planning never proves submission.
 	auto& owner = *graphicsSettingsState;
-	std::lock_guard lock(owner.mutex);
-	if(owner.nextCameraViewLifetime == 0 || owner.nextCameraViewLifetime == std::numeric_limits<std::uint64_t>::max()) return;
-	auto source = owner.controller.CameraOwnerSnapshot(*request.graphicsCamera);
+	std::unique_lock lock(owner.mutex);
+	if(!request.graphicsView && (owner.nextCameraViewLifetime == 0
+		|| owner.nextCameraViewLifetime == std::numeric_limits<std::uint64_t>::max())) return;
+	auto source = request.graphicsView ? owner.controller.Snapshot({GraphicsScope::Camera,request.graphicsCamera,request.graphicsView})
+		: owner.controller.CameraOwnerSnapshot(*request.graphicsCamera);
 	if(!source) source = snapshot.graphicsSettings;
 	if(!source || source->lifecycle != snapshot.graphicsSettingsLifecycle) return;
+	// Accepted per-view preparation is durable. Avoid copying or entering Vulkan
+	// again once the protected owner adopted that exact resource generation.
+	if(request.graphicsView && source->postProcessResourceGeneration==source->lifecycle.backendResourceGeneration) return;
 	GraphicsAAConfiguration aa;
 	PostProcessEffectSettings effects;
 	if(ResolveGraphicsAAConfiguration(source->values, aa) != GraphicsRequestReason::None
 		|| ResolvePostProcessEffectSettings(source->values, effects) != GraphicsRequestReason::None
-		|| (aa.antiAliasing != GraphicsAntiAliasingMode::TAA && aa.upscaling != GraphicsUpscalingMode::Temporal
-			&& !effects.motionBlur.Active())) return;
+		|| (!editorModeEnabled && !aa.UsesTemporalResolve() && !effects.motionBlur.Active())) return;
 
 	auto planned = std::make_shared<GraphicsSettingsSnapshot>(*source);
-	planned->target = {GraphicsScope::Camera, request.graphicsCamera,
-		GraphicsViewIdentity{request.viewType, request.outputId, owner.nextCameraViewLifetime++, request.outputKind}};
+	planned->target = {GraphicsScope::Camera, request.graphicsCamera, request.graphicsView ? request.graphicsView
+		: GraphicsViewIdentity{request.viewType, request.outputId, owner.nextCameraViewLifetime++, request.outputKind}};
 	planned->publishedFrameId = 0;
 	planned->outputWidth = request.targetSize.x;
 	planned->outputHeight = request.targetSize.y;
 	planned->internalWidth = ResolveGraphicsAAInternalDimension(request.targetSize.x, aa);
 	planned->internalHeight = ResolveGraphicsAAInternalDimension(request.targetSize.y, aa);
+	if(request.outputKind == RenderOutputKind::MainRuntimeView
+		&& planned->postProcessResourceGeneration != planned->lifecycle.backendResourceGeneration)
+	{
+		// A real standalone rebuild retires its resource certificate before any
+		// new temporal draw can establish public view membership. Prepare the
+		// exact private native destination now, without recording GPU commands
+		// or advancing history. Never hold settings ingress across a Vulkan lock.
+		lock.unlock();
+		RenderViewPresentationInput presentation;
+		presentation.output.kind=request.outputKind;
+		presentation.output.diagnosticsView=request.viewType;
+		presentation.output.outputId=request.outputId;
+		presentation.output.targetSize=request.targetSize;
+		presentation.referenceFrame=request.referenceFrame;
+		presentation.graphicsCamera=request.graphicsCamera;
+		presentation.graphicsView=planned->target.view;
+		presentation.graphicsSettings=planned;
+		auto* native=dynamic_cast<VulkanContext*>(rhi.get());
+		std::string reason;
+		if(!native || !native->PrepareFixedExposureView(presentation,*planned,reason)) return;
+		// This generation is an actual successful image/pipeline preparation,
+		// not requested readiness. Submission and completed pixels remain absent.
+		planned->postProcessResourceGeneration=planned->lifecycle.backendResourceGeneration;
+		lock.lock();
+		if(owner.lifecycle!=planned->lifecycle) return;
+	}
+	// A same-size backend rebuild retains its view lifetime, but replaces only
+	// this frame's stale projection until real native recording can adopt it.
+	std::erase_if(snapshot.cameraGraphicsSettings,[&](const auto& previous) {return previous->target==planned->target;});
 	snapshot.cameraGraphicsSettings.push_back(std::move(planned));
 	BindGraphicsCameraViewProvenance(request, snapshot, request.graphicsCamera);
 }

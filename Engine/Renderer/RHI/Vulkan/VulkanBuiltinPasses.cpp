@@ -5,6 +5,10 @@
 
 #include "VulkanContextSource.h"
 #include "VulkanPostProcessPasses.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/PostProcessing/GameViewHudRateWitness.h"
+#include "Tests/Support/PostProcessing/GameViewRateWitnessGpu.h"
+#endif
 
 // Create Grid Pipeline for Scene View
 
@@ -386,7 +390,9 @@ void VulkanContext::Impl::CreateSkyBackgroundPipeline(VkRenderPass renderPass, s
 	VkPipelineMultisampleStateCreateInfo multisampling{};
 	multisampling.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
 	multisampling.sampleShadingEnable = VK_FALSE;
-	multisampling.rasterizationSamples = renderPass == indexedMsaaRenderPass
+	// The camera's sky writes the same coverage as opaque geometry. It retains
+	// fine fragment shading even when that pass has an optional rate attachment.
+	multisampling.rasterizationSamples = (renderPass == indexedMsaaRenderPass || renderPass == gameViewRateRenderPasses[1])
 		? VK_SAMPLE_COUNT_4_BIT : VK_SAMPLE_COUNT_1_BIT;
 
 	VkPipelineDepthStencilStateCreateInfo depthStencil{};
@@ -882,10 +888,25 @@ struct UIStaticPushConstants
 };
 
 
-void VulkanContext::Impl::RenderUI(VkCommandBuffer cmd, const UIRenderBatch& batch, std::uint32_t snapshotSlotIndex, const TerraEngine::Renderer::Vulkan::PostProcessPassResources* pipelines) {
+void VulkanContext::Impl::RenderUI(VkCommandBuffer cmd, const UIRenderBatch& batch, std::uint32_t snapshotSlotIndex, const TerraEngine::Renderer::Vulkan::PostProcessPassResources* pipelines
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	, const TerraEngine::TestSupport::GameViewHudRateWitness* hudWitness
+#endif
+) {
 	// An explicit owner never falls back to a legacy pipeline with a different
 	// render pass or color-attachment count. Disabled rendering uses old members.
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// The caller retains this observer with the same submitted capture. A
+	// mismatched extent never replaces ordinary UI or creates false evidence.
+	if (hudWitness && (!hudWitness->Pipeline() || !hudWitness->Layout()
+		|| !std::isfinite(batch.viewportSize.x) || !std::isfinite(batch.viewportSize.y)
+		|| batch.viewportSize.x <= 0.0f || batch.viewportSize.y <= 0.0f
+		|| !hudWitness->MatchesExtent({static_cast<std::uint32_t>(batch.viewportSize.x), static_cast<std::uint32_t>(batch.viewportSize.y)}))) hudWitness = nullptr;
+	const VkPipeline staticUiPipeline = hudWitness ? hudWitness->Pipeline() : (pipelines ? pipelines->staticUiPipeline : this->staticUiPipeline);
+	const VkPipelineLayout staticUiPipelineLayout = hudWitness ? hudWitness->Layout() : this->staticUiPipelineLayout;
+#else
 	const VkPipeline staticUiPipeline = pipelines ? pipelines->staticUiPipeline : this->staticUiPipeline;
+#endif
 	const VkPipeline sdfTextPipeline = pipelines ? pipelines->sdfTextPipeline : this->sdfTextPipeline;
 	if (batch.staticQuads.empty() && batch.immediateQuads.empty() && batch.textRuns.empty() && batch.imageRuns.empty()) return;
 	if(currentFrame >= MAX_FRAMES_IN_FLIGHT || snapshotSlotIndex >= MAX_RENDER_SNAPSHOTS_PER_FRAME)
@@ -1017,6 +1038,13 @@ void VulkanContext::Impl::RenderUI(VkCommandBuffer cmd, const UIRenderBatch& bat
 			const std::array sets{globalDescriptorSets[currentFrame], slot.descriptor};
 			vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, staticUiPipelineLayout, 0,
 				static_cast<std::uint32_t>(sets.size()), sets.data(), 0, nullptr);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			if (hudWitness)
+			{
+				const auto descriptor = hudWitness->Histogram()->DescriptorSet();
+				vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, staticUiPipelineLayout, 2u, 1u, &descriptor, 0u, nullptr);
+			}
+#endif
 
 			// Draw non-textured quads
 

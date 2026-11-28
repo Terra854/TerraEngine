@@ -384,10 +384,18 @@ namespace TerraEngine::Tests
 			aa.id = GraphicsSettingId::AntiAliasingMode; aa.valueKind = GraphicsValueKind::Unsigned32;
 			aa.defaultValue = std::uint32_t{0}; aa.options = {std::uint32_t{0}, std::uint32_t{5}};
 			aa.cameraScope = true; aa.available = true; input.descriptors.push_back(aa);
-			// TAA without the independently required indexed raster tuple is invalid.
+			// Native TAA is an independent mode; no retired raster selector is required.
 			input.cameraOverrides = {{GraphicsSettingId::AntiAliasingMode, std::uint32_t{5}}};
 			const auto result = ResolvePostProcessProfile(input);
-			context.Expect(!result.candidate && result.reason == GraphicsRequestReason::Unsupported, "Real canonical AA tuple validation governs authored candidates.");
+			context.Expect(result.candidate && result.candidate->settings.sampleCount == 1u
+				&& result.candidate->settings.postProcessResourceGeneration == 0u && result.candidate->settings.publishedFrameId == 0u
+				&& std::get<std::uint32_t>(Value(*result.candidate, GraphicsSettingId::AntiAliasingMode)) == 5u,
+				"A catalog-qualified native TAA profile must resolve without an indexed raster setting or fabricated resource proof.");
+			input.descriptors.push_back(Scalar(GraphicsSettingId::InternalResolutionScale, 1.0f));
+			input.cameraOverrides.push_back({GraphicsSettingId::InternalResolutionScale, 0.75f});
+			const auto unrealizable = ResolvePostProcessProfile(input);
+			context.Expect(!unrealizable.candidate && unrealizable.reason == GraphicsRequestReason::Unsupported,
+				"A genuinely unrealizable native scale still rejects the entire authored candidate.");
 		});
 		registry.Add("Renderer.PostProcess.Authoring.DeterministicPriorityUuidAndDiscreteDominance", [](TestContext& context) {
 			auto input = Input(); input.volumes = {Volume(4, 1, 0.5f, 8.0f, true), Volume(3, 1, 0.5f, 4.0f, false), Volume(8, 0, 1.0f, 2.0f, false)};

@@ -34,6 +34,7 @@
 #include "Renderer/Graph/RenderFramePublication.h"
 #include "Renderer/Graph/RenderFrameSnapshot.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsTypes.h"
+#include "Renderer/GraphicsSettings/GameViewGraphicsSettings.h"
 #include "Renderer/RenderTypes.h"
 #include "Renderer/RendererRecoveryPolicy.h"
 #include "Renderer/VirtualGeometry/Diagnostics/VirtualGeometryReplay.h"
@@ -53,10 +54,12 @@ struct Material;
 enum class AssetType : std::uint32_t;
 struct RenderSystemLifetimeState;
 struct RenderFrameExecution;
+struct FrameRecordedGraphicsOutputs;
 namespace TerraEngine::Renderer::GraphicsSettings
 {
 	class PostProcessAuthoringController;
 	struct PostProcessAuthoringAdmission;
+	struct GameViewManagedReconciliation;
 }
 namespace TerraEngine::Scripting::PostProcessAuthoringWire { struct Request; }
 class VulkanContext;
@@ -364,8 +367,10 @@ public:
 	// Managed gameplay callbacks enqueue game-wide runtime overrides here. The
 	// render boundary applies the latest request before it builds frame snapshots,
 	// and deliberately does not rewrite the project's RenderSettings.json file.
-	bool QueueRuntimeQualityPreset(QualityPreset preset);
-	bool QueueRuntimeRenderSettings(const RenderSettings& settings);
+	bool QueueRuntimeQualityPreset(QualityPreset preset,
+		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestProvenance provenance = {});
+	bool QueueRuntimeRenderSettings(const RenderSettings& settings,
+		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestProvenance provenance = {});
 	// Copied managed requests enter the same protected scene/render boundary.
 	TerraEngine::Renderer::GraphicsSettings::PostProcessAuthoringController& GetPostProcessAuthoringController();
 	TerraEngine::Renderer::GraphicsSettings::PostProcessAuthoringAdmission SubmitPostProcessAuthoring(
@@ -390,7 +395,8 @@ public:
 	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt QueueGraphicsPreferencesSave(std::string name,
 		TerraEngine::Renderer::GraphicsSettings::GraphicsTarget target, std::uint64_t expectedStoreRevision);
 	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt QueueGraphicsPreferencesRestore(std::string name,
-		TerraEngine::Renderer::GraphicsSettings::GraphicsTarget target);
+		TerraEngine::Renderer::GraphicsSettings::GraphicsTarget target,
+		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestProvenance provenance = {});
 	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt CancelStagedGraphicsSettingsRequest(std::uint64_t requestId);
 	TerraEngine::Renderer::GraphicsSettings::GraphicsLifecycleStamp GetGraphicsSettingsLifecycleSnapshot() const;
 	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt QueueGraphicsSettingsRequest(
@@ -410,6 +416,23 @@ public:
 		std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> effective, requested;
 	};
 	std::optional<SceneViewGraphicsSettingsState> ReadSceneViewGraphicsSettings() const;
+	// Editor Game View owns a project-session sparse layer. These copied native
+	// records never enter the managed canonical Game/Camera query namespace.
+	std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GameViewGraphicsSettingsState>
+		ReadGameViewGraphicsSettings() const;
+	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt QueueGameViewGraphicsSettings(
+		TerraEngine::Renderer::GraphicsSettings::GameViewGraphicsRequest request);
+	std::optional<TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt> ReadGameViewGraphicsSettingsReceipt(
+		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestId requestId) const;
+	// Protected hooks receive actual immutable camera/view inputs from capture.
+	// Completion queues an outcome; only the next Capture makes it visible.
+	void CaptureGameViewGraphicsSettingsAtProtectedBoundary(
+		TerraEngine::Renderer::GraphicsSettings::GameViewGraphicsContext context);
+	std::optional<TerraEngine::Renderer::GraphicsSettings::GameViewGraphicsCandidate> PrepareGameViewGraphicsSettings();
+	std::optional<TerraEngine::Renderer::GraphicsSettings::GameViewGraphicsCandidate>
+		GetPendingGameViewGraphicsSettingsPreparation() const;
+	void CompleteGameViewGraphicsSettingsPreparation(
+		TerraEngine::Renderer::GraphicsSettings::GameViewGraphicsCompletion completion);
 	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReceipt QueueSceneViewGraphicsSettings(
 		const TerraEngine::Renderer::GraphicsSettings::GraphicsLifecycleStamp& lifecycle,
 		const TerraEngine::Renderer::GraphicsSettings::GraphicsViewIdentity& view,
@@ -443,7 +466,11 @@ public:
 		TerraEngine::Renderer::GraphicsSettings::GraphicsLifecycleStamp lifecycle,
 		bool succeeded, bool postProcessPrepared = false,
 		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason failureReason =
-			TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason::PreparationFailed);
+			TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason::PreparationFailed,
+		std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GameViewManagedReconciliation> managedPreview = {},
+		std::string failureDetail = {},
+		TerraEngine::Renderer::GraphicsSettings::GraphicsResourceQualification qualification =
+			TerraEngine::Renderer::GraphicsSettings::GraphicsResourceQualification::Required);
 	std::optional<TerraEngine::Renderer::GraphicsSettings::GraphicsPreparedCandidate> GetPendingGraphicsSettingsResourcePreparation() const;
 	TerraEngine::Renderer::GraphicsSettings::GraphicsRequestReason GetGraphicsSettingsPreparationFailure() const;
 	// Comparison controls share the existing protected settings boundary. These
@@ -561,10 +588,16 @@ public:
 private:
 	RenderSystem();
 	RenderFrameExecution BuildFrameExecution(float deltaTime);
+	bool PrepareFrameStartAtProtectedBoundary();
+	struct CameraEntry;
 	struct FrameCaptureRoots;
 	FrameCaptureRoots CaptureFrameRoots();
 	struct FrameWorldTransforms;
 	FrameWorldTransforms CaptureFrameWorldTransforms();
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	void RefreshReplayCameraAtProtectedBoundary(std::span<const CameraEntry> cameras,
+		const FrameWorldTransforms& worldCapture);
+#endif
 	struct FrameSkyCapture;
 	struct FrameTerrainCapture;
 	struct FrameSnapshotShadowView;
@@ -943,6 +976,7 @@ private:
 		RenderSettings settings{};
 		QualityPreset preset = QualityPreset::Custom;
 		bool usePreset = false;
+		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestProvenance provenance;
 	};
 	// Script workers only publish copied value records into this one-slot queue.
 	// RenderSystem consumes the newest request at its protected frame boundary,
@@ -1249,6 +1283,10 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> CommitFrame
 	const TerraEngine::Renderer::Vulkan::VulkanRendererPreparationSummary& rendererPreparationSummary,
 	const TerraEngine::Renderer::BackendCapabilityProfile& backendCapabilities,
 	std::uint64_t snapshotRendererGeneration, TerraEngine::Renderer::RenderDiagnosticsSummary& renderGraphDiagnostics);
+// Qualify pending settings against the ordinary camera outputs recorded in this backend commit.
+void PrepareFrameGraphicsSettingsResources(
+	const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>& sealedPublication,
+	const FrameRecordedGraphicsOutputs& outputs);
 void PublishFrameStreamingFeedback();
 void EnrichFrameVirtualGeometryDiagnostics(const TerraEngine::Renderer::RenderFrameSnapshot& renderFrameSnapshot,
 	const FrameVirtualGeometryPreparation& preparation,
