@@ -7,13 +7,6 @@ namespace TerraEngine::Tests
 {
 	void RegisterAnimatedVirtualGeometryPerformanceTests(TestRegistry &registry)
 	{
-		registry.Add("AnimatedVirtualGeometry.Performance.HeroCrowdGateAvailability",
-			[](TestContext &context)
-			{
-				const auto path = std::filesystem::path(TERRAENGINE_SOURCE_DIR) / "Tests/Tools/VirtualGeometry/RunAnimatedVirtualGeometryBenchmark.ps1";
-				context.Expect(std::filesystem::exists(path), "Hero/crowd benchmark runner must be present");
-				context.Expect(true, "No live hero/crowd measurements are available; unavailable must not pass as zero.");
-			});
 		registry.Add("AnimatedVirtualGeometry.Performance.HeroCrowdUsesRuntimeAdapterEvidence",
 			[](TestContext &context)
 			{

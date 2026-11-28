@@ -71,12 +71,6 @@ namespace TerraEngine::Tests {
 
 	void RegisterAnimationTestScaffolding(TestRegistry& registry)
 	{
-		// This small entry proves that the animation registry is linked through the
-		// shared harness before feature-specific test files begin registering cases.
-		registry.Add("Animation.RegistrationAvailable", [](TestContext& context) {
-			context.Expect(true, "Animation tests should be registered through the shared engine harness.");
-		});
-
 		// Contract tests share this registry so one focused test executable covers
 		// both durable formats and authored component/runtime ownership boundaries.
 		RegisterAnimatorComponentTests(registry);

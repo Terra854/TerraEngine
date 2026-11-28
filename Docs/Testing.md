@@ -14,12 +14,34 @@ tree before running CTest. It uses `out/build/Testing`, the build path
 used by the installed acceptance tools. To build for a focused test command,
 request `--target install` and run CTest with the desired filter.
 
+Use `Editor.HeadlessExport` for transaction, parity, and export documentation
+checks. Use `Editor.ReviewRemediation` for editor profiler failure reporting.
+Select `^Engine\.RuntimeMemorySafety\.Allocators\.` to run the three allocator
+suites together. `Engine.ProfilerJournalStress` owns the 30,000-frame journal
+case, while `Engine.PhysicsDiagnostics` covers the shorter diagnostics cases.
+
+The focused native CTest entries own their selected cases. The historical
+`Engine.SpatialUnitTests` and `Editor.ExportUnitTests` entries cover the
+remaining cases in each registry. Use the full `Testing` target for the union,
+or select a feature by its CTest labels. For individual native cases, pass a
+case-name substring through `TERRAENGINE_TEST_FILTER` to the test executable.
+
 On a machine with multiple matching Vulkan adapters, set
 `TERRAENGINE_VULKAN_REVIEW_DEVICE` to the exact Vulkan device name before
 building the `Testing` target so the GPU tests can select their adapter.
 
 Debug-specific test recipes below use
 `cmake --preset Testing -B out/build/Testing-Debug -DCMAKE_BUILD_TYPE=Debug --install-prefix out/install/Testing-Debug`.
+
+## Repository naming audit
+
+The naming audit checks source conventions across the repository. Run it and
+its regression fixtures separately from the engine and editor tests.
+
+```powershell
+pwsh -NoProfile -File Tests/Tools/VirtualGeometry/CheckSemanticProductNaming.ps1 -ReportPath out/validation/semantic-product-naming.json
+pwsh -NoProfile -File Tests/Tools/VirtualGeometry/SemanticProductNaming.Tests.ps1
+```
 
 ## Build the editor with and without application validation
 
@@ -200,7 +222,6 @@ The frozen native registration floors are:
 | `Engine.RuntimeMemorySafety.Allocators.FixedPool` | 4 |
 | `Engine.RuntimeMemorySafety.Allocators.Alignment` | 4 |
 | `Engine.RuntimeMemorySafety.Allocators.Overflow` | 6 |
-| `Engine.RuntimeMemorySafety.Allocators` (union) | 14 |
 | `Engine.RuntimeMemorySafety.RendererScratch` | 10 |
 | `Engine.RuntimeMemorySafety.EmptyFramePolicy` | 8 |
 | `Editor.RuntimeMemorySafety.Diagnostics` | 4 |
@@ -1286,10 +1307,9 @@ closure before treating Linux as repository-contained.
 ## Animation Registry and Filters
 
 Animation coverage uses the existing engine and editor `TestRegistry` harnesses.
-The initial scaffold entries are `Animation.RegistrationAvailable` and
-`Editor.Animation.RegistrationAvailable`; later animation cases should keep the
-`Animation.` or `Editor.Animation.` prefix so the substring filter remains a
-stable focused workflow.
+Animation cases use the `Animation.` or `Editor.Animation.` prefix so the
+substring filter remains a stable focused workflow. The harness reports a
+failure when a filter selects no cases.
 
 CTest exposes focused `Engine.Animation` and `Editor.Animation` registrations.
 Run both from an already configured build tree with:
@@ -1790,7 +1810,7 @@ streaming, stronger Hi-Z validation, mixed-detail cluster selection, and runtime
 visualization. Use this pass while implementing or reviewing that feature:
 
 ```powershell
-ctest --test-dir out/build/Testing-Debug -R "Engine.AdaptiveVirtualGeometry|Editor.AdaptiveVirtualGeometry" --output-on-failure -C Debug
+ctest --test-dir out/build/Testing-Debug -R "Engine.AdaptiveVirtualGeometry|Engine.VirtualGeometry(Renderer|Resource|Shadow)|Editor.VirtualGeometry(AssetPipeline|Automation|Export)" --output-on-failure -C Debug
 ```
 
 The virtual geometry hardening milestone adds the staged hardening pass
@@ -2099,7 +2119,7 @@ environment:
 ```powershell
 cmake --preset Testing
 cmake --build --preset Testing --target TerraEngine-EngineTests TerraEngine-EditorTests TerraEngineModelPackageCompiler TerraEnginePhysicsColliderCompiler TerraEngine-Export TerraEngine-Editor
-ctest --test-dir out/build/Testing -C RelWithDebInfo -R "Editor.ExportUnitTests|Editor.HeadlessExport|Editor.PhysicsExport|Engine.PhysicsExport" --output-on-failure
+ctest --test-dir out/build/Testing -C RelWithDebInfo -R "Editor.Export(UnitTests|Baseline)|Editor.HeadlessExport|Editor.PhysicsExport|Engine.PhysicsExport" --output-on-failure
 ctest --test-dir out/build/Testing -C RelWithDebInfo --output-on-failure
 cmake --build --preset Testing --target install
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tests/Tools/ExportRuntimeBaseline/RunBaseline.ps1 -InstallRoot out/build/Testing/Build -WorkRoot out/ci/export-runtime-baseline
@@ -2959,9 +2979,9 @@ $terrain054Regex = '^(Engine\.Terrain\.(Format|Mapping|Surface|Sampler|Lod|Resid
 }
 ```
 
-The broad `Engine.Terrain.Foundation` and `Editor.Terrain.Foundation` lanes are
-useful extra coverage, but do not replace the named matrix: their umbrella
-filters make a missing or misregistered focused lane harder to diagnose.
+The `Engine.Terrain.Foundation` and `Editor.Terrain.Foundation` entries cover
+additional foundational cases. Use `-L Terrain` to run the focused entries
+alongside them.
 
 ### Installed audit
 

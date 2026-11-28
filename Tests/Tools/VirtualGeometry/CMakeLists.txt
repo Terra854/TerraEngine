@@ -22,44 +22,6 @@ if(MSVC)
 	target_compile_options(TerraEngineVirtualGeometrySchemas PRIVATE /FS)
 endif()
 
-# Product roots use semantic names only. Keep this audit in CTest so local and
-# installed validation fail immediately when planning metadata leaks into a
-# filename, runtime string, schema, diagnostic, or documentation surface.
-find_program(TERRAENGINE_POWERSHELL_EXECUTABLE
-	NAMES pwsh powershell powershell.exe
-	HINTS
-		"$ENV{SystemRoot}/System32/WindowsPowerShell/v1.0"
-)
-if(TERRAENGINE_POWERSHELL_EXECUTABLE)
-	add_test(NAME Repository.SemanticProductNaming
-		COMMAND "${TERRAENGINE_POWERSHELL_EXECUTABLE}"
-			-NoProfile
-			-ExecutionPolicy Bypass
-			-File "${CMAKE_CURRENT_SOURCE_DIR}/CheckSemanticProductNaming.ps1"
-			-Configuration "${CMAKE_CURRENT_SOURCE_DIR}/semantic-product-naming.json"
-			-ReportPath "${CMAKE_BINARY_DIR}/evidence/semantic-product-naming.json"
-	)
-	set_tests_properties(Repository.SemanticProductNaming PROPERTIES
-		LABELS "Repository;Naming;Contract"
-		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-	)
-	# Exercise the actual audit against isolated miniature repositories, proving
-	# that wire metadata does not exempt product names or unrelated planning text.
-	# The script enforces its case floor and fails on any rejected expectation;
-	# use its exit code so adding regressions cannot break a fixed-count regex.
-	add_test(NAME Repository.SemanticProductNamingContracts
-		COMMAND "${TERRAENGINE_POWERSHELL_EXECUTABLE}"
-			-NoProfile -ExecutionPolicy Bypass
-			-File "${CMAKE_CURRENT_SOURCE_DIR}/SemanticProductNaming.Tests.ps1")
-	set_tests_properties(Repository.SemanticProductNamingContracts PROPERTIES
-		LABELS "Repository;Naming;Contract"
-		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-		RUN_SERIAL TRUE TIMEOUT 180)
-else()
-	message(WARNING
-		"PowerShell is unavailable; Repository.SemanticProductNaming cannot be registered.")
-endif()
-
 add_executable(TerraEngineVirtualGeometryBenchmark
 	TerraEngineVirtualGeometryBenchmark.cpp
 )

@@ -499,31 +499,14 @@ set_tests_properties(Editor.ExportUnitTests PROPERTIES LABELS "Editor"
 add_test(NAME Editor.HeadlessExport COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
 set_tests_properties(Editor.HeadlessExport PROPERTIES
 	LABELS "Editor;Export;HeadlessExport"
+	# This lane already runs transaction, parity, and documentation cases.
 	ENVIRONMENT "TERRAENGINE_TEST_FILTER=HeadlessExport,ExportEvidence,ExportOutputTransaction,ExportParity"
-)
-
-add_test(NAME Editor.ExportTransaction COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
-set_tests_properties(Editor.ExportTransaction PROPERTIES
-	LABELS "Editor;Export;HeadlessExport;Transaction"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=ExportOutputTransaction"
-)
-
-add_test(NAME Editor.ExportParity COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
-set_tests_properties(Editor.ExportParity PROPERTIES
-	LABELS "Editor;Export;HeadlessExport;Parity"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=ExportParity"
 )
 
 add_test(NAME Editor.ExportBaseline COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
 set_tests_properties(Editor.ExportBaseline PROPERTIES
 	LABELS "Editor;Export;HeadlessExport;Baseline"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=ExportRuntimeBaseline,HeadlessExport.Baseline"
-)
-
-add_test(NAME Editor.ExportDocumentation COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
-set_tests_properties(Editor.ExportDocumentation PROPERTIES
-	LABELS "Editor;Export;HeadlessExport;Documentation"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=HeadlessExport.Documentation"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=ExportRuntimeBaseline"
 )
 
 add_test(NAME Editor.VirtualGeometryFoundation COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
@@ -604,15 +587,7 @@ set_tests_properties(Editor.HierarchyVirtualization PROPERTIES
 add_test(NAME Editor.RendererRecovery COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
 set_tests_properties(Editor.RendererRecovery PROPERTIES
 	LABELS "Editor;RendererRecovery;DeviceLoss"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=RendererRecovery,ExportPackageValidator,VirtualGeometry.Editor.Export,LinuxPlatformExport"
-)
-
-# Keep the intended case union inside one environment variable. The harness
-# accepts commas; CMake interprets semicolons as separate environment entries.
-add_test(NAME Editor.AdaptiveVirtualGeometry COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
-set_tests_properties(Editor.AdaptiveVirtualGeometry PROPERTIES
-	LABELS "Editor;VirtualGeometry;AdaptiveVirtualGeometry"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=AdaptiveVirtualGeometry,Editor.AssetPipeline.VirtualGeometry,VirtualGeometry.Editor.Inspector,VirtualGeometry.Editor.Automation,VirtualGeometry.Editor.Export,VirtualGeometry.Editor.DebugView"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=RendererRecovery,ExportPackageValidator,LinuxPlatformExport"
 )
 
 add_test(NAME Editor.PhysicsWorkflows COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
@@ -780,6 +755,19 @@ set_tests_properties(Editor.Terrain.LargeWorld PROPERTIES
 	LABELS "Editor;Terrain;LargeWorld;Soak"
 	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Editor.TerrainLargeWorldSoak"
 )
+
+# Let the catch-all run cases without a direct focused entry. Partition feature
+# umbrellas afterward so their focused owners still cover the entire union.
+get_property(editor_direct_tests DIRECTORY PROPERTY TESTS)
+terraengine_exclude_focused_native_cases(Editor.ExportUnitTests ${editor_direct_tests})
+terraengine_exclude_focused_native_cases(Editor.VirtualGeometryFoundation
+	Editor.VirtualGeometryProductionContracts Editor.VirtualGeometryHardening
+	Editor.VirtualGeometryAssetPipeline Editor.VirtualGeometryAutomation Editor.VirtualGeometryExport
+	Editor.VirtualGeometryDiagnostics Editor.DenseAnimatedVirtualGeometryFixture Editor.CurrentProjectCompatibility)
+terraengine_exclude_focused_native_cases(Editor.VirtualGeometryProductionContracts
+	Editor.VirtualGeometryAutomation Editor.VirtualGeometryExport)
+terraengine_exclude_focused_native_cases(Editor.PhysicsWorkflows
+	Editor.PhysicsAssetPipeline Editor.PhysicsPerformance Editor.PhysicsSoak)
 
 terraengine_add_correctness_slice(Editor.ExportLifecycle TerraEngine-EditorTests Editor.ExportLifecycle 6)
 # Malformed descriptors and late worker results must reject before collision
@@ -962,10 +950,6 @@ else()
 	set(editor_review_minimum_cases 90)
 endif()
 terraengine_add_correctness_slice(Editor.ReviewRemediation TerraEngine-EditorReviewTests Editor. ${editor_review_minimum_cases})
-# These operation-status failures are admitted separately before their repair;
-# the existing broad editor lane still includes every original registration.
-terraengine_add_correctness_slice(Editor.ReviewEvidence TerraEngine-EditorReviewTests
-	Editor.ProfilerOperationFailure 3)
 
 # Loose-mesh inspector tests use AssetDatabase's ordinary sibling-executable
 # discovery. Preserve that real compiler dependency in the installed test

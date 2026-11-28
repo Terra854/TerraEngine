@@ -29,7 +29,6 @@ namespace TerraEngine::Tests {
 		std::string RequiredSource(TestContext& context, const char* path)
 		{
 			std::ifstream input(std::filesystem::path(TERRAENGINE_SOURCE_DIR) / path, std::ios::binary);
-			context.Expect(input.good(), "Required source-contract input must be readable.");
 			context.Expect(input.good(), std::string("Required source is unreadable: ") + path);
 			std::string text((std::istreambuf_iterator<char>(input)), {});
 			context.Expect(!text.empty(), std::string("Required source is empty: ") + path);
@@ -75,15 +74,15 @@ namespace TerraEngine::Tests {
 		}
 		std::string RequiredIdentityPickAdmission(TestContext& context)
 		{
-			// The compatibility overload now queries the real target then delegates
-			// to exact-metadata admission. Bound both definitions explicitly so a
-			// wrapper cannot accidentally satisfy or hide the snapshot/table checks.
-			const auto wrapper = RequiredDefinition(context, "Engine/Renderer/RenderSystem.cpp",
+			// Capture owns both overloads. Check the wrapper and exact-metadata
+			// admission independently so the wrapper cannot satisfy the table checks.
+			constexpr const char* captureSource = "Engine/Renderer/RenderSystemCapture.cpp";
+			const auto wrapper = RequiredDefinition(context, captureSource,
 				"RenderSystem::RequestConventionalVisibilityIdentityPick(\n\tRenderViewType viewType, const glm::uvec2& pixel,\n\tbool dedicatedCaptureTarget)");
 			context.Expect(wrapper.find("GetConventionalVisibilityIdentityPickTarget(viewType, dedicatedCaptureTarget)") != std::string::npos
 				&& wrapper.find("viewType, pixel, dedicatedCaptureTarget, *target") != std::string::npos,
 				"Legacy identity pick callers must delegate using the real complete target metadata.");
-			const auto admission = RequiredDefinition(context, "Engine/Renderer/RenderSystem.cpp",
+			const auto admission = RequiredDefinition(context, captureSource,
 				"RenderSystem::RequestConventionalVisibilityIdentityPick(\n\tRenderViewType viewType, const glm::uvec2& pixel,\n\tbool dedicatedCaptureTarget,\n\tconst TerraEngine::Renderer::ConventionalVisibilityIdentityTargetMetadata& expectedTarget)");
 			context.Expect(admission.find("expectedTarget.rendererGeneration != targetMetadata->rendererGeneration") != std::string::npos
 				&& admission.find("expectedTarget.targetGeneration != targetMetadata->targetGeneration") != std::string::npos

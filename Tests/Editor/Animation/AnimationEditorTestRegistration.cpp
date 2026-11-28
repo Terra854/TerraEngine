@@ -9,11 +9,6 @@ namespace TerraEngine::EditorTests {
 
 	void RegisterAnimationEditorTestScaffolding(TestRegistry& registry)
 	{
-		// The editor owns a separate harness, so this sentinel makes a missing
-		// editor-animation registration visible before authoring tests are added.
-		registry.Add("Editor.Animation.RegistrationAvailable", [](TestContext& context) {
-			context.Expect(true, "Animation editor tests should be registered through the shared editor harness.");
-		});
 		registry.Add("Editor.Animation.PreviewController.TransientPlaybackAndLifecycle", [](TestContext& context) {
 			using namespace TerraEngine::Editor::Animation;
 			const TerraEngine::UUID selectionId = TerraEngine::GenerateUUID();

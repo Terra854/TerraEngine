@@ -206,9 +206,7 @@ namespace TerraEngine::EditorTests
 				// The pinned real-model corpus is acquired only during final validation.
 				// Clean checkouts still run the committed FBX fixture coverage; when the
 				// corpus exists, this named regression adds the exact external case.
-				context.Expect(true,
-					"The optional Quaternius regression awaits the hash-verified final-validation corpus.");
-				return;
+				context.Skip("The optional Quaternius regression awaits the hash-verified final-validation corpus.");
 			}
 
 			const auto result = ImportQuaterniusBaseCharacter(TerraEngine::GenerateUUID());
@@ -240,9 +238,7 @@ namespace TerraEngine::EditorTests
 			{
 				// See the paired material-section regression above: acquisition is not a
 				// build prerequisite, but a provisioned final corpus must exercise this.
-				context.Expect(true,
-					"The optional Quaternius regression awaits the hash-verified final-validation corpus.");
-				return;
+				context.Skip("The optional Quaternius regression awaits the hash-verified final-validation corpus.");
 			}
 
 			const auto result = ImportQuaterniusBaseCharacter(TerraEngine::GenerateUUID());
@@ -273,9 +269,7 @@ namespace TerraEngine::EditorTests
 				/ "out/validation/animation-model-sources/quaternius/BaseCharacter.fbx";
 			if (!std::filesystem::exists(sourcePath))
 			{
-				context.Expect(true,
-					"The optional Quaternius bind-pose regression awaits the hash-verified final-validation corpus.");
-				return;
+				context.Skip("The optional Quaternius bind-pose regression awaits the hash-verified final-validation corpus.");
 			}
 
 			const auto result = ImportQuaterniusBaseCharacter(TerraEngine::GenerateUUID());

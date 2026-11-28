@@ -32,15 +32,6 @@ namespace TerraEngine::EditorTests
 
 	void RegisterVirtualGeometryProductionScaffoldingTests(TestRegistry& registry)
 	{
-		// This neutral registration point is intentionally tiny. Capability-specific
-		// editor tests extend the production contract without relying on static initialization
-		// or silently disappearing from the editor test executable.
-		registry.Add("VirtualGeometry.Editor.Production.ScaffoldingRegistered", [](TestContext& context)
-		{
-			context.Expect(true,
-				"The production virtual-geometry editor-test registration point must execute.");
-		});
-
 		registry.Add("VirtualGeometry.Editor.Production.LiveHarnessSuppressesAutomaticSceneOpen", [](TestContext& context)
 		{
 			const std::string editorSource = ReadProductionFile(

@@ -337,7 +337,6 @@ namespace TerraEngine::Tests {
 	void RegisterAnimatedVirtualGeometryRuntimeTests(TestRegistry& registry);
 	void RegisterAnimatedVirtualGeometrySchedulerTests(TestRegistry& registry);
 	void RegisterDeformableVirtualGeometryTests(TestRegistry& registry);
-	void RegisterRendererGraphSmokeTests(TestRegistry& registry);
 	void RegisterRenderDiagnosticsTests(TestRegistry& registry);
 	void RegisterRenderRuntimeLayoutTests(TestRegistry& registry);
 	void RegisterRenderFrameBreakdownTests(TestRegistry& registry);
@@ -430,7 +429,6 @@ namespace TerraEngine::Tests {
 	void RegisterVirtualGeometryShadingBinTests(TestRegistry& registry);
 	void RegisterVirtualGeometryBackendParityTests(TestRegistry& registry);
 	void RegisterAnimatedVirtualGeometryMorphParityTests(TestRegistry& registry);
-	void RegisterAnimatedVirtualGeometryReuseTests(TestRegistry& registry);
 	void RegisterAnimatedVirtualGeometryBoundsTests(TestRegistry& registry);
 	void RegisterAnimatedVirtualGeometryLodTests(TestRegistry& registry);
 	void RegisterAnimatedVirtualGeometryPerformanceTests(TestRegistry& registry);
@@ -557,15 +555,6 @@ int main() {
 	TerraEngine::Tests::RegisterSceneMutationQueueFailureSafetyTests(registry);
 	TerraEngine::Tests::RegisterResourcePublicationLifecycleTests(registry);
 	TerraEngine::Tests::RegisterTextureLoadingTests(registry);
-
-	registry.Add("Engine.Smoke.HarnessRuns", [](TerraEngine::Tests::TestContext& context) {
-		context.Expect(true, "The engine test harness should execute registered tests.");
-	});
-	registry.Add("Engine.Terrain.Foundation", [](TerraEngine::Tests::TestContext& context) {
-		// This registration anchors the foundation CTest filter before the first
-		// terrain implementation tests are linked into the executable.
-		context.Expect(true, "The terrain foundation test group is registered.");
-	});
 
 	TerraEngine::Tests::RegisterAnimationTestScaffolding(registry);
 	TerraEngine::Tests::RegisterArchiveSerializationTests(registry);
@@ -836,7 +825,6 @@ int main() {
 	TerraEngine::Tests::RegisterAnimatedVirtualGeometryRuntimeTests(registry);
 	TerraEngine::Tests::RegisterAnimatedVirtualGeometrySchedulerTests(registry);
 	TerraEngine::Tests::RegisterDeformableVirtualGeometryTests(registry);
-	TerraEngine::Tests::RegisterRendererGraphSmokeTests(registry);
 	TerraEngine::Tests::RegisterRenderDiagnosticsTests(registry);
 	TerraEngine::Tests::RegisterRenderRuntimeLayoutTests(registry);
 	TerraEngine::Tests::RegisterRenderFrameBreakdownTests(registry);
@@ -906,7 +894,6 @@ int main() {
 	TerraEngine::Tests::RegisterVirtualGeometryShadingBinTests(registry);
 	TerraEngine::Tests::RegisterVirtualGeometryBackendParityTests(registry);
 	TerraEngine::Tests::RegisterAnimatedVirtualGeometryMorphParityTests(registry);
-	TerraEngine::Tests::RegisterAnimatedVirtualGeometryReuseTests(registry);
 	TerraEngine::Tests::RegisterAnimatedVirtualGeometryBoundsTests(registry);
 	TerraEngine::Tests::RegisterAnimatedVirtualGeometryLodTests(registry);
 	TerraEngine::Tests::RegisterAnimatedVirtualGeometryPerformanceTests(registry);

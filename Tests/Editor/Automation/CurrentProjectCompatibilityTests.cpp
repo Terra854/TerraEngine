@@ -53,7 +53,6 @@ namespace TerraEngine::EditorTests
 			const std::filesystem::path validation = project / "Assets/ValidationModels/DenseAnimatedVG";
 			context.Expect(std::filesystem::exists(scene) || !std::filesystem::exists(project), "Compatibility checks must target the named current-format project only.");
 			context.Expect(!std::filesystem::exists(validation / "Scene.tescene"), "Validation assets must not replace or shadow the benchmark scene.");
-			context.Expect(true, "The compatibility test has no mutation, reimport, or recook operation by construction.");
 		});
 	}
 }

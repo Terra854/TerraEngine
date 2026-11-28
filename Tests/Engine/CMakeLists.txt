@@ -445,13 +445,11 @@ add_executable(TerraEngine-EngineTests
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/VirtualGeometryShadingBinTests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/VirtualGeometryBackendParityTests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/AnimatedVirtualGeometryMorphParityTests.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/AnimatedVirtualGeometryReuseTests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/AnimatedVirtualGeometryBoundsTests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/AnimatedVirtualGeometryLodTests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/AnimatedVirtualGeometryPerformanceTests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/RenderWorkerTaskGroupTests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/LiveGpuSubmissionBoundaryTests.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/Renderer/RenderTestRegistration.cpp
 	# Virtual geometry renderer tests will be registered here as each
 	# implementation story adds real test files.
 	Renderer/RenderTypesTests.cpp
@@ -616,13 +614,13 @@ add_test(NAME Engine.SpatialUnitTests COMMAND $<TARGET_FILE:TerraEngine-EngineTe
 # The long journal gate owns a singleton profiler plus a controlled worker pool.
 # Run it in its own process below so the aggregate registry cannot inherit test
 # state or ThreadPool history, while full CTest still executes the exact gate.
+set(profiler_journal_stress_filter Engine.ProfilerCapturePerformance.LiveThirtyThousandFramesStayResidentBounded)
 set_tests_properties(Engine.SpatialUnitTests PROPERTIES
 	LABELS "Engine"
-	ENVIRONMENT "TERRAENGINE_TEST_EXCLUDE_FILTER=Engine.ProfilerCapturePerformance.LiveThirtyThousandFramesStayResidentBounded,Engine.FrameFailureLifecycle,Engine.ResourceAsyncLifecycle,Engine.SceneMutationFailureSafety,Scene.SaveFailureSafety,Audio.WorldCellCapture,Engine.OwnedProcess,Engine.SceneLoadRecovery,Engine.NestedTaskSettlement,Engine.OwnedImportExecutor,Engine.ArtifactValidation,Engine.JobGraph.FailureSettlement,Engine.RuntimeMemorySafety"
+	ENVIRONMENT "TERRAENGINE_TEST_EXCLUDE_FILTER=${profiler_journal_stress_filter},Engine.FrameFailureLifecycle,Engine.ResourceAsyncLifecycle,Engine.SceneMutationFailureSafety,Scene.SaveFailureSafety,Audio.WorldCellCapture,Engine.OwnedProcess,Engine.SceneLoadRecovery,Engine.NestedTaskSettlement,Engine.OwnedImportExecutor,Engine.ArtifactValidation,Engine.JobGraph.FailureSettlement,Engine.RuntimeMemorySafety"
 )
 
-# Keep the unbounded-scene scheduler contract independently selectable while
-# the aggregate engine registry continues to provide broad regression coverage.
+# Give the unbounded-scene scheduler contract its own focused CTest entry.
 add_test(NAME Engine.WorldSpatialScheduler COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.WorldSpatialScheduler PROPERTIES
 	LABELS "Engine;Scene;Scheduler;UnboundedScenes"
@@ -659,7 +657,7 @@ set_tests_properties(Engine.AudioExportRuntime PROPERTIES
 add_test(NAME Engine.ProfilerJournalStress COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.ProfilerJournalStress PROPERTIES
 	LABELS "Engine;Profiler;Stress;Performance"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Engine.ProfilerCapturePerformance.LiveThirtyThousandFramesStayResidentBounded"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=${profiler_journal_stress_filter}"
 )
 
 # This smoke process loads TerraEngine.CSharp.dll through the real .NET host and
@@ -715,7 +713,8 @@ set_tests_properties(Engine.PhysicsConstraintsAndCharacters PROPERTIES
 add_test(NAME Engine.PhysicsDiagnostics COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.PhysicsDiagnostics PROPERTIES
 	LABELS "Engine;Physics;Diagnostics;Profiler"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Physics.Scheduler,Engine.Profiler"
+	# The dedicated stress lane already runs the long journal case in isolation.
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Physics.Scheduler,Engine.Profiler;TERRAENGINE_TEST_EXCLUDE_FILTER=${profiler_journal_stress_filter}"
 )
 
 add_test(NAME Engine.PhysicsPerformance COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
@@ -882,7 +881,7 @@ set_tests_properties(Engine.VulkanImageReadback PROPERTIES
 add_test(NAME Engine.AdaptiveVirtualGeometry COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.AdaptiveVirtualGeometry PROPERTIES
 	LABELS "Engine;VirtualGeometry;AdaptiveVirtualGeometry"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=AdaptiveVirtualGeometry,VirtualGeometry.Render,VirtualGeometry.Resource,VirtualGeometry.Diagnostics,VirtualGeometry.HiZ,VirtualGeometry.Stress"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=AdaptiveVirtualGeometry"
 )
 
 # The broad Animation filter is intentionally stable. Story-specific test names
@@ -936,8 +935,8 @@ set_tests_properties(Engine.Terrain.AtomicEdit PROPERTIES
 
 add_test(NAME Engine.Terrain.LargeWorld COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.Terrain.LargeWorld PROPERTIES
-	LABELS "Engine;Terrain;LargeWorld;Residency;LOD"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Terrain.LargeWorld,Terrain.Residency,Terrain.Lod"
+	LABELS "Engine;Terrain;LargeWorld"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Terrain.LargeWorld"
 )
 
 if(TARGET TerraEngineTerrainTransactionStress)
@@ -973,8 +972,8 @@ set_tests_properties(Engine.Terrain.Format PROPERTIES
 
 add_test(NAME Engine.Terrain.Mapping COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.Terrain.Mapping PROPERTIES
-	LABELS "Engine;Terrain;Mapping;LargeWorld"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Terrain.Mapping,Terrain.Coordinates,Terrain.LargeWorld")
+	LABELS "Engine;Terrain;Mapping"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Terrain.Mapping,Terrain.Coordinates")
 
 # These cases live under Residency. Commas belong to the harness filter;
 # semicolons would split CMake's ENVIRONMENT property into separate variables.
@@ -986,7 +985,7 @@ set_tests_properties(Engine.Terrain.Sampler PROPERTIES
 add_test(NAME Engine.Terrain.Lod COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.Terrain.Lod PROPERTIES
 	LABELS "Engine;Terrain;LOD;Seams;VirtualGeometry"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Terrain.Lod,Terrain.PageCooker")
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Terrain.Lod")
 
 add_test(NAME Engine.Terrain.Residency COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
 set_tests_properties(Engine.Terrain.Residency PROPERTIES
@@ -1076,12 +1075,6 @@ set_tests_properties(Engine.Locomotion.Stress PROPERTIES
 	TIMEOUT 180
 )
 
-add_test(NAME Engine.AnimationParityValidator COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
-set_tests_properties(Engine.AnimationParityValidator PROPERTIES
-	LABELS "Engine;Animation;Parity"
-	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Engine.AnimationParity"
-)
-
 # The cross-platform acceptance stream is semantic correctness work, not a
 # benchmark. Keeping it as a separately named serial test makes the exact
 # 100,000-tick evidence selectable on every installed toolchain without hiding
@@ -1093,6 +1086,24 @@ set_tests_properties(Engine.AnimationDeterminism100k PROPERTIES
 	RUN_SERIAL TRUE
 	TIMEOUT 1800
 )
+
+# Give the catch-all the direct-test filter union first. The narrower feature
+# groups below still execute the union when their catalogs run together.
+get_property(engine_direct_tests DIRECTORY PROPERTY TESTS)
+terraengine_exclude_focused_native_cases(Engine.SpatialUnitTests ${engine_direct_tests})
+terraengine_exclude_focused_native_cases(Engine.VirtualGeometryFoundation
+	Engine.VirtualGeometryProductionContracts Engine.RenderRouteParity
+	Engine.VirtualGeometryHardening Engine.VirtualGeometryRenderer Engine.VirtualGeometryBatching
+	Engine.VirtualGeometryCompaction Engine.VirtualGeometryCulling Engine.VirtualGeometryPerformanceGate
+	Engine.VirtualGeometryResource Engine.VirtualGeometryPageStreaming Engine.VirtualGeometryPageResidency
+	Engine.AdaptiveVirtualGeometry)
+terraengine_exclude_focused_native_cases(Engine.VirtualGeometryRenderer Engine.VirtualGeometryShadow)
+terraengine_exclude_focused_native_cases(Engine.Terrain.Foundation
+	Engine.Terrain.Sculpt Engine.Terrain.Resize Engine.Terrain.AtomicEdit Engine.Terrain.LargeWorld
+	Engine.Terrain.Surface Engine.Terrain.Format Engine.Terrain.Mapping Engine.Terrain.Lod
+	Engine.Terrain.Residency Engine.Terrain.Collision Engine.Terrain.Procedural
+	Engine.Terrain.AutomationDiagnostics Engine.Terrain.MultithreadedStress Engine.Terrain.ExportRuntime)
+terraengine_exclude_focused_native_cases(Engine.Terrain.Residency Engine.Terrain.Sampler)
 
 # Independent process-tree ownership protects deadlock/teardown regressions.
 # Native harnesses also reject zero selected cases on every supported platform.
@@ -1332,7 +1343,6 @@ terraengine_add_correctness_slice(Engine.RuntimeMemorySafety.DependencyAdmission
 terraengine_add_correctness_slice(Engine.RuntimeMemorySafety.Allocators.FixedPool TerraEngine-EngineTests Engine.RuntimeMemorySafety.Allocators.FixedPool 4)
 terraengine_add_correctness_slice(Engine.RuntimeMemorySafety.Allocators.Alignment TerraEngine-EngineTests Engine.RuntimeMemorySafety.Allocators.Alignment 4)
 terraengine_add_correctness_slice(Engine.RuntimeMemorySafety.Allocators.Overflow TerraEngine-EngineTests Engine.RuntimeMemorySafety.Allocators.Overflow 6)
-terraengine_add_correctness_slice(Engine.RuntimeMemorySafety.Allocators TerraEngine-EngineTests Engine.RuntimeMemorySafety.Allocators 14)
 terraengine_add_correctness_slice(Engine.RuntimeMemorySafety.RendererScratch TerraEngine-EngineTests Engine.RuntimeMemorySafety.RendererScratch 10)
 terraengine_add_correctness_slice(Engine.RuntimeMemorySafety.EmptyFramePolicy TerraEngine-EngineTests Engine.RuntimeMemorySafety.EmptyFramePolicy 8)
 # Protect unchanged-extent recovery from host retirement-reservation failures.

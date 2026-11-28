@@ -2157,6 +2157,7 @@ endif()
 if(BUILD_TESTING)
 	# Test targets live under one repository-level Tests tree while preserving
 	# separate engine/editor executables for focused CTest labels.
+	include(Tests/Support/NativeTestCoverage.cmake)
 	add_subdirectory(Tests/Engine)
 	add_subdirectory(Tests/Editor)
 endif()

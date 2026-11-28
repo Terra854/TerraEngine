@@ -304,14 +304,6 @@ int main() {
 	TerraEngine::EditorTests::RegisterAssetImportAdmissionTests(registry);
 	TerraEngine::EditorTests::RegisterEditorSceneSaveFailureSafetyTests(registry);
 
-	registry.Add("Editor.Smoke.HarnessRuns", [](TerraEngine::EditorTests::TestContext& context) {
-		context.Expect(true, "The editor test harness should execute registered tests.");
-	});
-	registry.Add("Editor.Terrain.Foundation", [](TerraEngine::EditorTests::TestContext& context) {
-		// This registration anchors the foundation CTest filter before the first
-		// terrain editor tests are linked into the executable.
-		context.Expect(true, "The terrain editor foundation test group is registered.");
-	});
 	TerraEngine::EditorTests::RegisterInspectorDisplayNameTests(registry);
 	TerraEngine::EditorTests::RegisterInspectorComponentHeaderTests(registry);
 	TerraEngine::EditorTests::RegisterAudioClipCompilerTests(registry);

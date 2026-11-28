@@ -31,7 +31,7 @@ developer environment. They are the authoritative local validation gate.
 ```powershell
 cmake --preset Testing
 cmake --build --preset Testing --target TerraEngine-EngineTests TerraEngine-EditorTests TerraEngineModelPackageCompiler TerraEngine-Export TerraEngine-Editor
-ctest --test-dir out/build/Testing -C RelWithDebInfo -R "Editor.ExportUnitTests|Editor.HeadlessExport" --output-on-failure
+ctest --test-dir out/build/Testing -C RelWithDebInfo -R "Editor.Export(UnitTests|Baseline)|Editor.HeadlessExport" --output-on-failure
 ctest --test-dir out/build/Testing -C RelWithDebInfo --output-on-failure
 cmake --build --preset Testing --target install
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tests/Tools/ExportRuntimeBaseline/RunBaseline.ps1 -InstallRoot out/build/Testing/Build -WorkRoot out/ci/export-runtime-baseline
