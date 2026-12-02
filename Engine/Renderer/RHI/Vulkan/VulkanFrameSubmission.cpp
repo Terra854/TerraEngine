@@ -5,6 +5,10 @@
 
 #include "VulkanContextSource.h"
 #include "Tests/Support/ReviewRemediation/DiscardedPrimaryReviewHooks.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/Water/WaterNativeTrace.h"
+#include "Tests/Support/Water/WaterPerformanceReadiness.h"
+#endif
 
 // These receipt operations run only at the existing protected queue/fence
 // boundaries. Their clocks describe actual submissions, never CPU recording.
@@ -262,6 +266,9 @@ void VulkanContext::EndFrame() {
 	{
 		impl->DiscardRecordedShadowWrites(impl->currentFrame);
 		if (impl->currentFrame < impl->pendingPrimaryCommandBuffers.size()) {
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			TerraEngine::TestSupport::WaterPerformance::Discard(impl->device, impl->pendingPrimaryCommandBuffers[impl->currentFrame]);
+#endif
 			impl->DiscardPostProcessCommands(impl->pendingPrimaryCommandBuffers[impl->currentFrame]);
 		}
 		return;
@@ -286,6 +293,9 @@ void VulkanContext::EndFrame() {
 		if (!alreadySubmitted) {
 			impl->DiscardRecordedShadowWrites(impl->currentFrame);
 			impl->DiscardRecordedHiZWrites(impl->currentFrame, impl->swapchainAcquireWaitConsumed);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			TerraEngine::TestSupport::WaterPerformance::Discard(impl->device, cmds);
+#endif
 			impl->DiscardPostProcessCommands(cmds);
 			cmds.clear();
 			impl->emptyFrameValidationReceipt.forcedEmpty = true;
@@ -311,6 +321,9 @@ void VulkanContext::EndFrame() {
 		// the editor UI pass acquires the next swapchain image.
 		impl->DiscardRecordedHiZWrites(impl->currentFrame, impl->swapchainAcquireWaitConsumed);
 		impl->DiscardRecordedShadowWrites(impl->currentFrame);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		TerraEngine::TestSupport::WaterPerformance::Discard(impl->device, cmds);
+#endif
 		impl->DiscardPostProcessCommands(cmds);
 		cmds.clear();
 		if (impl->currentFrame < impl->pendingPrimaryCommandBuffersSubmitted.size()) {
@@ -356,6 +369,9 @@ void VulkanContext::EndFrame() {
 		}
 		impl->DiscardRecordedShadowWrites(impl->currentFrame);
 		impl->DiscardRecordedHiZWrites(impl->currentFrame, impl->swapchainAcquireWaitConsumed);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		TerraEngine::TestSupport::WaterPerformance::Discard(impl->device, cmds);
+#endif
 		impl->DiscardPostProcessCommands(cmds);
 		cmds.clear();
 		impl->editorRenderSubmitted = false;
@@ -590,6 +606,9 @@ void VulkanContext::EndFrame() {
 			// the last successful bytes for diagnostics and retry a full slice.
 			impl->ResetLightingUploadMirrors();
 			impl->DiscardRecordedShadowWrites(impl->currentFrame);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			TerraEngine::TestSupport::WaterPerformance::Discard(impl->device, cmds);
+#endif
 			impl->DiscardPostProcessCommands(cmds);
 			if (impl->MarkDeviceLost(submitResult, "editor render queue submit")) {
 				cmds.clear();
@@ -648,6 +667,9 @@ void VulkanContext::EndFrame() {
 		if (resetResult != VK_SUCCESS) {
 			impl->ResetLightingUploadMirrors();
 			impl->DiscardRecordedShadowWrites(impl->currentFrame);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			TerraEngine::TestSupport::WaterPerformance::Discard(impl->device, cmds);
+#endif
 			impl->DiscardPostProcessCommands(cmds);
 			if (impl->MarkDeviceLost(resetResult, "runtime frame fence reset")) return;
 			TERRAENGINE_LOG(LogLevel::Error, "Runtime frame fence reset failed: " << resetResult);
@@ -662,7 +684,16 @@ void VulkanContext::EndFrame() {
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 		impl->emptyFrameValidationReceipt.submitAttempted = true;
 #endif
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// Clock the actual queue wrapper (including its queue-ownership lock).
+		// These stamps exist only in the explicit native performance lane.
+		const bool measureWaterSubmission = TerraEngine::TestSupport::WaterPerformance::Enabled();
+		const auto queueSubmitBeginQpc = measureWaterSubmission ? TerraEngine::TestSupport::WaterPerformance::ReadQpc() : 0;
+#endif
 		VkResult submitResult = impl->SubmitGraphicsQueue(1, &submitInfo, impl->inFlightFences[impl->currentFrame]);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		const auto queueSubmitEndQpc = measureWaterSubmission ? TerraEngine::TestSupport::WaterPerformance::ReadQpc() : 0;
+#endif
 		// Copy the actual submitted primary/fence identity; no result is invented.
 		for (const auto command : cmds)
 			TerraEngine::Tests::Review::ObserveDiscardedPrimaryReview({
@@ -681,6 +712,9 @@ void VulkanContext::EndFrame() {
 		if (submitResult != VK_SUCCESS) {
 			impl->ResetLightingUploadMirrors();
 			impl->DiscardRecordedShadowWrites(impl->currentFrame);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			TerraEngine::TestSupport::WaterPerformance::Discard(impl->device, cmds);
+#endif
 			impl->DiscardPostProcessCommands(cmds);
 			if (impl->MarkDeviceLost(submitResult, "runtime render queue submit")) {
 				return;
@@ -697,6 +731,10 @@ void VulkanContext::EndFrame() {
 				"Queue submit failed during runtime rendering; swapchain recovery was required.");
 			return;
 		}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		TerraEngine::TestSupport::WaterPerformance::Submitted(impl->device, cmds, impl->currentFrame, impl->inFlightFences[impl->currentFrame],
+			queueSubmitBeginQpc, queueSubmitEndQpc);
+#endif
 		impl->MarkPostProcessCommandsSubmitted(cmds, impl->currentFrame, impl->inFlightFences[impl->currentFrame]);
 		if (impl->animationComputeRecordedForCurrentFrame
 			&& !impl->animationComputeSubmissionMarkedForCurrentFrame) {
@@ -709,6 +747,11 @@ void VulkanContext::EndFrame() {
 		if (impl->currentFrame < impl->pendingPrimaryCommandBuffersSubmitted.size()) {
 			impl->pendingPrimaryCommandBuffersSubmitted[impl->currentFrame] = 1u;
 		}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(measureWaterSubmission)
+			TerraEngine::TestSupport::WaterPerformance::SubmissionAdopted(impl->device, cmds, impl->currentFrame,
+				impl->inFlightFences[impl->currentFrame], TerraEngine::TestSupport::WaterPerformance::ReadQpc());
+#endif
 	}
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 	// Copy actual protected ledger state after accepted ordinary submission,
@@ -749,10 +792,33 @@ void VulkanContext::EndFrame() {
 		}
 
 		const auto presentStart = BackendClock::now();
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// Raw QPC bounds retain the native API-call clock for independent ETW
+		// correlation. Queue acceptance is still separate from display.
+		const bool captureWaterPresent = TerraEngine::TestSupport::WaterPerformance::Enabled();
+		const auto waterPresentBegin = captureWaterPresent ? TerraEngine::TestSupport::WaterPerformance::ReadQpc() : 0;
+#endif
 		VkResult result = impl->PresentSwapchain(&presentInfo);
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if (captureWaterPresent)
+		{
+			const auto waterPresentEnd = TerraEngine::TestSupport::WaterPerformance::ReadQpc();
+			TerraEngine::TestSupport::WaterPerformance::Presented(impl->device, impl->recordedGraphicsFrameId,
+				impl->presentationLifecycle.Generation(), result, waterPresentBegin, waterPresentEnd);
+		}
 		impl->emptyFrameValidationReceipt.presentAttempted = true;
 		impl->emptyFrameValidationReceipt.presentResult = result;
+		TerraEngine::TestSupport::WaterNativeTrace::Observe("runtime-present", [&] {
+			// This is the normal runtime presentation call after graphics submit.
+			// VK_SUCCESS is acceptance by the presentation queue.
+			return nlohmann::json{
+				{"frame", impl->recordedGraphicsFrameId}, {"renderer", impl->renderSessionGeneration},
+				{"backend", impl->backendResourceGeneration}, {"presentationTarget", impl->presentationLifecycle.Generation()},
+				{"swapchain", std::to_string(reinterpret_cast<std::uintptr_t>(swapChains[0]))},
+				{"frameSlot", impl->currentFrame}, {"imageIndex", impl->acquiredImageIndex},
+				{"result", static_cast<int>(result)}
+			};
+		});
 #endif
 		impl->ResolveUnenqueuedPresentationFence(presentCompletionFencePrepared, result);
 		impl->RecordUnextendedPresent(impl->acquiredImageIndex, result);

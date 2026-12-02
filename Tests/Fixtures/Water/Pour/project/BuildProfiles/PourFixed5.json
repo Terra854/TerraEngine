@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "PourFixed5",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "PourFixed5",
+  "outputDirectory": "Builds/PourFixed5",
+  "platform": "windows",
+  "startupScene": "Scenes/PourFixed5.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

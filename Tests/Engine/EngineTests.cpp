@@ -5,6 +5,25 @@
 #include <iostream>
 
 namespace TerraEngine::Tests {
+	void RegisterWaterPublicationTests(TestRegistry& registry);
+	void RegisterWaterRasterContractTests(TestRegistry& registry);
+	void RegisterWaterPreconditionTests(TestRegistry& registry);
+	void RegisterWaterPoolTests(TestRegistry& registry);
+	void RegisterWaterDisturbanceMeshTopologyTests(TestRegistry& registry);
+	void RegisterWaterPreviewTests(TestRegistry& registry);
+	void RegisterWaterTemporalTests(TestRegistry& registry);
+	void RegisterWaterOutdoorTests(TestRegistry& registry);
+	void RegisterWaterOutdoorContactTests(TestRegistry& registry);
+	void RegisterWaterOceanVisibleRefinementTests(TestRegistry& registry);
+	void RegisterWaterWaveTests(TestRegistry& registry);
+	void RegisterWaterFoamTests(TestRegistry& registry);
+	void RegisterWaterInteractionFoamTests(TestRegistry& registry);
+	void RegisterWaterInteractionRetirementTests(TestRegistry& registry);
+	void RegisterWaterBreakerTests(TestRegistry& registry);
+	void RegisterWaterSourceTests(TestRegistry& registry);
+	void RegisterWaterContactImpulseTests(TestRegistry& registry);
+	void RegisterWaterBodyManagedTests(TestRegistry& registry);
+	void RegisterWaterThreadedLifecycleTests(TestRegistry& registry);
 	void RegisterFrameWorkloadProfilingPublicationTests(TestRegistry& registry);
 	void RegisterWindowTitleEncodingTests(TestRegistry& registry);
 	void RegisterJournalEvidenceRoundTripTests(TestRegistry& registry);
@@ -1058,6 +1077,25 @@ int main() {
 	TerraEngine::Tests::RegisterJournalEvidenceRoundTripTests(registry);
 	TerraEngine::Tests::RegisterFrameWorkloadProfilingPublicationTests(registry);
 	TerraEngine::Tests::RegisterWindowTitleEncodingTests(registry);
+	TerraEngine::Tests::RegisterWaterPublicationTests(registry);
+	TerraEngine::Tests::RegisterWaterRasterContractTests(registry);
+	TerraEngine::Tests::RegisterWaterPreconditionTests(registry);
+	TerraEngine::Tests::RegisterWaterPoolTests(registry);
+	TerraEngine::Tests::RegisterWaterDisturbanceMeshTopologyTests(registry);
+	TerraEngine::Tests::RegisterWaterPreviewTests(registry);
+	TerraEngine::Tests::RegisterWaterTemporalTests(registry);
+	TerraEngine::Tests::RegisterWaterOutdoorTests(registry);
+	TerraEngine::Tests::RegisterWaterOutdoorContactTests(registry);
+	TerraEngine::Tests::RegisterWaterOceanVisibleRefinementTests(registry);
+	TerraEngine::Tests::RegisterWaterWaveTests(registry);
+	TerraEngine::Tests::RegisterWaterFoamTests(registry);
+	TerraEngine::Tests::RegisterWaterInteractionFoamTests(registry);
+	TerraEngine::Tests::RegisterWaterInteractionRetirementTests(registry);
+	TerraEngine::Tests::RegisterWaterBreakerTests(registry);
+	TerraEngine::Tests::RegisterWaterSourceTests(registry);
+	TerraEngine::Tests::RegisterWaterContactImpulseTests(registry);
+	TerraEngine::Tests::RegisterWaterBodyManagedTests(registry);
+	TerraEngine::Tests::RegisterWaterThreadedLifecycleTests(registry);
 	const int result = registry.RunAll(std::cout);
 	// Complete asynchronous log writes before flushing the final harness record.
 	// Explicitly flushing here also preserves the summary on very short native

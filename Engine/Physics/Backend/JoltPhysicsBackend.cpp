@@ -6,6 +6,7 @@
 #include "Physics/PhysicsCommands.h"
 
 #include <Jolt/Jolt.h>
+#include <Jolt/Physics/Collision/Shape/DecoratedShape.h>
 #include <Jolt/Core/UnorderedSet.h>
 #include <Jolt/Physics/Collision/Shape/EmptyShape.h>
 #include <Jolt/Core/Factory.h>
@@ -14,6 +15,7 @@
 #include <Jolt/RegisterTypes.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Body/Body.h>
+#include <Jolt/Physics/Body/BodyAccess.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Body/BodyActivationListener.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
@@ -154,6 +156,108 @@ namespace TerraEngine::Physics::Backend {
 		PhysicsQuaternion FromJoltRotation(JPH::QuatArg value) {
 			return {value.GetX(), value.GetY(), value.GetZ(), value.GetW()};
 		}
+
+		// Jolt 5.7 first updates rotation, then translates (or resolves a linear
+		// cast), then applies position constraints. Copy from those stable job
+		// entries. The enclosing Update already owns the body locks and no ECS
+		// access is involved. Nothing reads asynchronously after job settlement.
+		class JoltDynamicSweepObserver final : public PhysicsJobStepObserver {
+			struct BodySample {
+				JPH::RVec3 center = JPH::RVec3::sZero();
+				JPH::Quat rotation = JPH::Quat::sIdentity();
+				JPH::Vec3 velocity = JPH::Vec3::sZero();
+				bool active=false,linearCast=false;
+			};
+			struct Actor {
+				JPH::BodyID id;
+				std::array<BodySample,3> boundaries;
+				JPH::Vec3 centerOffset = JPH::Vec3::sZero();
+				PhysicsVector3 halfExtents;
+				bool valid=true;
+			};
+		public:
+			JoltDynamicSweepObserver(const JPH::PhysicsSystem& system,std::size_t count)
+				: system(system),actors(count) {}
+
+			void Bind(std::size_t row,JPH::BodyID id) noexcept {actors[row].id=id;}
+
+			void Observe(PhysicsJobStepBoundary boundary) noexcept override {
+				// Every position-constraint job passes here before it may write.
+				// The first one copies the read set, and later jobs immediately
+				// return. Without this gate an early solver could race the copy.
+				std::lock_guard lock(boundaryMutex);
+				const auto index=static_cast<std::size_t>(boundary);
+				if(index==2&&observed==3)return;
+				if(index!=observed){ordered=false;return;}
+#ifdef JPH_ENABLE_ASSERTS
+				JPH::BodyAccess::Grant access(JPH::BodyAccess::EAccess::Read,JPH::BodyAccess::EAccess::Read);
+#endif
+				for(auto& actor:actors) {
+					if(actor.id.IsInvalid()||!actor.valid)continue;
+					const auto* body=system.GetBodyLockInterfaceNoLock().TryGetBody(actor.id);
+					if(!body||!body->IsDynamic()||!body->IsRigidBody()){actor.valid=false;continue;}
+					auto& sample=actor.boundaries[index];
+					sample.center=body->GetCenterOfMassPosition();
+					sample.rotation=body->GetRotation();
+					sample.active=body->IsActive();
+					if(index==1) {
+						sample.velocity=body->GetLinearVelocity();
+						sample.linearCast=!body->IsSensor()&&body->GetMotionProperties()->GetMotionQuality()==JPH::EMotionQuality::LinearCast;
+						actor.centerOffset=body->GetShape()->GetCenterOfMass();
+						actor.halfExtents=FromJoltVector(body->GetShape()->GetWorldSpaceBounds(body->GetCenterOfMassTransform(),JPH::Vec3::sOne()).GetExtent());
+					}
+				}
+				++observed;
+			}
+
+			bool Read(std::size_t row,float dt,PhysicsDynamicTranslation& output) const noexcept {
+				const auto& actor=actors[row];
+				if(!ordered||observed!=3||actor.id.IsInvalid()||!actor.valid)return false;
+				const auto& initial=actor.boundaries[0];
+				const auto& integrated=actor.boundaries[1];
+				const auto& resolved=actor.boundaries[2];
+				if(integrated.rotation!=resolved.rotation||!actor.halfExtents.IsFinite()
+					||actor.halfExtents.x<=0||actor.halfExtents.y<=0||actor.halfExtents.z<=0)return false;
+				// A discrete integration has already moved at the second boundary.
+				// A deferred cast starts at the initial COM and moves only at CCD.
+				const auto delta=FromJoltPosition(resolved.center-initial.center);
+				const auto planned=FromJoltVector(integrated.active?integrated.velocity*dt:JPH::Vec3::sZero());
+				const auto startCenter=FromJoltPosition(initial.center);
+				const auto stopCenter=FromJoltPosition(resolved.center);
+				if(!delta.IsFinite()||!planned.IsFinite()||!startCenter.IsFinite()||!stopCenter.IsFinite())return false;
+				const double nativeTolerance=4.0*std::numeric_limits<float>::epsilon()*std::max({1.0,
+					std::abs(double(startCenter.x)),std::abs(double(startCenter.y)),std::abs(double(startCenter.z)),
+					std::abs(double(stopCenter.x)),std::abs(double(stopCenter.y)),std::abs(double(stopCenter.z))});
+				const double plannedSquared=double(planned.x)*planned.x+double(planned.y)*planned.y+double(planned.z)*planned.z;
+				double fraction=1.0;
+				if(integrated.center!=resolved.center&&(!integrated.linearCast||integrated.center!=initial.center))return false;
+				if(integrated.linearCast&&integrated.center==initial.center&&plannedSquared>nativeTolerance*nativeTolerance) {
+					// Recover time traveled from the actual, completed cast displacement.
+					// Reject an off-axis or beyond-range endpoint. The solver's later
+					// correction is outside this measured physical segment.
+					fraction=std::clamp((double(delta.x)*planned.x+double(delta.y)*planned.y+double(delta.z)*planned.z)/plannedSquared,0.0,1.0);
+				}
+				if(std::abs(delta.x-fraction*planned.x)>nativeTolerance||std::abs(delta.y-fraction*planned.y)>nativeTolerance
+					||std::abs(delta.z-fraction*planned.z)>nativeTolerance)return false;
+				const auto rotation=FromJoltRotation(integrated.rotation);
+				const auto offset=integrated.rotation*actor.centerOffset;
+				output.sweepStart={FromJoltPosition(initial.center-offset),rotation};
+				output.sweepEnd={FromJoltPosition(resolved.center-offset),rotation};
+				if(!output.sweepStart.IsFinite()||!output.sweepEnd.IsFinite())return false;
+				output.worldHalfExtents=actor.halfExtents;
+				output.sweepLinearVelocity=FromJoltVector(integrated.active?integrated.velocity:JPH::Vec3::sZero());
+				output.sweepEndFraction=fraction;
+				output.discontinuityBefore=output.pre.pose!=output.sweepStart;
+				output.discontinuityAfter=output.post.pose!=output.sweepEnd;
+				return true;
+			}
+		private:
+			const JPH::PhysicsSystem& system;
+			std::vector<Actor> actors;
+			std::mutex boundaryMutex;
+			std::size_t observed=0;
+			bool ordered=true;
+		};
 
 		JPH::EMotionType ToJoltMotionType(PhysicsMotionType type) {
 			switch(type) {
@@ -1181,6 +1285,18 @@ namespace TerraEngine::Physics::Backend {
 			std::uint64_t stagingToken = 0U;
 		};
 
+		// Internal exact-step admission ledger, never a Water simulation clock.
+		PhysicsWorldHandle forceLedgerWorld{};
+		PhysicsTick latestCompletedStep=0,latestExternalAttempt=0;
+		std::uint64_t kinematicUpdateSerial=0,kinematicAuthoritySerial=0;
+		struct KinematicAuthority {
+			std::uint64_t commandId=0,authoritySerial=0,nextUpdateSerial=0;
+			PhysicsPose target,start;
+			PhysicsQuaternion providerTargetRotation;
+			PhysicsVector3 velocity,angularVelocity;
+			float duration=0;
+			bool continuation=false;
+		};
 		struct BodyRecord {
 			PhysicsBodyHandle handle;
 			TerraEngine::UUID objectId{};
@@ -1200,6 +1316,7 @@ namespace TerraEngine::Physics::Backend {
 			bool added = false;
 			std::uint64_t stagingToken = 0U;
 			std::uint32_t stableIndex = 0U;
+			std::optional<KinematicAuthority> kinematicAuthority;
 			PhysicsBackendBodyState retainedState;
 			PhysicsBodyStateChangeMask pendingChange = PhysicsBodyStateChangeMask::Created;
 			bool hasRetainedState = false;
@@ -1527,6 +1644,38 @@ namespace TerraEngine::Physics::Backend {
 			if(!HandleMatchesWorld(handle, worldConfiguration.world)) return nullptr;
 			auto found = bodies.find(HandleKey(handle));
 			return found != bodies.end() && found->second.handle == handle ? &found->second : nullptr;
+		}
+
+		bool ReadWaterBodyState(const BodyRecord& body,PhysicsBackendBodyState& state) {
+			auto& api=physicsSystem->GetBodyInterface();
+			state={};state.handle=body.handle;state.objectId=body.objectId;state.objectGeneration=body.objectGeneration;
+			state.componentGeneration=body.componentGeneration;state.stableIndex=body.stableIndex;state.motionType=body.motionType;state.mass=body.mass;
+			state.fields=PhysicsBodyStateFieldMask::Pose|PhysicsBodyStateFieldMask::LinearVelocity|PhysicsBodyStateFieldMask::AngularVelocity|PhysicsBodyStateFieldMask::Mass;
+			JPH::RVec3 position;JPH::Quat rotation;api.GetPositionAndRotation(body.bodyId,position,rotation);
+			state.pose={FromJoltPosition(position),FromJoltRotation(rotation)};
+			JPH::Vec3 linear,angular;api.GetLinearAndAngularVelocity(body.bodyId,linear,angular);
+			state.linearVelocity=FromJoltVector(linear);state.angularVelocity=FromJoltVector(angular);
+			state.waterCenterOfMassPosition=FromJoltPosition(api.GetCenterOfMassPosition(body.bodyId));
+			state.waterCenterOfMassValid=state.waterCenterOfMassPosition.IsFinite();
+			state.waterForcesSupported=body.added&&body.enabled&&body.motionType==PhysicsMotionType::Dynamic&&!body.fullyLocked;
+			const auto shape=api.GetShape(body.bodyId);
+			const JPH::Shape* leaf=shape.GetPtr();
+			std::size_t depth=0;
+			while(leaf&&leaf->GetType()==JPH::EShapeType::Decorated&&depth++<16)
+				leaf=static_cast<const JPH::DecoratedShape*>(leaf)->GetInnerShape();
+			// Jolt explicitly warns compound child overlap invalidates its volume.
+			// Admit only a single convex leaf with volume-preserving/scale wrappers.
+			if(leaf&&leaf->GetType()==JPH::EShapeType::Convex) {
+				state.waterDisplacedVolumeCubicMetres=shape->GetVolume();
+				// Keep the endpoints so Water can clip authored samples even for a collider whose mass center is offset.
+				const auto bounds=shape->GetWorldSpaceBounds(api.GetCenterOfMassTransform(body.bodyId),JPH::Vec3::sOne());
+				state.waterColliderMinYMetres=bounds.mMin.GetY();
+				state.waterColliderMaxYMetres=bounds.mMax.GetY();
+				state.waterVolumeValid=std::isfinite(state.waterDisplacedVolumeCubicMetres)&&state.waterDisplacedVolumeCubicMetres>0
+					&&std::isfinite(state.waterColliderMinYMetres)&&std::isfinite(state.waterColliderMaxYMetres)
+					&&state.waterColliderMinYMetres<state.waterColliderMaxYMetres;
+			}
+			return state.pose.IsFinite()&&state.linearVelocity.IsFinite()&&state.angularVelocity.IsFinite()&&state.waterCenterOfMassValid;
 		}
 
 		ConstraintRecord* FindConstraint(PhysicsConstraintHandle handle) {
@@ -2066,6 +2215,7 @@ namespace TerraEngine::Physics::Backend {
 				4096U, static_cast<std::size_t>(configuration.maximumContactConstraints) * 4U));
 			impl->physicsSystem->SetGravity(ToJoltVector(configuration.settings.gravity));
 			impl->worldConfiguration = configuration;
+			impl->forceLedgerWorld=configuration.world;impl->latestCompletedStep=impl->latestExternalAttempt=0;
 			impl->bodyOrderGeneration = 1U;
 			impl->lastEventDrainTick = 0U;
 			impl->rootResultHead = 0U;
@@ -4035,6 +4185,9 @@ namespace TerraEngine::Physics::Backend {
 			&& command.componentGeneration != record->componentGeneration)) {
 			return Rejected(PhysicsBackendErrorCode::StaleHandle, "The command targets an absent or stale Jolt body.");
 		}
+		// Even a rejected or suppressed later command conservatively retires
+		// this body's old trajectory authority before any provider write.
+		record->kinematicAuthority.reset();
 		if(command.effectiveTick != 0U) impl->contactListener.BeginTick(command.effectiveTick);
 		JPH::BodyInterface& bodies = impl->physicsSystem->GetBodyInterface();
 		switch(command.type) {
@@ -4093,14 +4246,29 @@ namespace TerraEngine::Physics::Backend {
 				bodies.GetPositionAndRotation(record->bodyId, currentPosition, currentRotation);
 				const PhysicsVector3 currentLinearVelocity = FromJoltVector(bodies.GetLinearVelocity(record->bodyId));
 				if(impl->NearlySame(PhysicsPose{FromJoltPosition(currentPosition), FromJoltRotation(currentRotation)}, motion->pose)
-					&& impl->NearlySame(currentLinearVelocity, PhysicsVector3{})) {
+					&& impl->NearlySame(currentLinearVelocity, PhysicsVector3{})
+					&& bodies.GetAngularVelocity(record->bodyId)==JPH::Vec3::sZero()) {
 					return Success("Unchanged kinematic target was suppressed.");
 				}
+				const JPH::Quat providerTargetRotation = ToJoltRotation(motion->pose.rotation);
 				bodies.MoveKinematic(
 					record->bodyId,
 					ToJoltPosition(motion->pose.position),
-					ToJoltRotation(motion->pose.rotation),
+					providerTargetRotation,
 					motion->duration);
+				if(command.commandId&&impl->kinematicAuthoritySerial!=UINT64_MAX&&impl->kinematicUpdateSerial!=UINT64_MAX) {
+					Impl::KinematicAuthority authority;authority.commandId=command.commandId;
+					authority.authoritySerial=++impl->kinematicAuthoritySerial;
+					authority.nextUpdateSerial=impl->kinematicUpdateSerial+1;
+					authority.start={FromJoltPosition(currentPosition),FromJoltRotation(currentRotation)};
+					authority.target=motion->pose;authority.duration=motion->duration;
+					// The raw target authenticates the command claim. Translation
+					// qualification compares the exact rotation Jolt receives.
+					authority.providerTargetRotation=FromJoltRotation(providerTargetRotation);
+					authority.velocity=FromJoltVector(bodies.GetLinearVelocity(record->bodyId));
+					authority.angularVelocity=FromJoltVector(bodies.GetAngularVelocity(record->bodyId));
+					record->kinematicAuthority=authority;
+				}
 				break;
 			}
 			if(command.type == PhysicsCommandType::SetVelocity) {
@@ -4143,7 +4311,30 @@ namespace TerraEngine::Physics::Backend {
 	}
 
 	PhysicsBackendResult JoltPhysicsBackend::Step(const PhysicsBackendStepRequest& request) {
+		return StepInternal(request,nullptr);
+	}
+	PhysicsBackendResult JoltPhysicsBackend::ReadWaterBodyStates(std::span<const PhysicsStepParticipant> participants,std::span<PhysicsBackendBodyState> output) {
 		std::lock_guard lock(impl->mutex);
+		if(output.size()<participants.size())return Rejected(PhysicsBackendErrorCode::InvalidArgument,"Water body read output is too small.");
+		for(const auto& participant:participants) {
+			const auto* body=impl->FindBody(participant.body);
+			if(!body||!body->added||!body->enabled||body->objectId!=participant.objectId||body->objectGeneration!=participant.objectGeneration
+				||body->componentGeneration!=participant.componentGeneration)return Rejected(PhysicsBackendErrorCode::OwnershipConflict,"Water body read owner is stale.");
+		}
+		for(std::size_t i=0;i<participants.size();++i)
+			if(!impl->ReadWaterBodyState(*impl->FindBody(participants[i].body),output[i]))return ProviderFailure("Water body property read is nonfinite.");
+		return Success();
+	}
+
+	PhysicsBackendResult JoltPhysicsBackend::StepWithExternalForces(const PhysicsBackendStepRequest& request,PhysicsStepExternalForces& work) {
+		return StepInternal(request,&work);
+	}
+	PhysicsBackendResult JoltPhysicsBackend::StepInternal(const PhysicsBackendStepRequest& request,PhysicsStepExternalForces* work) {
+		std::lock_guard lock(impl->mutex);
+		if(work) {work->forcesAccepted=work->completed=false;work->completedTick=0;}
+		if(work)for(auto& row:work->kinematicResults)row={};
+		if(work)for(auto& row:work->dynamicResults)row={};
+
 		const PhysicsBackendResult ready = impl->CheckReady();
 		if(!ready.Succeeded()) return ready;
 		if(impl->physicsSystem == nullptr || !HandleMatchesWorld(request.world, impl->worldConfiguration.world)
@@ -4151,10 +4342,161 @@ namespace TerraEngine::Physics::Backend {
 			|| request.collisionSteps == 0U) {
 			return Rejected(PhysicsBackendErrorCode::InvalidArgument, "The fixed-step request is invalid or stale.");
 		}
+		if(work) {
+			if(request.collisionSteps!=1||work->frame!=impl->worldConfiguration.frame||!work->frame.IsValid()
+				||work->pre.size()<work->participants.size()||work->post.size()<work->participants.size()
+				||work->forceCount>work->forces.size()||!std::isfinite(work->maximumLocalDistanceMetres)
+				||work->maximumLocalDistanceMetres<=0||work->maximumLocalDistanceMetres>8192.0)
+				return Rejected(PhysicsBackendErrorCode::InvalidArgument,"External step spans or exact frame are invalid.");
+			if(work->participants.empty()&&(work->observer||work->forceCount))
+				return Rejected(PhysicsBackendErrorCode::InvalidArgument,"Empty Water clock ticks cannot contain an observer or force terms.");
+			if(impl->forceLedgerWorld!=request.world||request.tick<=impl->latestCompletedStep||request.tick<=impl->latestExternalAttempt)
+				return Rejected(PhysicsBackendErrorCode::OwnershipConflict,"External force step is stale or already attempted.");
+			if((!work->kinematicClaims.empty()&&work->kinematicResults.size()<work->participants.size())
+				||work->kinematicClaims.size()>work->participants.size())
+				return Rejected(PhysicsBackendErrorCode::InvalidArgument,"Kinematic receipt spans exceed reserved participants.");
+			if(work->dynamicRequests.size()!=work->dynamicResults.size()
+				||(!work->dynamicRequests.empty()&&work->dynamicRequests.size()!=work->participants.size()))
+				return Rejected(PhysicsBackendErrorCode::InvalidArgument,"Dynamic receipt spans do not match participants.");
+			// Validate every immutable participant before reading output or writing
+			// the first force. A valid sibling cannot be partly admitted.
+			for(std::size_t i=0;i<work->participants.size();++i) {
+				const auto& p=work->participants[i];const auto* body=impl->FindBody(p.body);
+				if(!body||!body->added||!body->enabled||p.objectId==TerraEngine::EMPTY_UUID||!p.objectGeneration||!p.componentGeneration
+					||body->objectId!=p.objectId||body->objectGeneration!=p.objectGeneration||body->componentGeneration!=p.componentGeneration)
+					return Rejected(PhysicsBackendErrorCode::StaleHandle,"External participant lifetime is stale.");
+				if(!work->dynamicRequests.empty()&&(work->dynamicRequests[i]>1
+					|| (work->dynamicRequests[i]&&body->motionType!=PhysicsMotionType::Dynamic)))
+					return Rejected(PhysicsBackendErrorCode::InvalidArgument,"Dynamic trajectory requested for an incompatible participant.");
+				for(std::size_t j=0;j<i;++j) if(work->participants[j].body==p.body)
+					return Rejected(PhysicsBackendErrorCode::InvalidArgument,"External participants contain duplicate handles.");
+			}
+		}
+
 		try {
 			PhysicsBackendProfileScope profile("Physics: Jolt Fixed Step");
+			std::shared_ptr<JoltDynamicSweepObserver> dynamicObserver;
+			const auto readParticipants=[&](std::span<PhysicsBackendBodyState> output) {
+				if(!work) return true;
+				auto& bodies=impl->physicsSystem->GetBodyInterface();
+				for(std::size_t i=0;i<work->participants.size();++i) {
+					const auto* body=impl->FindBody(work->participants[i].body);
+					if(!impl->ReadWaterBodyState(*body,output[i]))return false;
+				}
+				return true;
+			};
+			if(work) {
+				if(!readParticipants(work->pre)) return Rejected(PhysicsBackendErrorCode::ProviderFailure,"External pre-step read is nonfinite.");
+				if(std::find(work->dynamicRequests.begin(),work->dynamicRequests.end(),1)!=work->dynamicRequests.end()) {
+					// Reserve all observation rows before any provider force is applied.
+#if defined(TERRAENGINE_JOLT_OBSERVED_STEP_JOBS)
+					dynamicObserver=std::make_shared<JoltDynamicSweepObserver>(*impl->physicsSystem,work->participants.size());
+#endif
+					for(std::size_t i=0;i<work->dynamicRequests.size();++i)if(work->dynamicRequests[i]) {
+						auto& row=work->dynamicResults[i];
+						row.participant=work->participants[i];
+						row.frame=work->frame;row.request=request;row.pre=work->pre[i];
+						row.status=PhysicsDynamicTrajectoryStatus::Unavailable;
+						if(dynamicObserver)dynamicObserver->Bind(i,impl->FindBody(row.participant.body)->bodyId);
+					}
+				}
+				for(std::size_t i=0;i<work->participants.size()&&!work->kinematicClaims.empty();++i) {
+					auto& proof=work->kinematicResults[i];const auto& participant=work->participants[i];
+					const auto claim=std::find_if(work->kinematicClaims.begin(),work->kinematicClaims.end(),[&](const auto& row){return row.participant.body==participant.body;});
+					if(claim==work->kinematicClaims.end())continue;
+					proof.participant=participant;proof.frame=work->frame;proof.request=request;
+					proof.commandId=claim->commandId;proof.acceptedBoundaryTick=claim->acceptedBoundaryTick;
+					proof.status=PhysicsKinematicTrajectoryStatus::Stale;
+					const auto* body=impl->FindBody(participant.body);
+					if(!body->kinematicAuthority)continue;
+					const auto& authority=*body->kinematicAuthority;const auto& pre=work->pre[i];
+					if(claim->commandId!=authority.commandId||claim->participant.objectId!=participant.objectId
+						||claim->participant.objectGeneration!=participant.objectGeneration||claim->participant.componentGeneration!=participant.componentGeneration
+						||claim->frame!=work->frame||claim->duration!=authority.duration||claim->target.position!=authority.target.position||claim->target.rotation!=authority.target.rotation
+						||impl->kinematicUpdateSerial==UINT64_MAX||authority.nextUpdateSerial!=impl->kinematicUpdateSerial+1
+						||pre.pose.position!=authority.start.position||pre.pose.rotation!=authority.start.rotation
+						||pre.linearVelocity!=authority.velocity||pre.angularVelocity!=authority.angularVelocity)continue;
+					proof.status=PhysicsKinematicTrajectoryStatus::Unsupported;
+					const auto& omega=pre.angularVelocity;
+					const auto& startRotation=pre.pose.rotation;
+					const auto& targetRotation=authority.providerTargetRotation;
+					const bool yawOnly=omega.y!=0&&omega.x==0&&omega.z==0&&startRotation.x==0&&startRotation.z==0
+						&&targetRotation.x==0&&targetRotation.z==0;
+					const bool fixedRotation=omega==PhysicsVector3{}&&startRotation==targetRotation;
+					if(body->motionType!=PhysicsMotionType::Kinematic||request.collisionSteps!=1||request.deltaTime!=authority.duration
+						||request.deltaTime>.1f||(!fixedRotation&&!yawOnly))continue;
+					bool constrained=false;for(const auto& [key,constraint]:impl->constraints)
+						if(constraint.added&&(constraint.bodyA==body->handle||constraint.bodyB==body->handle)){constrained=true;break;}
+					if(constrained)continue;
+					JPH::BodyLockRead locked(impl->physicsSystem->GetBodyLockInterface(),body->bodyId);
+					if(!locked.Succeeded()||locked.GetBody().GetMotionProperties()->GetAllowedDOFs()!=JPH::EAllowedDOFs::All)continue;
+					// A centered shape keeps its authored origin fixed during Jolt's rotation
+					// phase. Offset centers need their own swept-position proof.
+					if(yawOnly&&locked.GetBody().GetShape()->GetCenterOfMass()!=JPH::Vec3::sZero())continue;
+					const auto extent=locked.GetBody().GetShape()->GetWorldSpaceBounds(locked.GetBody().GetCenterOfMassTransform(),JPH::Vec3::sOne()).GetExtent();
+					proof.worldHalfExtents=FromJoltVector(extent);
+					if(!proof.worldHalfExtents.IsFinite()||proof.worldHalfExtents.x<=0||proof.worldHalfExtents.y<=0||proof.worldHalfExtents.z<=0)continue;
+					proof.participant=participant;proof.frame=work->frame;proof.request=request;proof.target=authority.target;proof.pre=pre;
+					proof.commandId=claim->commandId;proof.acceptedBoundaryTick=claim->acceptedBoundaryTick;proof.nativeAuthoritySerial=authority.authoritySerial;
+					proof.targetAccepted=true;proof.continuation=authority.continuation;
+				}
+				if(work->observer) {
+					work->forceCount=0;
+					const auto prepared=work->observer->Prepare(request,work->pre.first(work->participants.size()),work->forces,work->forceCount);
+					if(prepared!=PhysicsStepForcePreparation::Ready||work->forceCount>work->forces.size())
+						return Rejected(PhysicsBackendErrorCode::CapacityExceeded,"External force kernel rejected or exceeded reserved storage.");
+				}
+				for(const auto& force:work->forces.first(work->forceCount)) {
+					if(force.participantIndex>=work->participants.size()||!force.newtons.IsFinite()||!force.localFramePoint.IsFinite())
+						return Rejected(PhysicsBackendErrorCode::InvalidArgument,"External force term is invalid.");
+					const auto* body=impl->FindBody(work->participants[force.participantIndex].body);
+					if(body->motionType!=PhysicsMotionType::Dynamic||body->fullyLocked)
+						return Rejected(PhysicsBackendErrorCode::InvalidState,"External forces require a qualified dynamic body.");
+					const auto& p=force.localFramePoint;
+					if(double(p.x)*p.x+double(p.y)*p.y+double(p.z)*p.z>work->maximumLocalDistanceMetres*work->maximumLocalDistanceMetres)
+						return Rejected(PhysicsBackendErrorCode::InvalidArgument,"External force point exceeds exact local frame radius.");
+				}
+				// Check summed force/torque in double before any float accumulator
+				// write. Multiple individually finite terms must not overflow Jolt.
+				for(std::size_t participant=0;participant<work->participants.size();++participant) {
+					const auto* body=impl->FindBody(work->participants[participant].body);
+					const auto center=impl->physicsSystem->GetBodyInterface().GetCenterOfMassPosition(body->bodyId);
+					double fx=0,fy=0,fz=0,tx=0,ty=0,tz=0;
+					for(const auto& force:work->forces.first(work->forceCount)) if(force.participantIndex==participant) {
+						const double x=double(force.localFramePoint.x)-center.GetX(),y=double(force.localFramePoint.y)-center.GetY(),z=double(force.localFramePoint.z)-center.GetZ();
+						fx+=force.newtons.x;fy+=force.newtons.y;fz+=force.newtons.z;
+						tx+=y*force.newtons.z-z*force.newtons.y;ty+=z*force.newtons.x-x*force.newtons.z;tz+=x*force.newtons.y-y*force.newtons.x;
+						// Validate every prefix: later cancellation must not hide an
+						// intermediate overflow in Jolt's sequential AddForce calls.
+						for(double value:{fx,fy,fz,tx,ty,tz}) if(!std::isfinite(value)||std::abs(value)>double(std::numeric_limits<float>::max())*.5)
+							return Rejected(PhysicsBackendErrorCode::InvalidArgument,"External batch force or torque exceeds finite accumulator range.");
+					}
+				}
+				// No allocations, owner lookup failures or validation remain between
+				// first AddForce and actual Update. Jolt integrates Newtons once; no dt multiplier.
+				impl->latestExternalAttempt=request.tick;
+				work->forcesAccepted=!work->participants.empty();
+				// Force activation callbacks belong to this tick, before Update.
+				impl->contactListener.BeginTick(request.tick);
+				auto& bodies=impl->physicsSystem->GetBodyInterface();
+				for(const auto& force:work->forces.first(work->forceCount)) {
+					const auto* body=impl->FindBody(work->participants[force.participantIndex].body);
+					bodies.AddForce(body->bodyId,ToJoltVector(force.newtons),ToJoltPosition(force.localFramePoint),force.wake?JPH::EActivation::Activate:JPH::EActivation::DontActivate);
+				}
+			}
+
 			const std::size_t firstNewEvent = impl->pendingEvents.size();
 			impl->contactListener.BeginTick(request.tick);
+			// One serial for the one actual world Update, never one per actor.
+			if(impl->kinematicUpdateSerial!=UINT64_MAX)++impl->kinematicUpdateSerial;
+			struct ObserverRegistration {
+				PhysicsJobAdapter* adapter=nullptr;
+				~ObserverRegistration(){if(adapter)adapter->SetStepObserver({});}
+			} registration;
+			if(dynamicObserver) {
+				registration.adapter=impl->jobAdapter.get();
+				registration.adapter->SetStepObserver(dynamicObserver);
+			}
 			const JPH::EPhysicsUpdateError errors = impl->physicsSystem->Update(
 				request.deltaTime,
 				static_cast<int>(request.collisionSteps),
@@ -4178,6 +4520,43 @@ namespace TerraEngine::Physics::Backend {
 			if(errors != JPH::EPhysicsUpdateError::None) {
 				return ProviderFailure("Jolt exhausted one or more configured contact/body-pair capacities.");
 			}
+			if(work&&!readParticipants(work->post)) return ProviderFailure("External post-step read is nonfinite.");
+			if(dynamicObserver&&impl->CheckProviderHealth()&&impl->kinematicUpdateSerial!=UINT64_MAX) {
+				for(std::size_t i=0;i<work->dynamicRequests.size();++i)if(work->dynamicRequests[i]) {
+					auto& proof=work->dynamicResults[i];
+					proof.post=work->post[i];
+					if(!dynamicObserver->Read(i,request.deltaTime,proof))continue;
+					proof.nativeAuthoritySerial=impl->kinematicUpdateSerial;
+					proof.completed=true;proof.status=PhysicsDynamicTrajectoryStatus::Completed;
+				}
+			}
+			if(work&&!work->kinematicClaims.empty()&&impl->CheckProviderHealth())
+				for(std::size_t i=0;i<work->participants.size();++i) {
+					auto& proof=work->kinematicResults[i];if(!proof.targetAccepted)continue;
+					const auto& post=work->post[i];auto* body=impl->FindBody(proof.participant.body);
+					if(post.motionType!=PhysicsMotionType::Kinematic||post.angularVelocity!=proof.pre.angularVelocity
+						||post.linearVelocity!=proof.pre.linearVelocity)continue;
+					// Jolt applies AddRotationStep before its linear translation. Check
+					// the exact native rotation so a corrected pose cannot certify the line.
+					const auto& before=proof.pre.pose.rotation;
+					const JPH::Quat start(before.x,before.y,before.z,before.w);
+					const auto angle=ToJoltVector(proof.pre.angularVelocity)*request.deltaTime;
+					const auto length=angle.Length();
+					const auto expected=length>1.0e-6f?(JPH::Quat::sRotation(angle/length,length)*start).Normalized():start;
+					if(post.pose.rotation!=FromJoltRotation(expected))continue;
+					proof.post=post;proof.completed=true;proof.status=PhysicsKinematicTrajectoryStatus::Completed;
+					// Native fixed velocity persists until another ordinary command.
+					// Retain only this exact actual post owner for the next Update.
+					if(body&&body->kinematicAuthority&&impl->kinematicUpdateSerial!=UINT64_MAX) {
+						body->kinematicAuthority->start=post.pose;body->kinematicAuthority->nextUpdateSerial=impl->kinematicUpdateSerial+1;
+						body->kinematicAuthority->continuation=true;
+					}
+				}
+			if(impl->CheckProviderHealth()) {
+				impl->latestCompletedStep=std::max(impl->latestCompletedStep,request.tick);
+				if(work) {work->completed=true;work->completedTick=request.tick;}
+			}
+
 			return impl->CheckProviderHealth()
 				? Success("The Jolt fixed step completed and all jobs joined.")
 				: ProviderFailure("Jolt reported a fatal failure during simulation.", true);

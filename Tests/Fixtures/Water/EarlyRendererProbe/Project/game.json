@@ -1,0 +1,6 @@
+{
+  "gameId": "water-early-renderer-probe-v1",
+  "name": "WaterEarlyProbe",
+  "startupScene": "Scenes/EarlyWater.tescene",
+  "version": "1.0.0"
+}

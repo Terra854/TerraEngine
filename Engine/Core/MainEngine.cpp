@@ -34,6 +34,9 @@
 #include "Scene/RuntimeLayout.h"
 #include "Scene/WorldSpatialSystem.h"
 #include "Scene/WorldStreamingSystem.h"
+#include "Water/WaterSystem.h"
+#include "Scripting/WaterSourceManagedHost.h"
+#include "Scripting/WaterBodyManagedHost.h"
 #include "Navigation/Agents/NavigationAgentCommandSystem.h"
 #include "Navigation/Agents/NavigationAgentSystem.h"
 #include "Locomotion/LocomotionSystem.h"
@@ -52,6 +55,7 @@
 #include "Utilities/PlatformUtils.h"
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 #include "Tests/Support/PostProcessing/GameViewTemporalReplayCoordinator.h"
+#include "Tests/Support/Water/WaterPerformanceGpu.h"
 #endif
 
 #include <algorithm>
@@ -424,6 +428,13 @@ void Engine::InitializeImpl()
 		std::erase(physicsDeclaration.before, "UISystem");
 	}
 	RegisterEngineSystem(systems, systemScheduler, physicsSystem, std::move(physicsDeclaration));
+	// Water captures flushed authoring before Physics and publishes after it.
+	// Both boundaries also run in a headless host so sampling has the same owner.
+	auto& waterSystem = TerraEngine::Water::WaterSystem::Instance();
+	// Both Play and exported games advance Water from the real fixed-step
+	// provider. The editor's independent Edit preview remains frame-driven.
+	waterSystem.EnableRuntimePhysics(true);
+	RegisterEngineSystem(systems, systemScheduler, waterSystem, waterSystem.SchedulerDeclaration());
 
 	// Terrain residency and CPU-derived collision data are simulation inputs, not
 	// renderer features, so both host modes need this chain. Register it only
@@ -665,6 +676,10 @@ bool Engine::Update(float deltaTime)
 	// enter game performance captures.
 	TerraEngine::Profiling::Profiler& profiler = TerraEngine::Profiling::Profiler::Instance();
 	const bool playModeFrame = ScriptingSystem::Instance().IsRunning();
+	// Paused Play still belongs to gameplay. The edit-only preview clock is
+	// detached from Physics and never advances the runtime timeline.
+	TerraEngine::Water::WaterSystem::Instance().SetClockMode(editorMode && !playModeFrame
+		? TerraEngine::Water::WaterClockMode::EditPreview : TerraEngine::Water::WaterClockMode::Runtime);
 	bool profilerFrameEntered = false;
 	try {
 		profiler.BeginLatestEngineFrameTiming();
@@ -687,13 +702,22 @@ bool Engine::Update(float deltaTime)
 			TerraEngine::Scheduling::ClearPublishedEcsGraphFrameSummaries();
 		}
 
-		const TerraEngine::Scheduling::ScheduleSummary& schedulerSummary = systemScheduler.ExecuteFrame(scheduledDeltaTime, [this](const TerraEngine::Scheduling::MutationFlushPoint& flushPoint) {
+		const auto sourceSnapshotFrame = ScriptingSystem::Instance().GetRuntimeTimeSnapshot().frameCount;
+		const TerraEngine::Scheduling::ScheduleSummary& schedulerSummary = systemScheduler.ExecuteFrame(scheduledDeltaTime,
+			[this, sourceSnapshotFrame](const TerraEngine::Scheduling::MutationFlushPoint& flushPoint) {
 			TerraEngine::Scheduling::MutationFlushRuntimeState state;
 			TerraEngine::Scene::SceneMutationQueue& queue = TerraEngine::Scene::SceneMutationQueue::Instance();
 			TerraEngine::Scene::SceneMutationBatchResult result;
 			const bool sameFramePhysicsConsumer = TerraEngine::Scheduling::SameFramePhysicsPublicationConsumerActive();
 			const bool deferredAfterPhysics = flushPoint.name == "After Physics" && !sameFramePhysicsConsumer;
 			const bool spatialOnlyBoundary = flushPoint.name == "Before Physics";
+			// Admit copied source commands at the existing scripting barrier,
+			// immediately before its ordinary transactional flush.
+			if (flushPoint.name == "After Scripting")
+			{
+				TerraEngine::Water::ManagedSource::DispatchRuntimeSourceRequestsProtected();
+				TerraEngine::Water::ManagedBody::DispatchRuntimeBodyRequestsProtected();
+			}
 			if (!deferredAfterPhysics && !spatialOnlyBoundary && !queue.Empty()) {
 				// Structural scene mutations are applied only at declared flush
 				// points so systems that iterate hierarchy/component data never
@@ -704,6 +728,12 @@ bool Engine::Update(float deltaTime)
 					TerraEngine::Navigation::NavigationProtectedBoundary::Scene,
 					ObjectManager::instance().GetSceneGeneration());
 				state.message = result.applied ? "Scene mutation queue flushed." : "Scene mutation queue rejected one or more requests.";
+			}
+			if (flushPoint.name == "After Scene" || flushPoint.name == "After Scripting")
+			{
+				TerraEngine::Water::WaterSystem::Instance().RevalidateRuntimeScene(ObjectManager::instance().GetSceneGeneration());
+				TerraEngine::Water::ManagedSource::CaptureRuntimeSourcesProtected(sourceSnapshotFrame);
+				TerraEngine::Water::ManagedBody::CaptureRuntimeBodiesProtected(sourceSnapshotFrame);
 			}
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 			// The opt-in replay applies typed fixture input after the scripting flush.
@@ -1014,6 +1044,12 @@ bool Engine::Update(float deltaTime)
 	// Simple pacing to avoid a busy loop when no systems perform a
 	// blocking wait. Sleep for a tiny duration based on the measured
 	// delta time to yield time slices back to the OS.
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// The reference launcher times the actual displayed stream without an
+	// application sleep cap. Ordinary editor and export runs keep pacing.
+	if (!editorMode && TerraEngine::TestSupport::WaterPerformanceGpu::ReferenceUncappedRequested())
+		return true;
+#endif
 	const auto sleepDuration = std::chrono::duration<double>(std::max(0.0, 0.001 - (double)deltaTime));
 	if (sleepDuration.count() > 0.0) {
 		std::this_thread::sleep_for(sleepDuration);

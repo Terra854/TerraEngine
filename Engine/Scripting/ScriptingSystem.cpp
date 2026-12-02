@@ -2,6 +2,9 @@
 
 #include "ScriptingSystem.h"
 #include "ScriptGlue.h"
+#include "Scripting/WaterSourceManagedHost.h"
+#include "Scripting/WaterBodyManagedHost.h"
+#include "Water/WaterSystem.h"
 
 #include "Core/Logger/Logger.h"
 #include "Core/Object/ObjectManager.h"
@@ -1481,6 +1484,11 @@ void ScriptingSystem::SetRunning(bool running)
 		// at this protected lifecycle boundary rather than leaking into fresh Play.
 		TerraEngine::Locomotion::LocomotionSystem::Instance().RevokeAll();
 	}
+	// The authority changes with Play lifecycle, never with pause or a
+	// temporary frame scheduling decision. Old snapshots are revoked first.
+	TerraEngine::Water::WaterSystem::Instance().RevokeRuntimePublication();
+	if (running) { TerraEngine::Water::ManagedSource::BeginRuntimeAuthorityProtected(); TerraEngine::Water::ManagedBody::BeginRuntimeAuthorityProtected(); }
+	else { TerraEngine::Water::ManagedSource::EndRuntimeAuthorityProtected(); TerraEngine::Water::ManagedBody::EndRuntimeAuthorityProtected(); }
 	m_Running = running;
 
 	if (!m_Running)
@@ -1602,6 +1610,9 @@ void ScriptingSystem::Update(float deltaTime) {
 
 
 void ScriptingSystem::Shutdown() {
+	TerraEngine::Water::WaterSystem::Instance().RevokeRuntimePublication();
+	TerraEngine::Water::ManagedSource::EndRuntimeAuthorityProtected();
+	TerraEngine::Water::ManagedBody::EndRuntimeAuthorityProtected();
 	ClearGameplayAssembly();
 
 	// Reset export-mode caches so a later engine session in the same process
@@ -1692,9 +1703,11 @@ TerraEngine::Scheduling::SystemDeclaration ScriptingSystem::SchedulerDeclaration
 	// Managed event delivery copies the previous protected animation callback
 	// batch. Name that exact scheduler resource so startup validation can prove
 	// the handoff exists instead of relying on an unregistered aggregate label.
-	declaration.reads = { "SceneGraph", "Resources", "RuntimeTime",
+	declaration.reads = { "SceneGraph", "Resources", "RuntimeTime", "WaterSourceAuthoringSnapshots", "WaterSourceAuthoringReceipts", "WaterBodyAuthoringSnapshots", "WaterBodyAuthoringReceipts", "WaterBodyImpulseReceipts",
 		// Settings queries retain the most recent immutable renderer publication.
 		"GraphicsSettingsEffectiveSnapshots",
+		// Managed sampling retains the last completed Water publication.
+		"WaterPublication", "WaterRuntimeReadAccess",
 		// The authored camera/effect bridge has its own copied publications and
 		// scene outcomes; ordinary graphics snapshots do not cover these reads.
 		"PostProcessAuthoringPublications", "PostProcessAuthoringSceneReceipts",
@@ -1710,7 +1723,7 @@ TerraEngine::Scheduling::SystemDeclaration ScriptingSystem::SchedulerDeclaration
 		TerraEngine::Scheduling::kResourceAnimationAuthorityFrame,
 		TerraEngine::Scheduling::kResourceAnimationRuntimeState,
 		TerraEngine::Scheduling::kResourceAnimationRagdollMappings };
-	declaration.writes = { "Scripting", "ObjectManager", "SceneMutationQueue", "RuntimeTimeQueue",
+	declaration.writes = { "WaterBodyAuthoringRequests", "WaterBodyImpulseRequests", "WaterSourceAuthoringRequests", "Scripting", "ObjectManager", "SceneMutationQueue", "RuntimeTimeQueue",
 		"GraphicsSettingsRequestQueue", TerraEngine::Scheduling::kResourceRuntimeRenderSettingsQueue,
 		"PostProcessAuthoringRequestQueue",
 		TerraEngine::Scheduling::kResourceLocomotionCommands,
@@ -2415,6 +2428,9 @@ void ScriptingSystem::InitializeExportMode(const ManagedVTable& vtable) {
 		TERRAENGINE_LOG(LogLevel::Error, "Export VTable getScriptCount pointer is null!");
 	}
 
+	TerraEngine::Water::WaterSystem::Instance().RevokeRuntimePublication();
+	TerraEngine::Water::ManagedSource::BeginRuntimeAuthorityProtected();
+	TerraEngine::Water::ManagedBody::BeginRuntimeAuthorityProtected();
 	m_Running = true;
 	TERRAENGINE_LOG(LogLevel::Info, "Scripting System (export mode) initialized successfully.");
 }

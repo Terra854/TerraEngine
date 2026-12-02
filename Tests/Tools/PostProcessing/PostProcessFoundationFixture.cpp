@@ -507,7 +507,13 @@ namespace
 			Require(Pixel(processed, extent.x / 2, extent.y / 2) != Pixel(composited, extent.x / 2, extent.y / 2), "Processed camera stage contains the HUD.");
 		}
 		auto unsupported = *firstView.graphicsSettings;
+		// Native preparation may have materialized the default AA slot. Replace
+		// it instead of appending a conflicting duplicate after a valid value.
+		std::erase_if(unsupported.values,[](const auto& value){return value.id==GraphicsSettingId::AntiAliasingMode;});
 		unsupported.values.push_back({GraphicsSettingId::AntiAliasingMode, std::uint32_t{999}});
+		GraphicsAAConfiguration invalidAA;
+		Require(ResolveGraphicsAAConfiguration(unsupported.values,invalidAA)!=GraphicsRequestReason::None,
+			"Negative fixture did not contain a sole invalid AA value.");
 		std::string rejectedReason;
 		Require(!owner.context.PrepareFixedExposureView(firstView, unsupported, rejectedReason) && !rejectedReason.empty(), "Unsupported plan did not reject preparation.");
 		const auto preserved = Read(owner.context, "preserved-" + suffix, type, dedicated, frame, extent, RenderCaptureImageStage::Processed);
@@ -578,6 +584,37 @@ namespace
 				{"diagnostics", DiagnosticEvidence(correlatedRejection)}}}};
 		++frame;
 		return result;
+	}
+
+	Json RunIdentityProcessedStageCase(ContextOwner& owner,std::uint64_t& frame)
+	{
+		// Real MSAA-only preparation needs a staging chain while Raw and
+		// Processed remain identical. HUD must still be composed afterwards.
+		constexpr glm::uvec2 extent{321u,181u};
+		Require(owner.editor,"Identity stage regression uses the actual editor Game output.");
+		const std::array values{GraphicsSettingValue{GraphicsSettingId::ExposureMode,std::uint32_t{0}},
+			GraphicsSettingValue{GraphicsSettingId::AntiAliasingMode,std::uint32_t{4}}};
+		owner.context.BeginFrame();
+		auto input=View(owner.context,frame,RenderViewType::Game,RenderOutputKind::GameView,2u,extent,0.0f,true,false,values);
+		const auto plan=BuildPostProcessGraphSettings(*input.graphicsSettings);
+		Require(plan.executionAvailable&&plan.coverageAA&&!plan.spatialAA&&!plan.temporalResolve&&!plan.hdrCamera&&!plan.toneAndGrade&&!plan.customStages,
+			"Identity-stage regression did not prepare the intended native coverage-only chain.");
+		Draw(owner,Publication(owner.context,frame,{std::move(input)}));
+		const auto suffix=std::to_string(frame);
+		const auto raw=Read(owner.context,"identity-raw-"+suffix,RenderViewType::Game,false,frame,extent,RenderCaptureImageStage::Raw);
+		const auto processed=Read(owner.context,"identity-processed-"+suffix,RenderViewType::Game,false,frame,extent,RenderCaptureImageStage::Processed);
+		const auto composited=Read(owner.context,"identity-composited-"+suffix,RenderViewType::Game,false,frame,extent,RenderCaptureImageStage::Composited);
+		Require(raw.result.requestId!=processed.result.requestId&&raw.result.imageStage==RenderCaptureImageStage::Raw&&processed.result.imageStage==RenderCaptureImageStage::Processed,
+			"Shared physical identity must retain distinct requested capture stage receipts.");
+		Require(raw.result.backendTarget->targetGeneration==processed.result.backendTarget->targetGeneration
+			&&raw.result.graphicsSettingsRevision==processed.result.graphicsSettingsRevision&&raw.pixels.rgba==processed.pixels.rgba,
+			"Identity Raw/Processed captures lost exact retained owner, revision or pixels.");
+		ExpectColor(Pixel(composited,extent.x/2,extent.y/2),{0.2f,0.4f,0.1f},"Identity composition changed the normal HUD.");
+		Require(composited.result.overlaysIncluded&&Pixel(raw,extent.x/2,extent.y/2)!=Pixel(composited,extent.x/2,extent.y/2),
+			"HUD must remain exclusive to the composited output.");
+		Json evidence{{"scope","ActualNativeCoverageOnlyIdentityStages"},{"frameId",frame},{"raw",CaptureEvidence(raw)},
+			{"processed",CaptureEvidence(processed)},{"composited",CaptureEvidence(composited)},{"status","PixelsChecked"}};
+		++frame;return evidence;
 	}
 
 	// Full-chain cases retain the same native preparation/publication/capture
@@ -2000,6 +2037,7 @@ int main(int count, char** arguments)
 					std::uint64_t frame = 1;
 					if(editor)
 					{
+						evidence["identityProcessedStages"]=RunIdentityProcessedStageCase(owner,frame);
 						evidence["cases"].push_back(RunCase(owner, frame, RenderViewType::Scene, -1.0f, false, false, kExtent));
 						evidence["cases"].push_back(RunCase(owner, frame, RenderViewType::Scene, 0.5f, false, false, kExtent));
 						evidence["cases"].push_back(RunCase(owner, frame, RenderViewType::Scene, 0.5f, false, false, kExtent, true));

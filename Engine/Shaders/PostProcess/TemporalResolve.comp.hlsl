@@ -6,6 +6,15 @@
 //   currentRasterUV = outputUV + currentJitterUV
 //   previousHistoryUV = currentRasterUV + motion.xy - previousJitterUV
 // Do not add or subtract another jitter delta in the native producer/consumer.
+#ifndef TEMPORAL_CURRENT_ONLY_FALLBACK
+#define TEMPORAL_CURRENT_ONLY_FALLBACK 0
+#endif
+#ifndef TEMPORAL_WATER_COVERAGE
+#define TEMPORAL_WATER_COVERAGE 0
+#endif
+#if TEMPORAL_CURRENT_ONLY_FALLBACK && TEMPORAL_WATER_COVERAGE
+#error Current-only fallback must not claim or bind a Water mask.
+#endif
 [[vk::binding(0,0)]] Texture2D<float4> currentColor;
 [[vk::binding(1,0)]] Texture2D<float> currentDepth;
 [[vk::binding(2,0)]] Texture2D<float4> currentMotion;
@@ -36,6 +45,9 @@ struct TemporalResolveConstants
 
 int2 BoundPixel(int2 pixel,uint2 extent) { return clamp(pixel,int2(0,0),int2(extent)-1); }
 bool FiniteDepth(float depth) { return isfinite(depth)&&depth>=0.0f&&depth<=1.0f; }
+#if TEMPORAL_WATER_COVERAGE
+#include "WaterHistoryTemporal.hlsli"
+#endif
 float4 ReconstructCurrent(float2 rasterUV,uint2 extent,out bool valid)
 {
 	// The same reconstruction is used on reset, rejected history and the valid
@@ -120,6 +132,10 @@ void main(uint3 tid:SV_DispatchThreadID)
 	float2 currentJitter=all(isfinite(temporal.currentJitterUV))?temporal.currentJitterUV:float2(0,0);
 	float2 currentRasterUV=outputUV+currentJitter;
 	bool currentValid=false;float4 current=ReconstructCurrent(currentRasterUV,sourceSize,currentValid);
+
+#if TEMPORAL_WATER_COVERAGE
+	bool waterHistoryBlocked=WaterHistoryBlocksFootprint(currentRasterUV,sourceSize);
+#endif
 	bool currentDimensions=all(sourceSize==temporal.internalExtent)&&all(depthSize==sourceSize)&&all(motionSize==sourceSize)
 		&&all(outputSize==temporal.outputExtent)&&all(nextDepthSize==outputSize);
 	int2 selected=int2(0,0);float selectedDepth=-1;
@@ -149,21 +165,53 @@ void main(uint3 tid:SV_DispatchThreadID)
 			{
 				bool valid;
 				const float4 tap=ReconstructCurrent(currentRasterUV+float2(offsets[axis])*subpixelSpan,sourceSize,valid);
-				if(valid){accumulated+=tap;validTaps+=1;}
+				if(valid){accumulated+=tap;validTaps+=1;
+#if TEMPORAL_WATER_COVERAGE
+					waterHistoryBlocked=waterHistoryBlocked||WaterHistoryBlocksFootprint(currentRasterUV+float2(offsets[axis])*subpixelSpan,sourceSize);
+#endif
+				}
 			}
 			if(validTaps>0)current=lerp(current,accumulated/validTaps,0.55f);
 		}
 	}
+#if TEMPORAL_CURRENT_ONLY_FALLBACK
+	// This family has no mask resource. Native preflight prepares it in advance,
+	// and only a genuine unsupported-sidecar receipt may select runtime flag2.
+	bool forceCurrentOnly=(temporal.flags&2u)!=0u;
+#endif
 	// -1 is an explicit invalid history-depth sentinel, outside normalized depth.
+#if TEMPORAL_CURRENT_ONLY_FALLBACK
+	if(all(tid.xy<nextDepthSize))nextHistoryDepth[tid.xy]=(geometryValid&&!forceCurrentOnly)?selectedDepth:-1.0f;
+#elif TEMPORAL_WATER_COVERAGE
+	if(all(tid.xy<nextDepthSize))nextHistoryDepth[tid.xy]=(geometryValid&&!waterHistoryBlocked)?selectedDepth:-1.0f;
+#else
 	if(all(tid.xy<nextDepthSize))nextHistoryDepth[tid.xy]=geometryValid?selectedDepth:-1.0f;
+#endif
 	resolvedColor[tid.xy]=current;
 	bool controlsValid=isfinite(temporal.historyWeight)&&isfinite(temporal.absoluteDepthTolerance)
 		&&isfinite(temporal.relativeDepthTolerance)&&isfinite(temporal.neighborhoodDepthTolerance)
 		&&temporal.absoluteDepthTolerance>=0&&temporal.relativeDepthTolerance>=0&&temporal.neighborhoodDepthTolerance>=0
-		&&all(isfinite(temporal.currentJitterUV))&&all(isfinite(temporal.previousJitterUV))&&(temporal.flags&~1u)==0&&temporal.reserved0==0&&temporal.reserved1==0;
+		&&all(isfinite(temporal.currentJitterUV))&&all(isfinite(temporal.previousJitterUV))
+#if TEMPORAL_CURRENT_ONLY_FALLBACK
+		&&(temporal.flags&~3u)==0
+#else
+		&&(temporal.flags&~1u)==0
+#endif
+#if TEMPORAL_WATER_COVERAGE
+		&&(temporal.reserved0==1||temporal.reserved0==4)&&temporal.reserved1==1;
+#else
+		&&temporal.reserved0==0&&temporal.reserved1==0;
+#endif
 	// Every invalidation returns the exact already-computed current reconstruction,
 	// including its alpha. Old extent/history pixels are never read as substitutes.
-	if(!currentDimensions||!currentValid||!geometryValid||!controlsValid||temporal.historyValid==0
+	if(!currentDimensions||!currentValid||!geometryValid||!controlsValid
+#if TEMPORAL_CURRENT_ONLY_FALLBACK
+		||forceCurrentOnly
+#endif
+#if TEMPORAL_WATER_COVERAGE
+		||waterHistoryBlocked
+#endif
+		||temporal.historyValid==0
 		||temporal.historyWeight<=0||any(historySize!=outputSize)||any(historyDepthSize!=outputSize))return;
 	float4 motion=currentMotion.Load(int3(selected,0));
 	if(!all(isfinite(motion))||motion.w<0.5f||!FiniteDepth(motion.z))return;

@@ -1,6 +1,12 @@
+#include "Water/WaterContactImpulse.h"
+#include "Water/WaterNativeContactPublication.h"
 // PhysicsSystem.cpp - seven declared workloads over the shared Jolt 5.6 world.
 
 #include "PhysicsSystem.h"
+#include "Water/WaterPhysicsRuntimeBridge.h"
+#include "Water/WaterSourceRuntime.h"
+#include "Water/WaterActorInput.h"
+#include "Water/WaterActorForceFactory.h"
 #include "PhysicsReviewTestAccess.h"
 
 #include "Animation/Ragdoll/RagdollActivation.h"
@@ -46,6 +52,26 @@
 namespace TerraEngine::Physics {
 	namespace {
 		using Clock = std::chrono::steady_clock;
+		// The native force kernel cannot apply a force to an actor that opted
+		// into pose/contact observation only, even if its delegate emits a bug.
+		class WaterPermissionObserver final : public Water::WaterPhysicsBoundObserver {
+		public:
+			WaterPermissionObserver(std::unique_ptr<Water::WaterPhysicsBoundObserver> delegate,std::vector<std::uint8_t> allowed)
+				:delegate(std::move(delegate)),allowed(std::move(allowed)){}
+			bool Bind(const Water::WaterPhysicsDispatch& dispatch) noexcept override {return delegate->Bind(dispatch);}
+			Backend::PhysicsStepForcePreparation Prepare(const Backend::PhysicsBackendStepRequest& request,
+				std::span<const Backend::PhysicsBackendBodyState> pre,std::span<Backend::PhysicsStepForceAtPoint> terms,std::size_t& count) noexcept override {
+				const auto result=delegate->Prepare(request,pre,terms,count);
+				if(result!=Backend::PhysicsStepForcePreparation::Ready)return result;
+				if(count>terms.size()||pre.size()!=allowed.size())return Backend::PhysicsStepForcePreparation::Capacity;
+				for(const auto& term:terms.first(count))if(term.participantIndex>=allowed.size()||!allowed[term.participantIndex])return Backend::PhysicsStepForcePreparation::Rejected;
+				return result;
+			}
+		private:
+			std::unique_ptr<Water::WaterPhysicsBoundObserver> delegate;
+			std::vector<std::uint8_t> allowed;
+		};
+
 
 		// Successful tagged Physics teardown, not a live Animation component,
 		// supplies retirement authority. This private marker only satisfies the
@@ -163,6 +189,7 @@ namespace TerraEngine::Physics {
 	}
 
 	struct PhysicsSystem::Impl {
+		struct FrameBackendRecord;
 		struct FrameWorkloadActivation {
 			bool snapshot = false;
 			bool prepare = false;
@@ -355,7 +382,7 @@ namespace TerraEngine::Physics {
 			// A guarded controller keeps the protected commit boundary active
 			// before a predicted step, even without a newly queued command.
 			activation.commandCommit = preparationWork
-				|| (activation.simulate && (!retainedGuardedTargets.empty()
+				|| (activation.simulate && (waterInput || !retainedGuardedTargets.empty()
 					|| !retainedRootIntervals.empty()));
 			activation.extract = activation.simulate;
 			activation.publish = activation.extract;
@@ -469,6 +496,8 @@ namespace TerraEngine::Physics {
 			world.BeginStopping();
 			world.BeginDraining();
 			const Backend::PhysicsBackendResult destroyed = backend->DestroyWorld(handle);
+			waterInput.reset();waterValidatedInput.reset();waterOutput.reset();waterCoordinator.reset();waterKinematicCommands.clear();
+			deferredKinematicCommands.clear();nextDeferredKinematicCommand=0;
 			// Provider handles cannot cross a world-generation boundary. The terrain
 			// collision system retains the desired recipe and republishes fresh handles
 			// after StartWorldLocked creates the replacement world.
@@ -2277,6 +2306,7 @@ namespace TerraEngine::Physics {
 			CommitSecondaryFrameBodiesLocked();
 			CommitRagdollRequestsLocked();
 			commandResults.clear();
+			CancelUnsteppedKinematicCommandsLocked();
 			struct StagedBody {
 				TerraEngine::UUID objectId{};
 				RuntimeBody runtime;
@@ -2903,9 +2933,23 @@ namespace TerraEngine::Physics {
 			const PhysicsTick inclusiveTick = !plannedSteps.requests.empty()
 				? plannedSteps.requests.back().tick
 				: world.Timing().tick;
+			const PhysicsTick firstStepTick = plannedSteps.requests.empty()
+				? inclusiveTick : plannedSteps.requests.front().tick;
 			PhysicsCommandBatch batch = world.MergeCommands(inclusiveTick);
 			diagnosticCounters.commandCount += batch.commands.size();
-			for(const PhysicsCommand& command : batch.commands) {
+			if(waterInput&&!waterInput->bodies.empty())waterKinematicCommands.reserve(256);
+			std::erase_if(waterKinematicCommands,[&](const auto& claim){
+				const auto* body=FindRuntimeBodyLocked(claim.participant.objectId,claim.frame);
+				return !waterInput||!body||body->body!=claim.participant.body
+					||std::none_of(waterInput->bodies.begin(),waterInput->bodies.end(),[&](const auto& intent){return intent.objectId==claim.participant.objectId&&intent.expectedFrame==claim.frame&&!intent.requiresForces;});});
+			for(PhysicsCommand& command : batch.commands) {
+				if(command.type==PhysicsCommandType::SetKinematicTarget) {
+					// Freeze queue order here, but do not offer a later pose to Jolt
+					// before the earlier fixed steps in a hitch have completed.
+					if(command.effectiveTick>firstStepTick)deferredKinematicCommands.push_back(std::move(command));
+					else ApplyKinematicCommandLocked(command,firstStepTick);
+					continue;
+				}
 				Backend::PhysicsBackendResult result;
 				if(IsCharacterMotionCommand(command)) {
 					const PhysicsCharacterCommandTarget controller{
@@ -2959,12 +3003,274 @@ namespace TerraEngine::Physics {
 				} else {
 					result = backend->ApplyCommand(command);
 				}
+				RememberWaterKinematicCommandLocked(command,result,inclusiveTick);
 				AppendCommandResult(command.commandId,
 					result.Succeeded() ? PhysicsResultStatus::Success : PhysicsResultStatus::Rejected,
 					inclusiveTick, result.message);
 			}
 			diagnosticCounters.staleCount += batch.staleWorldGenerationCount;
 			diagnosticTimings.commitMs = MillisecondsSince(start);
+		}
+
+		void ApplyKinematicCommandLocked(const PhysicsCommand& command,PhysicsTick tick) {
+			const auto result=backend->ApplyCommand(command);
+			RememberWaterKinematicCommandLocked(command,result,tick);
+			AppendCommandResult(command.commandId,result.Succeeded()?PhysicsResultStatus::Success:PhysicsResultStatus::Rejected,
+				tick,result.message);
+		}
+		void ApplyDeferredKinematicCommandsLocked(PhysicsTick tick) {
+			// Simulation already holds the Physics provider lock. Consume only
+			// commands captured by Commit, so worker submissions cannot shift this step.
+			while(nextDeferredKinematicCommand<deferredKinematicCommands.size()) {
+				const auto& command=deferredKinematicCommands[nextDeferredKinematicCommand];
+				if(command.effectiveTick>tick)break;
+				ApplyKinematicCommandLocked(command,tick);
+				++nextDeferredKinematicCommand;
+			}
+		}
+		void CancelUnsteppedKinematicCommandsLocked() {
+			// An earlier provider failure leaves the later targets unapplied.
+			for(;nextDeferredKinematicCommand<deferredKinematicCommands.size();++nextDeferredKinematicCommand)
+				AppendCommandResult(deferredKinematicCommands[nextDeferredKinematicCommand].commandId,
+					PhysicsResultStatus::Cancelled,world.Timing().tick,"The target's fixed step did not run.");
+			deferredKinematicCommands.clear();
+			nextDeferredKinematicCommand=0;
+		}
+
+		void RememberWaterKinematicCommandLocked(const PhysicsCommand& command,const Backend::PhysicsBackendResult& result,PhysicsTick receiptTick) {
+			// This is called only after the ordinary queued provider admission.
+			// Keep the real accepted ID, never synthesize a contact command ID.
+			std::erase_if(waterKinematicCommands,[&](const auto& old){return old.participant.objectId==command.targetObjectId;});
+			if(!result.Succeeded()||!command.commandId||command.type!=PhysicsCommandType::SetKinematicTarget||!waterInput)return;
+			const auto* motion=std::get_if<PhysicsMotionPayload>(&command.payload);
+			const auto intent=std::find_if(waterInput->bodies.begin(),waterInput->bodies.end(),[&](const auto& row){return row.objectId==command.targetObjectId&&!row.requiresForces;});
+			if(!motion||intent==waterInput->bodies.end()||waterKinematicCommands.size()==256)return;
+			const auto primary=world.Handle();const auto frame=PhysicsFrameHandle{kPrimaryPhysicsFrameId,primary.worldGeneration};
+			const auto* body=FindRuntimeBodyLocked(command.targetObjectId,frame);
+			if(!body||body->motionType!=PhysicsMotionType::Kinematic||body->objectGeneration!=command.objectGeneration
+				||body->componentGeneration!=command.componentGeneration||intent->expectedFrame!=frame)return;
+			Backend::PhysicsKinematicCommandClaim claim;claim.participant={body->body,body->objectId,body->objectGeneration,body->componentGeneration};
+			claim.frame=frame;claim.commandId=command.commandId;claim.acceptedBoundaryTick=receiptTick;claim.target=motion->pose;claim.duration=motion->duration;
+			waterKinematicCommands.push_back(claim);
+		}
+		void RetireCompletedRootIntervalsLocked() {
+			// Physics owns this protected guard cache, but Animation owns result
+			// acknowledgement. Observe terminal IDs without acknowledging them so
+			// many consumed intervals cannot grow the cache or block new admission
+			// when an external reader is temporarily idle.
+			if(!retainedRootIntervals.empty()) {
+				for(;;) {
+					const auto page = backend->ReadRootMotionResults(rootRetirementCursor, 256U);
+					if(!page || page->records.empty()) break;
+					for(const RootMotionResultRecord& record : page->records)
+						if(const auto* terminal = std::get_if<RootMotionTerminalResult>(&record.result))
+							retainedRootIntervals.erase(terminal->intervalId.sequence);
+					rootRetirementCursor = page->nextCursor;
+					if(!page->hasMore) break;
+				}
+			}
+		}
+
+		std::optional<PhysicsFrameDescriptor> WaterFrameDescriptorLocked(PhysicsFrameHandle frame) const {
+			const auto primary=world.Handle();
+			if(frame==PhysicsFrameHandle{kPrimaryPhysicsFrameId,primary.worldGeneration}&&primary.IsValid())return PhysicsFrameDescriptor{frame,primary,{},8192.0};
+			return frameRegistry.Find(frame);
+		}
+		bool SimulateWaterFramesLocked() {
+			using namespace Water;
+			const auto input=waterInput;
+			if(!input||waterValidatedInput!=input)return false; // exact opt-out route below
+			struct FrameWork {
+				WaterPhysicsFrameBinding binding;PhysicsFrameDescriptor descriptor;
+				Backend::IPhysicsBackend* provider=nullptr;FrameBackendRecord* secondary=nullptr;PhysicsWorld* owner=nullptr;
+				std::vector<Backend::PhysicsStepParticipant> participants;
+				std::vector<Backend::PhysicsBackendBodyState> pre,post;
+				std::vector<Backend::PhysicsKinematicCommandClaim> kinematicClaims;
+				std::vector<Backend::PhysicsKinematicTranslation> kinematicResults;
+				std::vector<std::uint8_t> dynamicRequests;
+				std::vector<Backend::PhysicsDynamicTranslation> dynamicResults;
+				std::vector<Backend::PhysicsStepForceAtPoint> forces;
+				std::unique_ptr<WaterPhysicsBoundObserver> observer;
+				Backend::PhysicsStepExternalForces packet;
+			};
+			std::shared_ptr<WaterPhysicsRuntimeOutput> output;
+			bool physicalPrefixStarted=false;
+			const auto start=Clock::now();
+			completedSteps.clear();
+			try {
+				output=std::make_shared<WaterPhysicsRuntimeOutput>();output->inputGeneration=input->inputGeneration;output->guard=input->guard;output->publication={input->base,{}};
+				output->completed.reserve(input->limits.consumers);
+				if(input->contactRecipes)output->contactRoots.reserve(input->limits.logicalTicks);
+				const auto reject=[&](WaterPhysicsDecision decision) {waterCoordinator.reset();output->decision=decision;output->status=WaterPhysicsRuntimeStatus::Rejected;waterOutput=output;return false;};
+				if(!authoring||authoring->Data().sceneGeneration!=input->guard.sceneGeneration)return reject(WaterPhysicsDecision::Stale);
+				std::vector<FrameWork> frames;frames.reserve(input->clocks.size());std::vector<WaterPhysicsFramePlan> plans;plans.reserve(input->clocks.size());
+				for(const auto& binding:input->clocks) {
+					const auto descriptor=WaterFrameDescriptorLocked(binding.frame);
+					if(!descriptor||descriptor->world!=binding.world||descriptor->canonicalOrigin!=binding.canonicalOrigin||descriptor->maximumLocalMagnitudeMetres!=binding.maximumLocalMagnitudeMetres)return reject(WaterPhysicsDecision::Stale);
+					FrameWork work;work.binding=binding;work.descriptor=*descriptor;
+					if(binding.world==world.Handle()&&binding.frame==PhysicsFrameHandle{kPrimaryPhysicsFrameId,world.Handle().worldGeneration}) {
+						work.provider=backend.get();work.owner=&world;plans.push_back({binding,&plannedSteps});
+					} else {
+						const auto found=frameBackends.find(binding.frame.frameId.value);
+						if(found==frameBackends.end()||found->second.frame!=binding.frame)return reject(WaterPhysicsDecision::Stale);
+						work.secondary=&found->second;work.provider=found->second.backend.get();work.owner=frameRegistry.FindWorldForProtectedAccess(binding.frame);
+						if(!work.owner||work.owner->Handle()!=binding.world)return reject(WaterPhysicsDecision::Stale);
+						plans.push_back({binding,&found->second.plannedSteps});
+					}
+					frames.push_back(std::move(work));
+				}
+				const auto covered=[&](PhysicsFrameHandle frame){return std::any_of(frames.begin(),frames.end(),[&](const auto& work){return work.binding.frame==frame;});};
+				if(!plannedSteps.requests.empty()&&!covered({kPrimaryPhysicsFrameId,world.Handle().worldGeneration}))return reject(WaterPhysicsDecision::Stale);
+				for(const auto& [id,record]:frameBackends){(void)id;if(!record.plannedSteps.requests.empty()&&!covered(record.frame))return reject(WaterPhysicsDecision::Stale);}
+				// Resolve body handles ONLY after actual provider command admission.
+				// No live scene/component registry is accessed from this worker work.
+				for(const auto& intent:input->bodies) {
+					auto target=std::find_if(frames.begin(),frames.end(),[&](const auto& f){return f.binding.frame==intent.expectedFrame;});
+					if(target==frames.end())return reject(WaterPhysicsDecision::Stale);
+					const auto* body=FindRuntimeBodyLocked(intent.objectId,intent.expectedFrame);
+					if(!body||body->objectGeneration!=intent.objectGeneration||body->componentGeneration!=intent.rigidComponentGeneration
+						||body->body.worldId!=target->binding.world.worldId||body->body.worldGeneration!=target->binding.world.worldGeneration
+						||(intent.requiresForces&&body->motionType!=PhysicsMotionType::Dynamic))return reject(WaterPhysicsDecision::Stale);
+					target->participants.push_back({body->body,body->objectId,body->objectGeneration,body->componentGeneration});
+				}
+				for(auto& frame:frames) {
+					if(frame.participants.size()>input->limits.participants)return reject(WaterPhysicsDecision::Capacity);
+					std::sort(frame.participants.begin(),frame.participants.end(),[](const auto& a,const auto& b){return a.objectId<b.objectId;});
+					std::vector<std::uint8_t> allowed;allowed.reserve(frame.participants.size());bool needsForces=false;
+					for(const auto& participant:frame.participants){const auto intent=std::find_if(input->bodies.begin(),input->bodies.end(),[&](const auto& b){return b.objectId==participant.objectId&&b.expectedFrame==frame.binding.frame;});
+						const bool enabled=intent!=input->bodies.end()&&intent->requiresForces;allowed.push_back(enabled);needsForces|=enabled;}
+					const bool needsContact=input->contactRecipes&&HasPendingWaterContactConsumption(input->priorContacts,*input->contactRecipes,input->base,frame.binding.frame);
+					if(needsForces||needsContact){auto kernel=input->kernel->CreateObserver(frame.descriptor,frame.participants);if(!kernel)return reject(WaterPhysicsDecision::NotReady);
+						frame.observer=std::make_unique<WaterPermissionObserver>(std::move(kernel),std::move(allowed));frame.forces.resize(input->limits.forceTerms);}
+					frame.pre.resize(frame.participants.size());frame.post.resize(frame.participants.size());
+					if(!frame.secondary&&(!waterKinematicCommands.empty()||!deferredKinematicCommands.empty())) {
+						// The exact claim changes when a deferred target is accepted. Reserve
+						// storage before the first protected step so refreshes do not allocate.
+						frame.kinematicClaims.reserve(frame.participants.size());
+						frame.kinematicResults.resize(frame.participants.size());
+					}
+					if(input->contactRecipes&&!input->contactRecipes->empty()) {
+						// Forces and contact have separate opt-ins. Ask the provider
+						// only for live dynamic actors that have copied contact recipes.
+						for(std::size_t i=0;i<frame.participants.size();++i) {
+							const auto& participant=frame.participants[i];
+							const auto* body=FindRuntimeBodyLocked(participant.objectId,frame.binding.frame);
+							if(!body||body->motionType!=PhysicsMotionType::Dynamic)continue;
+							const bool contact=std::any_of(input->contactRecipes->begin(),input->contactRecipes->end(),[&](const auto& recipe){
+								return recipe.frame==frame.binding.frame&&recipe.source.objectId==participant.objectId
+									&&recipe.source.objectGeneration==participant.objectGeneration&&recipe.rigidComponentGeneration==participant.componentGeneration;
+							});
+							if(!contact)continue;
+							if(frame.dynamicRequests.empty())frame.dynamicRequests.resize(frame.participants.size());
+							frame.dynamicRequests[i]=1;
+						}
+						frame.dynamicResults.resize(frame.dynamicRequests.size());
+						const auto plan=std::find_if(plans.begin(),plans.end(),[&](const auto& candidate){return candidate.binding.frame==frame.binding.frame;});
+						plan->dynamicReceiptRows=frame.dynamicResults.size();
+					}
+					frame.packet.frame=frame.binding.frame;frame.packet.participants=frame.participants;frame.packet.pre=frame.pre;frame.packet.post=frame.post;
+					frame.packet.kinematicClaims=frame.kinematicClaims;frame.packet.kinematicResults=frame.kinematicResults;
+					frame.packet.dynamicRequests=frame.dynamicRequests;frame.packet.dynamicResults=frame.dynamicResults;
+					frame.packet.forces=frame.forces;frame.packet.observer=frame.observer.get();frame.packet.maximumLocalDistanceMetres=frame.descriptor.maximumLocalMagnitudeMetres;
+					if(frame.secondary)frame.secondary->stepAttempts=0;
+				}
+				const auto sameLimits=[&](const WaterPhysicsLimits& a,const WaterPhysicsLimits& b){return a.logicalTicks==b.logicalTicks&&a.consumers==b.consumers&&a.participants==b.participants&&a.forceTerms==b.forceTerms;};
+				if(!waterCoordinator||!sameLimits(waterLimits,input->limits)){waterCoordinator=std::make_unique<WaterPhysicsStepCoordinator>(input->limits);waterLimits=input->limits;}
+				const auto prepared=waterCoordinator->Prepare(input->base,input->guard,plans);if(prepared!=WaterPhysicsDecision::Accepted)return reject(prepared);
+				output->schedule=waterCoordinator->Schedule();
+				if(!plannedSteps.requests.empty()&&!backend->PrepareRootMotionStepResults(world.Handle(),plannedSteps.requests.size()))
+					AppendCommandResult(0U,PhysicsResultStatus::LimitExceeded,plannedSteps.requests.front().tick,"Root interval tick evidence is backpressured; physical root consumption is paused until acknowledgement.");
+				auto previous=input->base;bool failed=false;
+				while(!waterCoordinator->NextConsumers().empty()&&!failed) {
+					const auto consumers=waterCoordinator->NextConsumers();const auto time=consumers.front().waterTime;
+					const auto preceding=time.tick==input->base->time.tick+1?std::span<const std::shared_ptr<const WaterPhysicsStepCompletion>>{}:waterCoordinator->Completed(time.tick-1);
+					const auto root=input->kernel->PrepareTick(previous,time,preceding);
+					if(waterCoordinator->StageNext(root,input->guard)!=WaterPhysicsDecision::Accepted){output->decision=WaterPhysicsDecision::NotReady;failed=true;break;}
+					if(input->contactRecipes)output->contactRoots.push_back(root);
+					// Bind all observers before any character/provider prefix of this
+					// logical tick. No late allocation can donate a partial force batch.
+					for(const auto& token:consumers) {
+						auto frame=std::find_if(frames.begin(),frames.end(),[&](const auto& f){return f.binding.frame==token.frame;});
+						const auto descriptor=WaterFrameDescriptorLocked(token.frame);const auto dispatch=descriptor?waterCoordinator->Acquire(token,*descriptor,input->guard):std::nullopt;
+						if(frame==frames.end()||!dispatch||(frame->observer&&!frame->observer->Bind(*dispatch))){failed=true;output->decision=WaterPhysicsDecision::Stale;break;}
+					}
+					if(failed)break;
+					for(const auto& token:consumers) {
+						auto& frame=*std::find_if(frames.begin(),frames.end(),[&](const auto& f){return f.binding.frame==token.frame;});
+						// Consuming an injected provider attempt or changing its failure
+						// state is also a non-replayable prefix, even before Jolt Update.
+						physicalPrefixStarted=true;
+						if(frame.secondary){++frame.secondary->stepAttempts;if(frame.secondary->failStepOrdinal&&frame.secondary->stepAttempts==frame.secondary->failStepOrdinal){frame.secondary->failStepOrdinal=0;(void)frame.owner->MarkFailed();failed=true;output->decision=WaterPhysicsDecision::ProviderFailed;break;}}
+						if(!frame.secondary){
+							ApplyDeferredKinematicCommandsLocked(token.request.tick);
+							frame.kinematicClaims.clear();
+							for(const auto& claim:waterKinematicCommands)if(claim.frame==frame.binding.frame
+								&&std::any_of(frame.participants.begin(),frame.participants.end(),[&](const auto& row){return row.body==claim.participant.body;}))frame.kinematicClaims.push_back(claim);
+							frame.packet.kinematicClaims=frame.kinematicClaims;
+							const auto characters=backend->AdvanceCharacters(token.request.world,token.request.tick,token.request.deltaTime);
+							if(!characters.Succeeded()){world.MarkFailed();AppendCommandResult(0U,PhysicsResultStatus::ProviderFailure,token.request.tick,characters.message);failed=true;output->decision=WaterPhysicsDecision::ProviderFailed;break;}
+						}
+						frame.packet.forceCount=0;
+						const Backend::PhysicsBackendStepRequest request{token.request.world,token.request.tick,token.request.deltaTime,1};
+						const auto stepped=frame.provider->StepWithExternalForces(request,frame.packet);
+						if(!stepped.Succeeded()){(void)frame.owner->MarkFailed();AppendCommandResult(0U,PhysicsResultStatus::ProviderFailure,token.request.tick,stepped.message);failed=true;output->decision=WaterPhysicsDecision::ProviderFailed;break;}
+						++output->actualProviderSteps;output->actualWaterForceTerms+=frame.packet.forceCount;
+						// Keep primary's existing AfterPhysics pendingFlushSteps policy.
+						// Secondary worlds already commit their tick here; do not change it.
+						if(frame.secondary)(void)frame.owner->MarkStepCompleted(token.request);else completedSteps.push_back(token.request);
+						const auto descriptor=WaterFrameDescriptorLocked(token.frame);
+						const auto accepted=descriptor?waterCoordinator->Complete(token,request,stepped,frame.packet,*descriptor,input->guard):WaterPhysicsDecision::Stale;
+						if(accepted!=WaterPhysicsDecision::Accepted){failed=true;output->decision=accepted;break;}
+						if (input->sources)
+						{
+							// Record after the actual provider completion and before
+							// that frame's next Update. Source-only authored
+							// outlets have no provider handle to exclude.
+							std::array<std::optional<PhysicsBodyHandle>, WaterSourceRuntime::kMaximumSources> exclusions;
+							const auto recipes = input->sources->Recipes();
+							const auto gravity = frame.owner->Settings().gravity;
+							input->sources->Record({token, root}, *descriptor, *frame.provider, stepped,
+								{gravity.x, gravity.y, gravity.z}, {exclusions.data(), recipes.size()},
+								output->schedule->waterDeltaSeconds);
+						}
+					}
+					if(!failed)previous=root;
+				}
+				if(failed&&!physicalPrefixStarted)return reject(output->decision); // private preparation only; ordinary path remains intact
+				if(failed){const auto pending=waterCoordinator->NextConsumers();if(!pending.empty())(void)waterCoordinator->Fail(pending.front(),input->guard);
+					waterFailedScope=input->guard;output->status=WaterPhysicsRuntimeStatus::Failed;
+					for(auto& frame:frames)(void)frame.owner->MarkFailed();}
+				else {output->status=WaterPhysicsRuntimeStatus::Completed;output->decision=WaterPhysicsDecision::Accepted;}
+				(void)waterCoordinator->PublishCompleted(input->guard);output->publication=waterCoordinator->Publication();
+				if(output->publication.current)output->completedLogicalTicks=output->publication.current->time.tick-input->base->time.tick;
+				for(const auto& slot:output->schedule->slots)for(const auto& completion:waterCoordinator->Completed(slot.time.tick))output->completed.push_back(completion);
+				// Pure copied contact work stays on this joined Physics worker.
+				// No live ECS lookup or protected publication happens in the reducer.
+				if(!failed&&!output->completed.empty()&&input->contactRecipes&&!input->contactRecipes->empty()) {
+					try
+					{
+						auto prefix = input->kernel->PreparedContactPublication();
+						output->contacts = PrepareWaterNativeContactPublication(*input->contactRecipes, *input->contactRecipes,
+							output, input->guard, output->contactRoots, prefix ? std::move(prefix) : input->priorContacts);
+					}
+					catch(...) {output->contacts.reset();}
+					// Optional observed effects cannot retroactively fail a completed
+					// provider step. Missing reports expose no Applied acknowledgement.
+					output->contactsUnavailable=!output->contacts;
+				}
+				waterOutput=std::move(output);RetireCompletedRootIntervalsLocked();diagnosticTimings.simulateMs=MillisecondsSince(start);return true;
+			} catch(const std::exception&) {
+				if(output){output->status=physicalPrefixStarted?WaterPhysicsRuntimeStatus::Failed:WaterPhysicsRuntimeStatus::Rejected;output->decision=WaterPhysicsDecision::Capacity;waterOutput=std::move(output);}
+				if(!physicalPrefixStarted){waterCoordinator.reset();return false;}
+				waterFailedScope=input->guard;(void)world.MarkFailed();for(auto& [id,record]:frameBackends){(void)id;if(auto* owner=frameRegistry.FindWorldForProtectedAccess(record.frame))(void)owner->MarkFailed();}
+				RetireCompletedRootIntervalsLocked();diagnosticTimings.simulateMs=MillisecondsSince(start);return true;
+			}
+		}
+		void SimulateAllFramesLocked() {
+			if(!SimulateWaterFramesLocked()) {
+				SimulateLocked();AdvanceSecondaryFramesLocked();
+			}
+			CancelUnsteppedKinematicCommandsLocked();
 		}
 
 		void SimulateLocked() {
@@ -2976,6 +3282,7 @@ namespace TerraEngine::Physics {
 					plannedSteps.requests.front().tick,
 					"Root interval tick evidence is backpressured; physical root consumption is paused until acknowledgement.");
 			for(const PhysicsFixedStepRequest& request : plannedSteps.requests) {
+				ApplyDeferredKinematicCommandsLocked(request.tick);
 				// Commands only update persistent character intent. Advancing it here
 				// ties virtual-controller motion to fixed simulation time rather than
 				// the variable number of render-frame gameplay submissions.
@@ -2995,21 +3302,7 @@ namespace TerraEngine::Physics {
 				}
 				completedSteps.push_back(request);
 			}
-			// Physics owns this protected guard cache, but Animation owns result
-			// acknowledgement. Observe terminal IDs without acknowledging them so
-			// many consumed intervals cannot grow the cache or block new admission
-			// when an external reader is temporarily idle.
-			if(!retainedRootIntervals.empty()) {
-				for(;;) {
-					const auto page = backend->ReadRootMotionResults(rootRetirementCursor, 256U);
-					if(!page || page->records.empty()) break;
-					for(const RootMotionResultRecord& record : page->records)
-						if(const auto* terminal = std::get_if<RootMotionTerminalResult>(&record.result))
-							retainedRootIntervals.erase(terminal->intervalId.sequence);
-					rootRetirementCursor = page->nextCursor;
-					if(!page->hasMore) break;
-				}
-			}
+			RetireCompletedRootIntervalsLocked();
 			diagnosticTimings.simulateMs = MillisecondsSince(start);
 		}
 
@@ -4219,6 +4512,15 @@ namespace TerraEngine::Physics {
 
 		std::unique_ptr<Backend::IPhysicsBackend> backend;
 		PhysicsWorld world;
+		std::vector<PhysicsCommand> deferredKinematicCommands;
+		std::size_t nextDeferredKinematicCommand=0;
+		std::vector<Backend::PhysicsKinematicCommandClaim> waterKinematicCommands;
+		std::shared_ptr<const Water::WaterPhysicsRuntimeInput> waterInput,waterValidatedInput;
+		std::shared_ptr<const Water::WaterPhysicsRuntimeOutput> waterOutput;
+		std::unique_ptr<Water::WaterPhysicsStepCoordinator> waterCoordinator;
+		Water::WaterPhysicsLimits waterLimits{};
+		std::optional<Water::WaterPhysicsGuard> waterFailedScope;
+
 		// Secondary islands own distinct Jolt adapter instances. Jolt's private
 		// state is therefore never shared across unrelated canonical origins.
 		std::unordered_set<TerraEngine::UUID> secondaryAdmissionRetries;
@@ -4391,18 +4693,19 @@ namespace TerraEngine::Physics {
 		// These two checks run after worker-safe preparation and immediately
 		// before the protected provider boundaries, without holding a Physics
 		// lock while producer evidence reads Navigation or scene state.
+		RevalidateWaterPhysicsInput();
 		RevalidateCharacterMotionTargets();
 		RevalidateRootMotionIntervals();
 		{
 			std::lock_guard<std::mutex> lock(impl->mutex);
 			impl->CommitLocked();
 		}
+		RevalidateWaterPhysicsInput();
 		RevalidateCharacterMotionTargets();
 		RevalidateRootMotionIntervals();
 		{
 			std::lock_guard<std::mutex> lock(impl->mutex);
-			impl->SimulateLocked();
-			impl->AdvanceSecondaryFramesLocked();
+			impl->SimulateAllFramesLocked();
 			impl->ExtractLocked();
 			impl->PublishLocked();
 			impl->PublicationBarrierLocked();
@@ -4436,8 +4739,8 @@ namespace TerraEngine::Physics {
 		declaration.phase = "Physics";
 		declaration.after = {"ScriptingSystem"};
 		declaration.before = {"UISystem"};
-		declaration.reads = {"SceneGraph", "ObjectManager", "PhysicsSettingsUpdateQueue", "PhysicsAuthoringSnapshot", "PhysicsQueryQueue", "PhysicsEventSubscriptions", "RagdollPhysicsQueue", TerraEngine::Scheduling::kResourceSceneChangePublication, TerraEngine::Scheduling::kResourceNavigationAgentState, TerraEngine::Scheduling::kResourceNavigationAgentGuidance, TerraEngine::Scheduling::kResourceNavigationRouteValidity, TerraEngine::Scheduling::kResourceAnimationAuthorityFrame, TerraEngine::Scheduling::kResourceLocomotionAnimatorBindings, TerraEngine::Scheduling::kResourceLocomotionAuthority, TerraEngine::Scheduling::kResourceCharacterMotionTargets, TerraEngine::Scheduling::kResourcePhysicsCharacterMotionLeases, TerraEngine::Scheduling::kResourceRootMotionIntervals, TerraEngine::Scheduling::kResourceRootMotionResults, TerraEngine::Scheduling::kResourceTerrainPublishedCollision, TerraEngine::Scheduling::kResourcePhysicsFrameRegistry, TerraEngine::Scheduling::kResourcePhysicsFrameMigrations};
-		declaration.writes = {"PhysicsSettings", "PhysicsPreparedWork", "PhysicsWorld", "PhysicsQueryResults", "PhysicsEventPackets", "PhysicsPublishedSnapshots", TerraEngine::Scheduling::kResourcePhysicsCharacterStatePackets, TerraEngine::Scheduling::kResourcePhysicsCharacterMotionLeases, TerraEngine::Scheduling::kResourceRootMotionIntervals, TerraEngine::Scheduling::kResourceRootMotionResults, "RagdollPhysicsSnapshots", "RagdollPhysicsResults", "PhysicsTransformTransactions", "SceneMutationQueue", TerraEngine::Scheduling::kResourcePhysicsFrameRegistry, TerraEngine::Scheduling::kResourcePhysicsFrameMigrations};
+		declaration.reads = {Water::kWaterPhysicsInputResource,Water::kWaterPhysicsValidatedResource,"Resources","SceneGraph", "ObjectManager", "PhysicsSettingsUpdateQueue", "PhysicsAuthoringSnapshot", "PhysicsQueryQueue", "PhysicsEventSubscriptions", "RagdollPhysicsQueue", TerraEngine::Scheduling::kResourceSceneChangePublication, TerraEngine::Scheduling::kResourceNavigationAgentState, TerraEngine::Scheduling::kResourceNavigationAgentGuidance, TerraEngine::Scheduling::kResourceNavigationRouteValidity, TerraEngine::Scheduling::kResourceAnimationAuthorityFrame, TerraEngine::Scheduling::kResourceLocomotionAnimatorBindings, TerraEngine::Scheduling::kResourceLocomotionAuthority, TerraEngine::Scheduling::kResourceCharacterMotionTargets, TerraEngine::Scheduling::kResourcePhysicsCharacterMotionLeases, TerraEngine::Scheduling::kResourceRootMotionIntervals, TerraEngine::Scheduling::kResourceRootMotionResults, TerraEngine::Scheduling::kResourceTerrainPublishedCollision, TerraEngine::Scheduling::kResourcePhysicsFrameRegistry, TerraEngine::Scheduling::kResourcePhysicsFrameMigrations};
+		declaration.writes = {Water::kWaterPhysicsValidatedResource,Water::kWaterPhysicsOutputResource,"PhysicsSettings", "PhysicsPreparedWork", "PhysicsWorld", "PhysicsQueryResults", "PhysicsEventPackets", "PhysicsPublishedSnapshots", TerraEngine::Scheduling::kResourcePhysicsCharacterStatePackets, TerraEngine::Scheduling::kResourcePhysicsCharacterMotionLeases, TerraEngine::Scheduling::kResourceRootMotionIntervals, TerraEngine::Scheduling::kResourceRootMotionResults, "RagdollPhysicsSnapshots", "RagdollPhysicsResults", "PhysicsTransformTransactions", "SceneMutationQueue", TerraEngine::Scheduling::kResourcePhysicsFrameRegistry, TerraEngine::Scheduling::kResourcePhysicsFrameMigrations};
 		declaration.mainThread = true;
 		declaration.requiresFlushedSceneMutations = true;
 		declaration.phaseKind = TerraEngine::Scheduling::WorkerSystemPhaseKind::ProtectedCommit;
@@ -4491,18 +4794,19 @@ namespace TerraEngine::Physics {
 				{"PhysicsAuthoringSnapshot", "PhysicsPublishedSnapshots", "PhysicsQueryQueue", kResourcePhysicsFrameRegistry},
 				{"PhysicsPreparedWork", "PhysicsPreparedQueries", "PhysicsWorld"}, true, WorkerSystemPhaseKind::WorkerPrepare);
 			configure(descriptors[2], "PhysicsCommandCommit",
-				{"PhysicsPreparedWork", "PhysicsWorld", "RagdollPhysicsQueue", kResourcePhysicsCharacterMotionLeases, kResourceCharacterMotionTargets,
+				{Water::kWaterPhysicsInputResource,"ObjectManager","SceneGraph","PhysicsPreparedWork", "PhysicsWorld", "RagdollPhysicsQueue", kResourcePhysicsCharacterMotionLeases, kResourceCharacterMotionTargets,
 					kResourceRootMotionIntervals, kResourceSceneChangePublication,
 					kResourceNavigationAgentState, kResourceNavigationAgentGuidance,
 					kResourceNavigationRouteValidity, kResourceAnimationAuthorityFrame,
 					kResourceLocomotionAnimatorBindings},
-				{"PhysicsWorld", kResourceRootMotionIntervals, kResourceRootMotionResults,
+				{Water::kWaterPhysicsValidatedResource,"Resources","PhysicsWorld", kResourceRootMotionIntervals, kResourceRootMotionResults,
 					"RagdollPhysicsSnapshots", "RagdollPhysicsResults"}, false, WorkerSystemPhaseKind::ProtectedCommit);
 			descriptors[2].protectedReason = "Guarded Navigation, Animation, and scene evidence is rechecked outside Physics locks before root consumption and fixed stepping.";
 			configure(descriptors[3], "PhysicsSimulate",
-				{"PhysicsWorld", kResourcePhysicsCharacterMotionLeases, kResourceCharacterMotionTargets,
+				{Water::kWaterPhysicsInputResource,Water::kWaterPhysicsValidatedResource,kResourcePhysicsFrameRegistry,"PhysicsWorld", kResourcePhysicsCharacterMotionLeases, kResourceCharacterMotionTargets,
 					kResourceRootMotionIntervals, kResourceTerrainPublishedCollision},
-				{"PhysicsWorld", kResourceRootMotionIntervals, kResourceRootMotionResults}, true, WorkerSystemPhaseKind::WorkerPrepare);
+				{Water::kWaterPhysicsOutputResource,"PhysicsWorld", kResourceRootMotionIntervals, kResourceRootMotionResults}, true, WorkerSystemPhaseKind::WorkerPrepare);
+			descriptors[3].safeSubwork = "Under the PhysicsWorld lock, steps the provider and applies the kinematic targets copied by Commit at their fixed ticks. Emits typed results without editing scene objects.";
 			configure(descriptors[4], "PhysicsExtract",
 				{"PhysicsWorld", "PhysicsPreparedQueries", kResourcePhysicsFrameRegistry},
 				{"PhysicsPublishedSnapshots", kResourcePhysicsCharacterStatePackets, "PhysicsBackendQueryResults", "PhysicsRawEvents"}, true, WorkerSystemPhaseKind::WorkerPrepare);
@@ -4553,20 +4857,186 @@ namespace TerraEngine::Physics {
 		workloads[0].work = [this](JobGraphContext&) { std::lock_guard<std::mutex> workloadLock(impl->mutex); impl->SnapshotLocked(); };
 		workloads[1].work = [this, deltaTime](JobGraphContext&) { std::lock_guard<std::mutex> workloadLock(impl->mutex); impl->PrepareLocked(deltaTime); };
 		workloads[2].work = [this](JobGraphContext&) {
+			RevalidateWaterPhysicsInput();
 			RevalidateCharacterMotionTargets();
 			RevalidateRootMotionIntervals();
 			{
 				std::lock_guard<std::mutex> workloadLock(impl->mutex);
 				impl->CommitLocked();
 			}
+			RevalidateWaterPhysicsInput();
 			RevalidateCharacterMotionTargets();
 			RevalidateRootMotionIntervals();
 		};
-		workloads[3].work = [this](JobGraphContext&) { std::lock_guard<std::mutex> workloadLock(impl->mutex); impl->SimulateLocked(); impl->AdvanceSecondaryFramesLocked(); };
+		workloads[3].work = [this](JobGraphContext&) { std::lock_guard<std::mutex> workloadLock(impl->mutex); impl->SimulateAllFramesLocked(); };
 		workloads[4].work = [this](JobGraphContext&) { std::lock_guard<std::mutex> workloadLock(impl->mutex); impl->ExtractLocked(); };
 		workloads[5].work = [this](JobGraphContext&) { std::lock_guard<std::mutex> workloadLock(impl->mutex); impl->PublishLocked(); };
 		workloads[6].work = [this](JobGraphContext&) { std::lock_guard<std::mutex> workloadLock(impl->mutex); impl->PublicationBarrierLocked(); };
 		return workloads;
+	}
+
+	bool PhysicsSystem::SetWaterPhysicsInput(std::shared_ptr<const Water::WaterPhysicsRuntimeInput> input) {
+		// Validate copied intent before retaining it. Provider handles are resolved
+		// later, after ordinary command admission; no live ECS is accessed here.
+		if(input) {
+			if(!input->inputGeneration||!input->base||!input->kernel||!input->validity
+				||!input->guard.sceneGeneration||!input->guard.waterEpoch||!input->guard.authoredRevision||!input->guard.physicsScheduleGeneration
+				||input->base->sceneGeneration!=input->guard.sceneGeneration||input->base->time.epoch!=input->guard.waterEpoch
+				||!input->limits.logicalTicks||!input->limits.consumers||!input->limits.participants||!input->limits.forceTerms
+				||input->clocks.size()>input->limits.consumers)return false;
+			// Prove the copied actor count fits the declared per-consumer bound
+			// before duplicate checks or provider-side allocation (no overflow).
+			if(input->clocks.size()>std::numeric_limits<std::size_t>::max()/input->limits.participants
+				||input->bodies.size()>input->clocks.size()*input->limits.participants)return false;
+			for(std::size_t i=0;i<input->clocks.size();++i) {
+				const auto& clock=input->clocks[i];
+				if(!clock.frame.IsValid()||!clock.world.IsValid()||!std::isfinite(clock.waterDeltaSeconds)||clock.waterDeltaSeconds<=0
+					||static_cast<float>(clock.waterDeltaSeconds)!=clock.fixedDeltaSeconds)return false;
+				for(std::size_t j=0;j<i;++j)if(input->clocks[j].frame==clock.frame)return false;
+			}
+			if (input->sources)
+				for (const auto& source : input->sources->Recipes())
+					if (!source.recipe || source.recipe->source.scene != input->guard.sceneGeneration
+						|| std::none_of(input->clocks.begin(), input->clocks.end(),
+							[&](const auto& clock) { return clock.frame == source.frame; }))
+						return false;
+			for(std::size_t i=0;i<input->bodies.size();++i) {
+				const auto& body=input->bodies[i];
+				if(body.objectId==UUID{}||!body.objectGeneration||!body.rigidComponentGeneration||!body.expectedFrame.IsValid()
+					||(!body.interactionGeneration&&!body.sourceGeneration)||(body.requiresForces&&!body.interactionGeneration))return false;
+				for(std::size_t j=0;j<i;++j)if(input->bodies[j].objectId==body.objectId)return false;
+			}
+		}
+		std::lock_guard<std::mutex> lock(impl->mutex);
+		if(input&&impl->waterFailedScope&&impl->waterFailedScope->sceneGeneration==input->guard.sceneGeneration
+			&&impl->waterFailedScope->waterEpoch==input->guard.waterEpoch)return false;
+		if(input&&impl->waterInput&&input!=impl->waterInput&&input->inputGeneration<=impl->waterInput->inputGeneration)return false;
+		if(input&&impl->waterFailedScope)impl->waterFailedScope.reset(); // explicit new scene/epoch only
+		impl->waterInput=std::move(input);impl->waterValidatedInput.reset();impl->waterOutput.reset();
+		if(!impl->waterInput)impl->waterCoordinator.reset();
+		return true;
+	}
+
+	void PhysicsSystem::RevalidateWaterPhysicsInput() {
+		std::shared_ptr<const Water::WaterPhysicsRuntimeInput> input;
+		{std::lock_guard<std::mutex> lock(impl->mutex);input=impl->waterInput;}
+		// Match existing root-motion/character validation lock ordering: Water's
+		// protected guard reader may take its own mutex, so Physics is unlocked.
+		const auto guard=input&&input->validity?input->validity->ReadCurrentGuard():std::nullopt;
+		std::lock_guard<std::mutex> lock(impl->mutex);
+		if(impl->waterInput!=input)return;
+		impl->waterValidatedInput=guard&&*guard==input->guard?input:nullptr;
+		if(!impl->waterValidatedInput)impl->waterOutput.reset(); // no stale success under a newly rejected guard
+	}
+
+	std::vector<Water::WaterPhysicsFrameBinding> PhysicsSystem::CaptureWaterPhysicsBindings(std::uint64_t baseWaterTick) const {
+		std::lock_guard<std::mutex> lock(impl->mutex);
+		std::vector<Water::WaterPhysicsFrameBinding> result;
+		// Capture before Planning issues requests: tick is the last issued tick,
+		// not the later AfterPhysics publication acknowledgement/completedTick.
+		const auto append=[&](const PhysicsFrameDescriptor& descriptor,const PhysicsWorld& owner) {
+			if(!descriptor.world.IsValid()||(owner.State()!=PhysicsWorldState::Active&&owner.State()!=PhysicsWorldState::Paused))return;
+			const auto providerDelta = owner.Settings().fixedTimeStep;
+			// Keep the default rational duration for the Water clock. Other
+			// steps use the exact value owned by this provider configuration.
+			constexpr double defaultDelta = 1.0 / 60.0;
+			const auto waterDelta = providerDelta == static_cast<float>(defaultDelta)
+				? defaultDelta : static_cast<double>(providerDelta);
+			result.push_back({descriptor.frame,descriptor.world,owner.Timing().tick,baseWaterTick,providerDelta,
+				waterDelta,descriptor.canonicalOrigin,descriptor.maximumLocalMagnitudeMetres});
+		};
+		const auto primary=impl->world.Handle();
+		if(primary.IsValid())append({{kPrimaryPhysicsFrameId,primary.worldGeneration},primary,{},8192.0},impl->world);
+		for(const auto& descriptor:impl->frameRegistry.Descriptors())
+			if(const auto* owner=impl->frameRegistry.FindWorldForProtectedAccess(descriptor.frame))append(descriptor,*owner);
+		return result;
+	}
+
+	std::vector<Water::WaterActorProviderRow> PhysicsSystem::CaptureWaterActorProviders(std::span<const Water::WaterActorIdentity> queries) {
+		std::lock_guard lock(impl->mutex);
+		std::vector<Water::WaterActorProviderRow> rows;rows.reserve(queries.size());
+		// Copying this wrapper retains its exact immutable underlying Data owner;
+		// it does not recapture or relabel a snapshot with current values.
+		const auto source=impl->authoring?std::make_shared<const PhysicsAuthoringSnapshot>(*impl->authoring):nullptr;
+		for(const auto& query:queries) {
+			Water::WaterActorProviderRow row;row.identity=query;
+			if(!impl->authoring||impl->authoring->Data().sceneGeneration!=query.sceneGeneration) {rows.push_back(std::move(row));continue;}
+			row.authoringOwner=source;row.authoringSceneGeneration=impl->authoring->Data().sceneGeneration;row.authoringSnapshotGeneration=impl->authoring->Data().snapshotGeneration;
+			const auto primary=impl->world.Handle();
+			row.membership={{kPrimaryPhysicsFrameId,primary.worldGeneration},primary,1};
+			if(const auto found=impl->frameMembershipOverrides.find(query.objectId);found!=impl->frameMembershipOverrides.end())row.membership=found->second;
+			const auto frame=impl->WaterFrameDescriptorLocked(row.membership.frame);
+			auto* owner=row.membership.world==primary?&impl->world:impl->frameRegistry.FindWorldForProtectedAccess(row.membership.frame);
+			if(!frame||frame->world!=row.membership.world||!owner||owner->Handle()!=row.membership.world) {row.reason=Water::WaterActorRowReason::Stale;rows.push_back(std::move(row));continue;}
+			if(owner->State()!=PhysicsWorldState::Active&&owner->State()!=PhysicsWorldState::Paused){rows.push_back(std::move(row));continue;}
+			row.descriptor=*frame;row.gravity=owner->Settings().gravity;row.providerIssuedTick=owner->Timing().tick;row.providerCompletedTick=owner->Timing().completedTick;
+			const auto* body=impl->FindRuntimeBodyLocked(query.objectId,row.membership.frame);
+			if(!body||!body->body.IsValid()) {rows.push_back(std::move(row));continue;}
+			if(body->objectGeneration!=query.objectGeneration||body->componentGeneration!=query.rigidComponentGeneration
+				||body->frameMembership.frame!=row.membership.frame||body->frameMembership.world!=row.membership.world
+				||body->frameMembership.residencyGeneration!=row.membership.residencyGeneration) {row.reason=Water::WaterActorRowReason::Stale;rows.push_back(std::move(row));continue;}
+			const Backend::PhysicsStepParticipant participant{body->body,body->objectId,body->objectGeneration,body->componentGeneration};
+			Backend::IPhysicsBackend* provider=impl->backend.get();
+			if(row.membership.frame.frameId!=kPrimaryPhysicsFrameId) {
+				const auto found=impl->frameBackends.find(row.membership.frame.frameId.value);
+				if(found==impl->frameBackends.end()||found->second.frame!=row.membership.frame){row.reason=Water::WaterActorRowReason::Stale;rows.push_back(std::move(row));continue;}
+				provider=found->second.backend.get();
+			}
+			const auto read=provider->ReadWaterBodyStates({&participant,1},{&row.body,1});
+			if(!read.Succeeded())row.reason=read.error==Backend::PhysicsBackendErrorCode::OwnershipConflict?Water::WaterActorRowReason::Stale:Water::WaterActorRowReason::UnsupportedProvider;
+			else if((row.body.motionType!=PhysicsMotionType::Dynamic&&(query.requiresForces||row.body.motionType!=PhysicsMotionType::Kinematic))||(query.requiresForces&&!row.body.waterForcesSupported))row.reason=Water::WaterActorRowReason::UnsupportedMotion;
+			else if(query.requiresForces&&!row.body.waterVolumeValid)row.reason=Water::WaterActorRowReason::UnsupportedVolume;
+			else if(query.requiresForces&&(!row.gravity.IsFinite()||row.gravity.x!=0||row.gravity.z!=0||row.gravity.y>=0))row.reason=Water::WaterActorRowReason::UnsupportedGravity;
+			else row.reason=Water::WaterActorRowReason::Ready;
+			rows.push_back(std::move(row));
+		}
+		return rows;
+	}
+
+	bool PhysicsSystem::AreWaterActorProvidersCurrent(std::span<const Water::WaterActorAdmissionRow> rows) const {
+		// Dry/pending diagnostics own no provider authority. Avoid even taking
+		// the world lock when there is no admitted contact or force consumer.
+		const auto admitted=[](const auto& row) {
+			return row.reason==Water::WaterActorRowReason::Ready&&(row.contactIntent||row.forceIntent);
+		};
+		if(std::none_of(rows.begin(),rows.end(),admitted))return true;
+		std::lock_guard lock(impl->mutex);
+		auto& objects=ObjectManager::instance();
+		for(const auto& row:rows) {
+			if(!admitted(row))continue;
+			const auto& expected=row.providerCapture;
+			const auto& identity=row.identity;
+			if(expected.reason!=Water::WaterActorRowReason::Ready||expected.identity!=identity
+				||objects.GetSceneGeneration()!=identity.sceneGeneration)return false;
+			const auto frame=impl->WaterFrameDescriptorLocked(expected.membership.frame);
+			if(!frame||frame->world!=expected.membership.world
+				||frame->frame!=expected.descriptor.frame||frame->world!=expected.descriptor.world
+				||frame->canonicalOrigin!=expected.descriptor.canonicalOrigin
+				||frame->maximumLocalMagnitudeMetres!=expected.descriptor.maximumLocalMagnitudeMetres)return false;
+			const auto primary=impl->world.Handle();
+			const auto* owner=expected.membership.world==primary?&impl->world
+				:impl->frameRegistry.FindWorldForProtectedAccess(expected.membership.frame);
+			if(!owner||owner->Handle()!=expected.membership.world
+				||(owner->State()!=PhysicsWorldState::Active&&owner->State()!=PhysicsWorldState::Paused))return false;
+			const auto* body=impl->FindRuntimeBodyLocked(identity.objectId,expected.membership.frame);
+			if(!body||!body->body.IsValid()||body->body!=expected.body.handle
+				||body->objectGeneration!=identity.objectGeneration||body->componentGeneration!=identity.rigidComponentGeneration
+				||body->frameMembership.frame!=expected.membership.frame||body->frameMembership.world!=expected.membership.world
+				||body->frameMembership.residencyGeneration!=expected.membership.residencyGeneration)return false;
+			const auto object=objects.getObject(identity.objectId);
+			if(!object||objects.getObjectLifetimeGeneration(*object)!=identity.objectGeneration
+				||objects.getObjectComponentGeneration(*object)!=identity.rigidComponentGeneration
+				||objects.GetObjectTransformRevision(*object)!=body->objectTransformRevision)return false;
+			// RuntimeBody's revision is advanced only by actual creation/update or
+			// accepted Physics transform acknowledgements. A later external edit
+			// cannot authorize stale contact/force rows, even at the same UUID.
+		}
+		return true;
+	}
+
+	std::shared_ptr<const Water::WaterPhysicsRuntimeOutput> PhysicsSystem::ReadWaterPhysicsOutput() const {
+		std::lock_guard<std::mutex> lock(impl->mutex);
+		return impl->waterOutput;
 	}
 
 	void PhysicsSystem::SetEditorLifecycleControlled(bool controlled) {

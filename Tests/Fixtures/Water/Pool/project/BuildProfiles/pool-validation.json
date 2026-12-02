@@ -1,0 +1,23 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "pool-validation",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/Plunge.tescene",
+    "Scenes/Plunge-Disabled.tescene",
+    "Scenes/Swimming.tescene",
+    "Scenes/Swimming-Disabled.tescene",
+    "Scenes/ConcaveCutout.tescene",
+    "Scenes/ConcaveCutout-Disabled.tescene"
+  ],
+  "name": "pool-validation",
+  "outputDirectory": "Builds/pool-validation",
+  "platform": "windows",
+  "startupScene": "Scenes/Plunge.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

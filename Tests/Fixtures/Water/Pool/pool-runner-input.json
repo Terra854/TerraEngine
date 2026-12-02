@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "fixtureFamily": "water-pool-run-input-v1",
+  "status": "DefinitionOnly",
+  "acceptanceGrade": "Unverified",
+  "fixtureManifest": "fixture-manifest.json",
+  "fixtureManifestSha256": "a2526f895087b064409f3d30761d8ff47a2590cc06bde2b67bb1989b8bafa541",
+  "proposedLane": "Pool",
+  "currentRunner": {
+    "path": "Tests/Tools/Water/Invoke-WaterAcceptance.ps1",
+    "sha256": "e0b3b3a4c41d9a238b3d87d11a4fc1efcafca74137a9127a0bfb446fd07a3ec9",
+    "implementedLanes": [
+      "Foundation",
+      "Commissioning",
+      "ScenePicking"
+    ],
+    "poolLaneImplemented": false
+  },
+  "nativeOptIn": {
+    "environment": "TERRAENGINE_WATER_NATIVE_ACCEPTANCE",
+    "value": "1",
+    "adapterArgument": "AdapterUuid",
+    "actualNativeUuidAdmissionRequired": true
+  },
+  "normalProject": "project",
+  "ordinaryEditorArguments": [
+    "--project",
+    "<copied pool project>"
+  ],
+  "ordinaryExportArguments": [
+    "--project",
+    "<copied pool project>",
+    "--profile",
+    "<copied pool project>/BuildProfiles/pool-validation.json",
+    "--output",
+    "<fresh run>/Package",
+    "--evidence",
+    "<fresh run>/Export",
+    "--run-id",
+    "<actual runNonce>"
+  ],
+  "nativeExecution": "NotStarted",
+  "fixtures": [
+    {
+      "id": "pool-plunge",
+      "scene": "Assets/Scenes/Plunge.tescene",
+      "sceneSha256": "9cf6a040ebc235489e8224af67f8cfdc39e6249c0baf96743c0c50894655d429",
+      "disabledScene": "Assets/Scenes/Plunge-Disabled.tescene",
+      "waterObjectId": "c2000000000000000000000000000001",
+      "cameraObjectId": "c3000000000000000000000000000001",
+      "cameraRoute": "Plunge/camera-route.json",
+      "cameraRouteSha256": "51fdf3e336ecc80ff1a4de7e88d1fc9af8b47ec6eac1e2d73a3c52a92e451da4",
+      "queryAndPickMarks": "Plunge/query-and-pick-marks.json",
+      "queryAndPickMarksSha256": "b92bc17e8c11f7da8ee9f38117bbb44d29978441d4734453ee72461591199992",
+      "baselineRequestedGraphics": {
+        "aa": "Off",
+        "upscaling": "Off",
+        "vrs": false
+      },
+      "baselineCaveat": "Requested baseline only; actual view qualification mandatory. Broad24row/host and advertisedSceneAA remain separate acceptance obligations."
+    },
+    {
+      "id": "pool-swimming",
+      "scene": "Assets/Scenes/Swimming.tescene",
+      "sceneSha256": "6ec31c4c85cdd49c76983b8b27a4ec4d62ee17484443b60f00b604095c58d6ee",
+      "disabledScene": "Assets/Scenes/Swimming-Disabled.tescene",
+      "waterObjectId": "c2000000000000000000000000000002",
+      "cameraObjectId": "c3000000000000000000000000000002",
+      "cameraRoute": "Swimming/camera-route.json",
+      "cameraRouteSha256": "6faec8a2e8ce434636ae8f3235e087378d55a95affe0e0d90153c040378be9ac",
+      "queryAndPickMarks": "Swimming/query-and-pick-marks.json",
+      "queryAndPickMarksSha256": "5b3b3a09435f9b9fb2ae9f1df22dd0e9e58bd44e8e6cf9b40b1b8f27d580c255",
+      "baselineRequestedGraphics": {
+        "aa": "Off",
+        "upscaling": "Off",
+        "vrs": false
+      },
+      "baselineCaveat": "Requested baseline only; actual view qualification mandatory. Broad24row/host and advertisedSceneAA remain separate acceptance obligations."
+    },
+    {
+      "id": "pool-concave-cutout",
+      "scene": "Assets/Scenes/ConcaveCutout.tescene",
+      "sceneSha256": "a5fa5c285a9c9bcc5264439286ab2383074908deac71ff21634b90dd55c7afb3",
+      "disabledScene": "Assets/Scenes/ConcaveCutout-Disabled.tescene",
+      "waterObjectId": "c2000000000000000000000000000003",
+      "cameraObjectId": "c3000000000000000000000000000003",
+      "cameraRoute": "ConcaveCutout/camera-route.json",
+      "cameraRouteSha256": "cae1458b67626470056397e617118078c6eff0bf08faeb843547e3c79dc4a177",
+      "queryAndPickMarks": "ConcaveCutout/query-and-pick-marks.json",
+      "queryAndPickMarksSha256": "7b4065367ddeddc182714a60ace439d47fe7450f14a8074ca1b20fd641b89b5f",
+      "baselineRequestedGraphics": {
+        "aa": "Off",
+        "upscaling": "Off",
+        "vrs": false
+      },
+      "baselineCaveat": "Requested baseline only; actual view qualification mandatory. Broad24row/host and advertisedSceneAA remain separate acceptance obligations."
+    }
+  ],
+  "support": {
+    "behaviorProtocol": "behavior-protocol.json",
+    "behaviorSchema": "pool-evidence.schema.json",
+    "unverifiedTemplate": "unverified-result-template.json",
+    "stillReference": "still-disturbance-reference.json"
+  },
+  "unimplementedNativeNeeds": [
+    "Pool lane arbitrary scene/body/camera admission (existing early wrappers assume early names/IDs)",
+    "Applied stillness/optics controls with exact retained revision",
+    "Typed disturbance request/applied tick/solver field ownership",
+    "Underwater-volume and actual effect completion evidence",
+    "Sample-to-render parity and20pick exact owner joins",
+    "Human authoring records; cannot use preauthored project as substitute"
+  ],
+  "unavailableResult": "Unverified with missing reason; never add fabricated actual frame/event/count/receipt"
+}

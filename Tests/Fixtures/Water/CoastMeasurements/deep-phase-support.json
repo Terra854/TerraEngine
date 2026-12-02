@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "water-coast-isolated-deep-phase-support-v1",
+  "kind": "IsolatedDeepPhaseComparison",
+  "acceptance": "Unverified",
+  "referenceDepthMetres": 80,
+  "sourceBand": "Swell",
+  "sourceRow": 0,
+  "sectionsCrossShoreMetres": [-100, -80],
+  "maximumBracketSeconds": 0.25,
+  "controls": [
+    {"id": "long", "scenario": "deep-long", "angularFrequency": 1.602303019519257, "ordinal": "-5", "alongshoreMetres": 0},
+    {"id": "short", "scenario": "deep-short", "angularFrequency": 3.204606039038514, "ordinal": "-20", "alongshoreMetres": 0}
+  ],
+  "collection": {
+    "requirement": "Separate actual isolated scenarios and same conserved phase ordinal at two physical sections; actual accepted source timestamps bracket each crossing.",
+    "phaseVsGroup": "Measures crest phase speed only. A harmonic does not supply a measurable localized packet envelope, so SC007 group dispersion remains Unverified."
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "anchorRule": "Bind first real positive-time crest to actual retained prepared source/phase anchor and unwrapped component phase. Ordinals are authored labels, not native observed crest IDs. Distinguish phase from envelope/group speed.",
+  "crests": [
+    {
+      "actualDeepFrame": null,
+      "actualDeepTick": null,
+      "actualNativeCrestId": null,
+      "actualShallowFrame": null,
+      "actualShallowTick": null,
+      "id": "crest-1",
+      "observedPhaseGradient": null,
+      "observedSpillOrFoam": null,
+      "ordinalAfterActualPhaseAnchor": 0,
+      "unwrappedPhaseTurnsFromAnchor": 0
+    },
+    {
+      "actualDeepFrame": null,
+      "actualDeepTick": null,
+      "actualNativeCrestId": null,
+      "actualShallowFrame": null,
+      "actualShallowTick": null,
+      "id": "crest-2",
+      "observedPhaseGradient": null,
+      "observedSpillOrFoam": null,
+      "ordinalAfterActualPhaseAnchor": 1,
+      "unwrappedPhaseTurnsFromAnchor": 1
+    },
+    {
+      "actualDeepFrame": null,
+      "actualDeepTick": null,
+      "actualNativeCrestId": null,
+      "actualShallowFrame": null,
+      "actualShallowTick": null,
+      "id": "crest-3",
+      "observedPhaseGradient": null,
+      "observedSpillOrFoam": null,
+      "ordinalAfterActualPhaseAnchor": 2,
+      "unwrappedPhaseTurnsFromAnchor": 2
+    },
+    {
+      "actualDeepFrame": null,
+      "actualDeepTick": null,
+      "actualNativeCrestId": null,
+      "actualShallowFrame": null,
+      "actualShallowTick": null,
+      "id": "crest-4",
+      "observedPhaseGradient": null,
+      "observedSpillOrFoam": null,
+      "ordinalAfterActualPhaseAnchor": 3,
+      "unwrappedPhaseTurnsFromAnchor": 3
+    },
+    {
+      "actualDeepFrame": null,
+      "actualDeepTick": null,
+      "actualNativeCrestId": null,
+      "actualShallowFrame": null,
+      "actualShallowTick": null,
+      "id": "crest-5",
+      "observedPhaseGradient": null,
+      "observedSpillOrFoam": null,
+      "ordinalAfterActualPhaseAnchor": 4,
+      "unwrappedPhaseTurnsFromAnchor": 4
+    }
+  ],
+  "deepCrossSection": {
+    "worldX": -100,
+    "worldZMarks": [
+      -8,
+      -4,
+      0,
+      4,
+      8
+    ]
+  },
+  "fixtureId": "shore-positive-x-five-crests-v1",
+  "missingNativePhaseOrFoam": "Unverified",
+  "observationSecondsIntent": 30,
+  "queryDomain": "Surface",
+  "queryHeightAboveAuthoredWaterlineMetres": 1.0,
+  "requiredPerCrest": [
+    "slower measured crest phase propagation",
+    "shorter measured wavelength",
+    "greater actual steepness",
+    "phase-gradient direction turns toward world+X normal",
+    "actual visible spill",
+    "actual foam in intended wet breaking band"
+  ],
+  "requiredTransformingCount": 4,
+  "scenario": "shore-oblique-calm",
+  "schemaVersion": 1,
+  "shallowCrossSection": {
+    "worldX": -8,
+    "worldZMarks": [
+      -8,
+      -4,
+      0,
+      4,
+      8
+    ]
+  },
+  "sourceBand": "swell",
+  "sourceRow": 0,
+  "status": "RepeatedPhaseControlsOnly"
+}

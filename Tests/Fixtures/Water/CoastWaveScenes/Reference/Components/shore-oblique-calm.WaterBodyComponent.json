@@ -1,0 +1,84 @@
+{
+  "active": true,
+  "boundary": {
+    "bottomDepthMetres": 25,
+    "cutouts": [],
+    "outer": [],
+    "poolSizeMetres": [
+      2,
+      3
+    ],
+    "waterlineMetres": 0,
+    "yawRadians": 0
+  },
+  "ocean": {
+    "exclusions": [
+      [
+        [
+          0,
+          -80
+        ],
+        [
+          200,
+          -80
+        ],
+        [
+          200,
+          80
+        ],
+        [
+          0,
+          80
+        ]
+      ]
+    ]
+  },
+  "preset": 3,
+  "priority": 5,
+  "schemaVersion": 1,
+  "shoreDepthAsset": null,
+  "waves": {
+    "limits": {
+      "maximumHeightDepthRatio": 0.78,
+      "maximumShoalingGain": 4,
+      "maximumSteepness": 0.35
+    },
+    "meanCurrentEnabled": false,
+    "referenceDepthMetres": 25,
+    "schemaVersion": 1,
+    "still": false,
+    "swell": [
+      {
+        "amplitudeMetres": 0.3,
+        "angularFrequency": 1.602299709406956,
+        "direction": [
+          0.8660254037844387,
+          0.49999999999999994
+        ],
+        "phaseRadians": 0
+      }
+    ],
+    "swellEnabled": true,
+    "wind": [
+      {
+        "amplitudeMetres": 0.08,
+        "angularFrequency": 2.4,
+        "direction": [
+          1,
+          0
+        ],
+        "phaseRadians": 0.3
+      },
+      {
+        "amplitudeMetres": 0.04,
+        "angularFrequency": 3.7,
+        "direction": [
+          0.9659258262890683,
+          -0.25881904510252074
+        ],
+        "phaseRadians": 1.1
+      }
+    ],
+    "windEnabled": false
+  }
+}

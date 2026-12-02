@@ -1,0 +1,153 @@
+{
+  "acceptanceCaseIds": [
+    "pour-five-marks",
+    "pour-dry-blocked-disabled"
+  ],
+  "acceptanceGrade": "Unverified",
+  "codecInputs": [
+    {
+      "path": "Engine/Components/WaterSourceComponent.cpp",
+      "sha256": "f9036ed436b531637c6e0cd8243ee20f7324238664b720160cea461bcae396f7"
+    },
+    {
+      "path": "Engine/Components/WaterSourceComponent.h",
+      "sha256": "eddca9846378f0d3590e779ae89ee1b3a305ee6b537cd3f121d3f57a8e21f254"
+    },
+    {
+      "path": "Engine/Physics/PhysicsSettings.h",
+      "sha256": "a0c8830f9e8a4640297234d6fe476fc9d7f31abba77cba4edfc1577ada64501e"
+    }
+  ],
+  "disabledWaterObjectId": "d6000000000000000000000000000002",
+  "fillAccumulation": false,
+  "fixtureId": "water-pour-source-original-v1",
+  "nativeBlockers": [
+    "Actual codec/load/save/export",
+    "Precise native provider stock box hit/clear",
+    "Actual control+step receipts and trailing retirement",
+    "Exact Water selected body/contact and .05m displayed hit",
+    "Actual rendered stream/fence/readback",
+    "Negative disturbance evidence",
+    "No authored waterline changes"
+  ],
+  "negativeRoutes": 4,
+  "noRuntimeResults": true,
+  "origin": {
+    "files": [
+      {
+        "path": "contact-marks.json",
+        "sha256": "fb48e468edf43ca5df0345f646d9581f6fa2b9f63951fa1fafe558fdb0594f39"
+      },
+      {
+        "path": "fixture-manifest.json",
+        "sha256": "e8a092eb2f252e2b9003d145caac724a64f82ccf206a5b5c1d727e116a923dfd"
+      },
+      {
+        "path": "project/Assets/PoolMaterial0.tmat",
+        "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+      },
+      {
+        "path": "project/Assets/PoolMaterial0.tmat.meta",
+        "sha256": "5a70d1fc60271a7677d37e2c7c526546d3fb9833295336b586cff5043063c308"
+      },
+      {
+        "path": "project/Assets/PoolMaterial1.tmat",
+        "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+      },
+      {
+        "path": "project/Assets/PoolMaterial1.tmat.meta",
+        "sha256": "5825bdacd5e5913605b7d624ba949e73e953c3562a8b50651768a96fe9c459f0"
+      },
+      {
+        "path": "project/Assets/PoolMaterial2.tmat",
+        "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+      },
+      {
+        "path": "project/Assets/PoolMaterial2.tmat.meta",
+        "sha256": "80595348907c774806784f96442f22c7c24ac77f52bd226f46ed9e3f1b780d9f"
+      },
+      {
+        "path": "project/Assets/PoolMaterial3.tmat",
+        "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+      },
+      {
+        "path": "project/Assets/PoolMaterial3.tmat.meta",
+        "sha256": "b2b82b8702672322a9da23c6ee3892304b626860cfbdb1f6fd840f4df197c7c2"
+      },
+      {
+        "path": "project/Assets/PoolUnitBox.obj",
+        "sha256": "d12ba71749be0e784995c7dbfd3ec8f791f1b2a62df0a42ac7b3dd4ac344a8f2"
+      },
+      {
+        "path": "project/Assets/PoolUnitBox.obj.meta",
+        "sha256": "97784952615b880d5ff34564779b2e1f8e19ec8600e119b64127e0b9543d5fbf"
+      },
+      {
+        "path": "project/Assets/Scenes/PourFixed.tescene",
+        "sha256": "f32afb33ee910089bd4bb388f4aa29225f7b8cfa914149a8ff86b39d28c7afde"
+      },
+      {
+        "path": "project/Assets/Scenes/PourTipped.tescene",
+        "sha256": "354353b600aa4344d247ac4a2784cb9fc9610458e2252f94d166cc4e85f281d3"
+      },
+      {
+        "path": "project/game.json",
+        "sha256": "73d55246fe75a3b39a42de305114a361c0fec5b0c6028c965de4dcdb3cb75cb6"
+      },
+      {
+        "path": "project/ProjectSettings/ProjectSettings.terra",
+        "sha256": "247ed3c247be9cb77152e06e75c1b7147c438f8d54cbc75a97214381e70a09bd"
+      },
+      {
+        "path": "README.md",
+        "sha256": "6d1c937e9f129296c4d16d0f31dbf13f404dfc826079f4fffc16adbed53c4d4b"
+      },
+      {
+        "path": "source-recipe.json",
+        "sha256": "780a8578fcdd28af068e9794a79336168dc0ab25994c7b3446eac0061c8595a0"
+      }
+    ],
+    "fixture": "Tests/Fixtures/Water/Pour"
+  },
+  "positiveRoutes": 10,
+  "scenePaths": [
+    "project/Assets/Scenes/PourFixed1.tescene",
+    "project/Assets/Scenes/PourFixed2.tescene",
+    "project/Assets/Scenes/PourFixed3.tescene",
+    "project/Assets/Scenes/PourFixed4.tescene",
+    "project/Assets/Scenes/PourFixed5.tescene",
+    "project/Assets/Scenes/PourTipped1.tescene",
+    "project/Assets/Scenes/PourTipped2.tescene",
+    "project/Assets/Scenes/PourTipped3.tescene",
+    "project/Assets/Scenes/PourTipped4.tescene",
+    "project/Assets/Scenes/PourTipped5.tescene",
+    "project/Assets/Scenes/PourBlockedBeforeWater.tescene",
+    "project/Assets/Scenes/PourCutoutMiss.tescene",
+    "project/Assets/Scenes/PourDisabledReceiver.tescene",
+    "project/Assets/Scenes/PourDryGroundMiss.tescene",
+    "project/Assets/Scenes/PourSourceDisabled.tescene",
+    "project/Assets/Scenes/PourStopReopen.tescene"
+  ],
+  "schemaVersion": 1,
+  "sourceComponentSerialized": true,
+  "sourceObjectId": "d6000000000000000000000000000003",
+  "sourcePhysics": {
+    "gravityMetresPerSecondSquared": [
+      0.0,
+      -9.8100004196167,
+      0.0
+    ],
+    "gravitySource": "PhysicsSettings::gravity float32 copied exactly into double reference; actual accepted provider gravity still must match",
+    "nativeRadiusUnverified": true,
+    "nominalGravityMetresPerSecondSquared": [
+      0,
+      -9.81,
+      0
+    ],
+    "referenceRadiusMetres": 0.012615662610100801,
+    "speedMetresPerSecond": 1.0,
+    "volumeFlowCubicMetresPerSecond": 0.0005
+  },
+  "waterObjectId": "d6000000000000000000000000000001",
+  "wetMarkCount": 5
+}

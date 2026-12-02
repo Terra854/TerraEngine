@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "status": "Unverified",
+  "results": null,
+  "identity": [
+    "runNonce",
+    "fixtureInputManifestSha256",
+    "hostType",
+    "sceneObjectId",
+    "objectGeneration",
+    "rigidComponentGeneration",
+    "interactionGeneration",
+    "waterBodyIdentity",
+    "waterEpoch",
+    "waterTick",
+    "providerWorld",
+    "providerFrame",
+    "providerTick",
+    "providerSubstep",
+    "inputGeneration",
+    "guard",
+    "nativeSourceFrame",
+    "nativeSubmission",
+    "nativeCompletion"
+  ],
+  "requirements": {
+    "float": "Actual free-body poses for30s, sampled same WaterTime, Water forces distinct from gravity/collision; exact disabled-water control",
+    "drift": "Actual downstream current samples separate from wave phase/vertical velocity, wet displacement vs dry control over30s",
+    "still100": "100 actual same-time queries each fixed tick for30s within1mm authored waterline; rendering parity needs real images, not these analytical input references",
+    "wake": "Actual commands+provider path+source-level marks, faster run stronger, no new wakes afterrest, actual decay and dry masks",
+    "dive": "Exactly one source-level contact per deliberate controlled crossing, fast greater peak; dynamic release separately measures forces/submergence/drag without imposed trajectory",
+    "continuous": "Continuous wetted sample subset throughout route; zero extra enter/exit after initial state; actual sweep proof required",
+    "fastSubstep": "Two real consecutive provider steps enter/exit; a render-frame endpoint observation cannot replace them"
+  },
+  "missingOrPending": "Unverified; never count an input row, command admission, empty force list, or clock-only Water publication as successful contact/force/sweep/native evidence"
+}

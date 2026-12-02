@@ -18,6 +18,8 @@ inline TerraEngine::Scheduling::SystemDeclaration MakeEditorSchedulerDeclaration
 #endif
 		"RendererRecoveryStateSnapshot",
 		"GameViewGraphicsPublication",
+		// Scene selection checks the immutable Water generation at publication.
+		"WaterPublication", "WaterPreviewReceipts",
 		"ProjectState", "EditorState", "ImGuiDrawData", "EditorAutomationQueue",
 		"EditorAutomationSession", "EditorExportWorkerResults", "AnimationRuntimeState",
 		"LocomotionAuthority", "LocomotionObservations", "LocomotionReceipts",
@@ -31,7 +33,7 @@ inline TerraEngine::Scheduling::SystemDeclaration MakeEditorSchedulerDeclaration
 		// native outputs and publishes real session/recovery identities here.
 		"RendererOutput", "PresentationState", "RendererRecoveryStateSnapshot",
 		"EditorDiagnostics", "EditorAutomationState", "EditorAutomationSession",
-		"GameViewGraphicsRequestQueue",
+		"GameViewGraphicsRequestQueue", "WaterPreviewRequests",
 		"SceneMutationQueue", "EditorProfilerTiming", "EditorProfilerWorkerCompletions",
 #if defined(TERRAENGINE_APPLICATION_VALIDATION)
 		// Requests enter the typed queue here and become visible at the next capture.

@@ -523,11 +523,14 @@ namespace TerraEngine::Renderer {
 	}
 
 	void AppendPostProcessRenderPasses(std::vector<RenderPassNode>& passes,
-		const RenderFrameViewRequest& view, const PostProcessGraphSettings& settings)
+		const RenderFrameViewRequest& view, const PostProcessGraphSettings& requestedSettings,
+		bool waterRequired)
 	{
 		// Preserve both the legacy declarations and their storage on bypass.
 		// This check precedes every string, vector, or graph-resource operation.
-		if(BuildPostProcessGraphTopologySignature(settings) == 0u) return;
+		const bool effectsAvailable = BuildPostProcessGraphTopologySignature(requestedSettings) != 0u;
+		if(!effectsAvailable && !waterRequired) return;
+		const PostProcessGraphSettings settings = effectsAvailable ? requestedSettings : PostProcessGraphSettings{};
 		const std::uint64_t viewIdentity = GraphViewIdentity(view);
 		const std::string prefix = "view-" + std::to_string(viewIdentity);
 		const std::string drawId = prefix + ".draw";
@@ -538,16 +541,18 @@ namespace TerraEngine::Renderer {
 		// A disjoint resource domain preserves every legacy resource identity and
 		// leaves room for per-effect intermediates without four-bit lane aliases.
 		const std::uint64_t resourceBase = (std::uint64_t{1} << 63u) | (viewIdentity << 8u);
-		const std::uint64_t depthResource = (viewIdentity << 4u) | 3u;
+		std::uint64_t depthResource = (viewIdentity << 4u) | 3u;
 		const std::uint64_t sceneColor = resourceBase | 1u;
 		draw->outputs.push_back({sceneColor, RenderAccessMode::Write,
 			RenderStage::Geometry, drawId, RenderResourceSemantic::SceneColor});
 		std::string previousPass = drawId;
+		std::string depthProducer = drawId;
 		std::uint64_t previousColor = sceneColor;
 		std::uint64_t nextResource = 2u;
 		struct Stage { PostProcessPassKind kind; const char* name; bool enabled; bool depth; };
 		const std::array stages{
 			Stage{PostProcessPassKind::ScreenSpaceLighting, "screen-space-lighting", settings.screenSpaceLighting, true},
+			Stage{PostProcessPassKind::WaterSurface, "water-surface", waterRequired, true},
 			Stage{PostProcessPassKind::TemporalResolve, "temporal-resolve", settings.temporalResolve, true},
 			Stage{PostProcessPassKind::CustomFullscreen, "custom-hdr", (settings.customStages & 1u) != 0u, false},
 			Stage{PostProcessPassKind::HdrCamera, "hdr-camera", settings.hdrCamera, true},
@@ -578,7 +583,7 @@ namespace TerraEngine::Renderer {
 					: RenderResourceSemantic::ProcessedColor});
 			if(stage.depth)
 			{
-				if(previousPass != drawId) pass.dependencies.push_back(drawId);
+				if(previousPass != depthProducer) pass.dependencies.push_back(depthProducer);
 				pass.inputs.push_back({depthResource, RenderAccessMode::Read, pipelineStage,
 					pass.passId, RenderResourceSemantic::SceneDepth});
 			}
@@ -586,6 +591,16 @@ namespace TerraEngine::Renderer {
 			pass.outputs.push_back({previousColor, RenderAccessMode::Write, pipelineStage,
 				pass.passId, stage.kind == PostProcessPassKind::OverlayComposite
 					? RenderResourceSemantic::CompositedColor : RenderResourceSemantic::ProcessedColor});
+			if(stage.kind == PostProcessPassKind::WaterSurface)
+			{
+				// Water preserves the opaque depth for source-only effects. The same
+				// camera attachment can also receive physical surface depth.
+				// The opaque pyramid still owns its original geometry resource.
+				depthResource = resourceBase | nextResource++;
+				depthProducer = pass.passId;
+				pass.outputs.push_back({depthResource, RenderAccessMode::Write, RenderStage::Geometry,
+					pass.passId, RenderResourceSemantic::SceneDepth});
+			}
 			previousPass = pass.passId;
 			passes.push_back(std::move(pass));
 		}

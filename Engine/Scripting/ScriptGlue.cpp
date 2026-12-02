@@ -26,6 +26,8 @@
 #include "Navigation/NavigationSystem.h"
 #include "Scene/SceneManager.h"
 #include "Scene/SceneMutationQueue.h"
+#include "Water/WaterSystem.h"
+#include "Water/WaterSurfaceSampling.h"
 #include "Utilities/PlatformUtils.h"
 
 #include <array>
@@ -6912,4 +6914,96 @@ extern "C" {
 		}
 	}
 
+}
+
+namespace
+{
+	template<class T> bool WaterManagedRecord(const T* value) noexcept
+	{
+		return value&&value->header.version==kNativeWaterAbiVersion&&value->header.size==sizeof(T);
+	}
+	bool WaterManagedTime(const NativeWaterPublicationStamp& value) noexcept
+	{
+		return value.sceneGeneration&&value.publicationRevision&&value.epoch&&std::isfinite(value.seconds)&&value.seconds>=0.0;
+	}
+	NativeWaterPublicationStamp WaterManagedStamp(const TerraEngine::Water::WaterSurfaceState& value) noexcept
+	{
+		return {value.sceneGeneration,value.publicationRevision,value.time.epoch,value.time.tick,value.time.seconds};
+	}
+	NativeWaterVector3d WaterManagedVector(glm::dvec3 value) noexcept {return {value.x,value.y,value.z};}
+	NativeWorldPosition WaterManagedPosition(const TerraEngine::Scene::WorldPosition& value) noexcept
+	{
+		return {{value.cell.x,value.cell.y,value.cell.z},value.offsetMetres.x,value.offsetMetres.y,value.offsetMetres.z};
+	}
+	NativeWaterStatus CopyWaterManagedPublication(const std::shared_ptr<const TerraEngine::Water::WaterSurfaceState>& source,
+		NativeWaterPublicationSnapshot* output) noexcept
+	{
+		if(!WaterManagedRecord(output))return NativeWaterStatus::VersionMismatch;
+		*output={};output->header={kNativeWaterAbiVersion,sizeof(*output)};
+		if(!source)return output->status=NativeWaterStatus::Unavailable;
+		output->stamp=WaterManagedStamp(*source);
+		return output->status=WaterManagedTime(output->stamp)?NativeWaterStatus::Success:NativeWaterStatus::InvalidPublication;
+	}
+	NativeWaterStatus CopyWaterManagedSample(const std::shared_ptr<const TerraEngine::Water::WaterSurfaceState>& source,
+		const NativeWaterSampleQuery* query,NativeWaterSample* output) noexcept
+	{
+		if(!WaterManagedRecord(output))return NativeWaterStatus::VersionMismatch;
+		*output={};output->header={kNativeWaterAbiVersion,sizeof(*output)};
+		if(!WaterManagedRecord(query))return output->status=NativeWaterStatus::VersionMismatch;
+		if(query->reserved||query->domain>1u||!WaterManagedTime(query->expected))return output->status=NativeWaterStatus::InvalidArgument;
+		output->domain=query->domain;
+		const TerraEngine::Scene::WorldPosition requested{{query->position.cell.x,query->position.cell.y,query->position.cell.z},
+			{query->position.offsetX,query->position.offsetY,query->position.offsetZ}};
+		const auto position=TerraEngine::Scene::NormalizeWorldPosition(requested);
+		if(!position.Succeeded()){output->worldError=static_cast<std::uint32_t>(position.error);return output->status=NativeWaterStatus::InvalidPosition;}
+		if(!source)return output->status=NativeWaterStatus::Unavailable;
+		output->publication=WaterManagedStamp(*source);
+		if(!WaterManagedTime(output->publication))return output->status=NativeWaterStatus::InvalidPublication;
+		const auto& actual=output->publication;const auto& expected=query->expected;
+		if(expected.sceneGeneration!=actual.sceneGeneration)return output->status=NativeWaterStatus::StaleScene;
+		if(expected.epoch!=actual.epoch)return output->status=NativeWaterStatus::StaleEpoch;
+		if(expected.publicationRevision!=actual.publicationRevision||expected.tick!=actual.tick||expected.seconds!=actual.seconds)
+			return output->status=NativeWaterStatus::StalePublication;
+		// This calls the actual unified static/dynamic authority on its retained
+		// copied root. No ObjectManager/SceneManager, provider, JSON or mutation.
+		const auto sampled=TerraEngine::Water::SampleWaterSurface(*source,position.position,
+			query->domain?TerraEngine::Water::WaterSampleDomain::Volume:TerraEngine::Water::WaterSampleDomain::Surface);
+		output->geometryReason=static_cast<std::uint32_t>(sampled.reason);output->worldError=static_cast<std::uint32_t>(sampled.worldError);
+		output->disturbanceReason=static_cast<std::uint32_t>(sampled.disturbanceReason);
+		if(!sampled.Succeeded())return output->status=NativeWaterStatus::InvalidPublication;
+		if(!sampled.sample)return output->status=NativeWaterStatus::Success; // Successful dry: no invented surface/body.
+		const auto& sample=*sampled.sample;
+		const auto body=std::find_if(source->bodies.begin(),source->bodies.end(),[&](const auto& value){return value&&value->identity==sample.identity;});
+		if(body==source->bodies.end()||!(*body)->componentGeneration||!(*body)->transformRevision
+			||sample.time.epoch!=source->time.epoch||sample.time.tick!=source->time.tick||sample.time.seconds!=source->time.seconds)
+			return output->status=NativeWaterStatus::InvalidPublication;
+		const auto finite=[](glm::dvec3 value){return std::isfinite(value.x)&&std::isfinite(value.y)&&std::isfinite(value.z);};
+		if(!finite(sample.normal)||!finite(sample.surfaceVelocityMetresPerSecond)||!finite(sample.meanCurrentMetresPerSecond)
+			||!std::isfinite(sample.bottomDepthMetres)||sample.bottomDepthMetres<=0.0||std::abs(glm::dot(sample.normal,sample.normal)-1.0)>1e-6)
+			return output->status=NativeWaterStatus::InvalidPublication;
+		const auto surface=TerraEngine::Scene::NormalizeWorldPosition(sample.surfacePosition);
+		if(!surface.Succeeded()){output->worldError=static_cast<std::uint32_t>(surface.error);return output->status=NativeWaterStatus::InvalidPublication;}
+		// Fill the wet result only after every copied field/owner is qualified.
+		NativeWaterBodyIdentity identity{};std::memcpy(&identity.objectIdFirst,sample.identity.objectId.data(),16u);
+		identity.sceneGeneration=sample.identity.sceneGeneration;identity.objectGeneration=sample.identity.objectGeneration;
+		identity.componentGeneration=(*body)->componentGeneration;identity.authoredRevision=sample.identity.authoredRevision;identity.transformRevision=(*body)->transformRevision;
+		output->body=identity;output->surfacePosition=WaterManagedPosition(surface.position);output->normal=WaterManagedVector(sample.normal);
+		output->surfaceVelocity=WaterManagedVector(sample.surfaceVelocityMetresPerSecond);output->meanCurrent=WaterManagedVector(sample.meanCurrentMetresPerSecond);
+		output->bottomDepth=sample.bottomDepthMetres;output->wet=1u;return output->status=NativeWaterStatus::Success;
+	}
+}
+
+extern "C"
+{
+	std::uint32_t Native_Water_GetAbiVersion(){return kNativeWaterAbiVersion;}
+	NativeWaterStatus Native_Water_ReadPublication(NativeWaterPublicationSnapshot* snapshot)
+	{
+		// A missing owner/publication is Unavailable. This read never initializes
+		// an engine scene/clock, invents a Physics tick or traverses live ECS.
+		return CopyWaterManagedPublication(TerraEngine::Water::WaterSystem::Instance().AcquireRuntimePublication(),snapshot);
+	}
+	NativeWaterStatus Native_Water_Sample(const NativeWaterSampleQuery* query,NativeWaterSample* sample)
+	{
+		return CopyWaterManagedSample(TerraEngine::Water::WaterSystem::Instance().AcquireRuntimePublication(),query,sample);
+	}
 }

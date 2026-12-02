@@ -1,0 +1,1086 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "water-managed-shore-samples-v1",
+  "scenario": "shore-oblique-calm",
+  "bodyId": "e5200000000000000000000000000001",
+  "depthAssetId": "e5100000000000000000000000000001",
+  "domain": "Surface",
+  "canonicalCell": [
+    "0",
+    "0",
+    "0"
+  ],
+  "wetPointCount": 100,
+  "dryControlCount": 4,
+  "depthReference": {
+    "source": "Authored ShoreCrossX positive profile, world-axis X, piecewise linear interpolation; no observed samples",
+    "knots": [
+      [
+        -200,
+        25
+      ],
+      [
+        -100,
+        20
+      ],
+      [
+        -35,
+        5
+      ],
+      [
+        -8,
+        1.2
+      ],
+      [
+        0,
+        0.2
+      ],
+      [
+        40,
+        0.2
+      ]
+    ]
+  },
+  "points": [
+    {
+      "id": "wet-00-00",
+      "offsetMetres": [
+        -180,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-00-01",
+      "offsetMetres": [
+        -162,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-00-02",
+      "offsetMetres": [
+        -144,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-00-03",
+      "offsetMetres": [
+        -126,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-00-04",
+      "offsetMetres": [
+        -108,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-00-05",
+      "offsetMetres": [
+        -90,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-00-06",
+      "offsetMetres": [
+        -72,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-00-07",
+      "offsetMetres": [
+        -54,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-00-08",
+      "offsetMetres": [
+        -36,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-00-09",
+      "offsetMetres": [
+        -18,
+        2,
+        -54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-01-00",
+      "offsetMetres": [
+        -180,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-01-01",
+      "offsetMetres": [
+        -162,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-01-02",
+      "offsetMetres": [
+        -144,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-01-03",
+      "offsetMetres": [
+        -126,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-01-04",
+      "offsetMetres": [
+        -108,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-01-05",
+      "offsetMetres": [
+        -90,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-01-06",
+      "offsetMetres": [
+        -72,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-01-07",
+      "offsetMetres": [
+        -54,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-01-08",
+      "offsetMetres": [
+        -36,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-01-09",
+      "offsetMetres": [
+        -18,
+        2,
+        -42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-02-00",
+      "offsetMetres": [
+        -180,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-02-01",
+      "offsetMetres": [
+        -162,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-02-02",
+      "offsetMetres": [
+        -144,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-02-03",
+      "offsetMetres": [
+        -126,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-02-04",
+      "offsetMetres": [
+        -108,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-02-05",
+      "offsetMetres": [
+        -90,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-02-06",
+      "offsetMetres": [
+        -72,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-02-07",
+      "offsetMetres": [
+        -54,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-02-08",
+      "offsetMetres": [
+        -36,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-02-09",
+      "offsetMetres": [
+        -18,
+        2,
+        -30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-03-00",
+      "offsetMetres": [
+        -180,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-03-01",
+      "offsetMetres": [
+        -162,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-03-02",
+      "offsetMetres": [
+        -144,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-03-03",
+      "offsetMetres": [
+        -126,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-03-04",
+      "offsetMetres": [
+        -108,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-03-05",
+      "offsetMetres": [
+        -90,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-03-06",
+      "offsetMetres": [
+        -72,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-03-07",
+      "offsetMetres": [
+        -54,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-03-08",
+      "offsetMetres": [
+        -36,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-03-09",
+      "offsetMetres": [
+        -18,
+        2,
+        -18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-04-00",
+      "offsetMetres": [
+        -180,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-04-01",
+      "offsetMetres": [
+        -162,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-04-02",
+      "offsetMetres": [
+        -144,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-04-03",
+      "offsetMetres": [
+        -126,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-04-04",
+      "offsetMetres": [
+        -108,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-04-05",
+      "offsetMetres": [
+        -90,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-04-06",
+      "offsetMetres": [
+        -72,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-04-07",
+      "offsetMetres": [
+        -54,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-04-08",
+      "offsetMetres": [
+        -36,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-04-09",
+      "offsetMetres": [
+        -18,
+        2,
+        -6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-05-00",
+      "offsetMetres": [
+        -180,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-05-01",
+      "offsetMetres": [
+        -162,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-05-02",
+      "offsetMetres": [
+        -144,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-05-03",
+      "offsetMetres": [
+        -126,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-05-04",
+      "offsetMetres": [
+        -108,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-05-05",
+      "offsetMetres": [
+        -90,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-05-06",
+      "offsetMetres": [
+        -72,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-05-07",
+      "offsetMetres": [
+        -54,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-05-08",
+      "offsetMetres": [
+        -36,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-05-09",
+      "offsetMetres": [
+        -18,
+        2,
+        6
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-06-00",
+      "offsetMetres": [
+        -180,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-06-01",
+      "offsetMetres": [
+        -162,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-06-02",
+      "offsetMetres": [
+        -144,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-06-03",
+      "offsetMetres": [
+        -126,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-06-04",
+      "offsetMetres": [
+        -108,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-06-05",
+      "offsetMetres": [
+        -90,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-06-06",
+      "offsetMetres": [
+        -72,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-06-07",
+      "offsetMetres": [
+        -54,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-06-08",
+      "offsetMetres": [
+        -36,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-06-09",
+      "offsetMetres": [
+        -18,
+        2,
+        18
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-07-00",
+      "offsetMetres": [
+        -180,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-07-01",
+      "offsetMetres": [
+        -162,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-07-02",
+      "offsetMetres": [
+        -144,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-07-03",
+      "offsetMetres": [
+        -126,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-07-04",
+      "offsetMetres": [
+        -108,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-07-05",
+      "offsetMetres": [
+        -90,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-07-06",
+      "offsetMetres": [
+        -72,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-07-07",
+      "offsetMetres": [
+        -54,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-07-08",
+      "offsetMetres": [
+        -36,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-07-09",
+      "offsetMetres": [
+        -18,
+        2,
+        30
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-08-00",
+      "offsetMetres": [
+        -180,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-08-01",
+      "offsetMetres": [
+        -162,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-08-02",
+      "offsetMetres": [
+        -144,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-08-03",
+      "offsetMetres": [
+        -126,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-08-04",
+      "offsetMetres": [
+        -108,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-08-05",
+      "offsetMetres": [
+        -90,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-08-06",
+      "offsetMetres": [
+        -72,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-08-07",
+      "offsetMetres": [
+        -54,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-08-08",
+      "offsetMetres": [
+        -36,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-08-09",
+      "offsetMetres": [
+        -18,
+        2,
+        42
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "wet-09-00",
+      "offsetMetres": [
+        -180,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 24.0
+    },
+    {
+      "id": "wet-09-01",
+      "offsetMetres": [
+        -162,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 23.1
+    },
+    {
+      "id": "wet-09-02",
+      "offsetMetres": [
+        -144,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 22.2
+    },
+    {
+      "id": "wet-09-03",
+      "offsetMetres": [
+        -126,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 21.3
+    },
+    {
+      "id": "wet-09-04",
+      "offsetMetres": [
+        -108,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 20.4
+    },
+    {
+      "id": "wet-09-05",
+      "offsetMetres": [
+        -90,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 17.692307692307693
+    },
+    {
+      "id": "wet-09-06",
+      "offsetMetres": [
+        -72,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 13.538461538461538
+    },
+    {
+      "id": "wet-09-07",
+      "offsetMetres": [
+        -54,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 9.384615384615385
+    },
+    {
+      "id": "wet-09-08",
+      "offsetMetres": [
+        -36,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 5.23076923076923
+    },
+    {
+      "id": "wet-09-09",
+      "offsetMetres": [
+        -18,
+        2,
+        54
+      ],
+      "expectedWet": true,
+      "expectedBottomDepthMetres": 2.6074074074074076
+    },
+    {
+      "id": "dry-exclusion-0",
+      "offsetMetres": [
+        10,
+        2,
+        -30
+      ],
+      "expectedWet": false,
+      "expectedBottomDepthMetres": null
+    },
+    {
+      "id": "dry-exclusion-1",
+      "offsetMetres": [
+        10,
+        2,
+        30
+      ],
+      "expectedWet": false,
+      "expectedBottomDepthMetres": null
+    },
+    {
+      "id": "dry-exclusion-2",
+      "offsetMetres": [
+        100,
+        2,
+        -30
+      ],
+      "expectedWet": false,
+      "expectedBottomDepthMetres": null
+    },
+    {
+      "id": "dry-exclusion-3",
+      "offsetMetres": [
+        100,
+        2,
+        30
+      ],
+      "expectedWet": false,
+      "expectedBottomDepthMetres": null
+    }
+  ]
+}

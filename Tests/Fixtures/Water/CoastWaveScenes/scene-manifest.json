@@ -1,0 +1,913 @@
+{
+  "depthImport": "Ordinary importer must adopt embedded e5100000000000000000000000000001; metadata/cooked receipts deliberately absent.",
+  "fixtureId": "coast-wave-depth-original-v1",
+  "proof": "No actual importer, registered generation, native samples, render or GPU observations generated.",
+  "scenarios": [
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -70,
+            0,
+            0
+          ]
+        },
+        "id": "deep-long",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -120,
+            14,
+            28
+          ]
+        },
+        "verticalFovDegrees": 50
+      },
+      "canonicalCameraReference": "deep-long",
+      "depthAssetId": null,
+      "depthModeRequested": "UniformFallback",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "deep-long",
+      "scene": "Scenes/CoastWave-deep-long.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -70,
+            0,
+            0
+          ]
+        },
+        "id": "deep-long",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -120,
+            14,
+            28
+          ]
+        },
+        "verticalFovDegrees": 50
+      },
+      "canonicalCameraReference": "deep-long",
+      "depthAssetId": null,
+      "depthModeRequested": "UniformFallback",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "deep-long",
+      "scene": "Scenes/CoastWave-deep-long-Disabled.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 300,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -85,
+            0,
+            0
+          ]
+        },
+        "id": "deep-short",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -120,
+            7,
+            16
+          ]
+        },
+        "verticalFovDegrees": 45
+      },
+      "canonicalCameraReference": "deep-short",
+      "depthAssetId": null,
+      "depthModeRequested": "UniformFallback",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "deep-short",
+      "scene": "Scenes/CoastWave-deep-short.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 300,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -85,
+            0,
+            0
+          ]
+        },
+        "id": "deep-short",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -120,
+            7,
+            16
+          ]
+        },
+        "verticalFovDegrees": 45
+      },
+      "canonicalCameraReference": "deep-short",
+      "depthAssetId": null,
+      "depthModeRequested": "UniformFallback",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "deep-short",
+      "scene": "Scenes/CoastWave-deep-short-Disabled.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-calm",
+      "scene": "Scenes/CoastWave-shore-oblique-calm.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-calm",
+      "scene": "Scenes/CoastWave-shore-oblique-calm-Disabled.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-windy",
+      "scene": "Scenes/CoastWave-shore-oblique-windy.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-windy",
+      "scene": "Scenes/CoastWave-shore-oblique-windy-Disabled.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-normal-control",
+      "scene": "Scenes/CoastWave-shore-normal-control.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-normal-control",
+      "scene": "Scenes/CoastWave-shore-normal-control-Disabled.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "ambient-still-control",
+      "scene": "Scenes/CoastWave-ambient-still-control.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "ambient-still-control",
+      "scene": "Scenes/CoastWave-ambient-still-control-Disabled.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": null,
+      "depthModeRequested": "UniformFallback",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-calm-unlinked",
+      "scene": "Scenes/CoastWave-shore-oblique-calm-unlinked.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": null,
+      "depthModeRequested": "UniformFallback",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-calm-unlinked",
+      "scene": "Scenes/CoastWave-shore-oblique-calm-unlinked-Disabled.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": false,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-breakers",
+      "scene": "Scenes/CoastWave-shore-oblique-breakers.tescene"
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyId": "e5200000000000000000000000000001",
+      "cameraInput": {
+        "actualPoseSequence": null,
+        "capture": null,
+        "consumedFrameId": null,
+        "farPlaneMetres": 500,
+        "focus": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "id": "near-shore",
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -28,
+            9,
+            18
+          ]
+        },
+        "verticalFovDegrees": 60
+      },
+      "canonicalCameraReference": "near-shore",
+      "depthAssetId": "e5100000000000000000000000000001",
+      "depthModeRequested": "Authored",
+      "disabled": true,
+      "nativeImportGeneration": null,
+      "nativePublication": null,
+      "scenario": "shore-oblique-breakers",
+      "scene": "Scenes/CoastWave-shore-oblique-breakers-Disabled.tescene"
+    }
+  ],
+  "schemaVersion": 1,
+  "sourcePins": [
+    {
+      "destination": "project\\Assets\\CoastMaterial0.tmat",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial0.tmat"
+    },
+    {
+      "destination": "project\\Assets\\CoastMaterial0.tmat.meta",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "002d521108154c7cbfdfdb1779b31416c8a264364dda08b8b98caf22ead47d4a",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial0.tmat.meta"
+    },
+    {
+      "destination": "project\\Assets\\CoastMaterial1.tmat",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial1.tmat"
+    },
+    {
+      "destination": "project\\Assets\\CoastMaterial1.tmat.meta",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "368893146c572a91a578328b6f94d1fd5bd7ac7e4cf41cee7f8e56b03edd3be0",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial1.tmat.meta"
+    },
+    {
+      "destination": "project\\Assets\\CoastMaterial2.tmat",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial2.tmat"
+    },
+    {
+      "destination": "project\\Assets\\CoastMaterial2.tmat.meta",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "73afe6ff5ceab05c92c44ec9dcb2bce9b53a9af393636626bc21c6afc6d09c9f",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial2.tmat.meta"
+    },
+    {
+      "destination": "project\\Assets\\CoastMaterial3.tmat",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial3.tmat"
+    },
+    {
+      "destination": "project\\Assets\\CoastMaterial3.tmat.meta",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "4534f15210326864a7d216ab3e66b9e725e6af08d5d03823405765c24d9371e6",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastMaterial3.tmat.meta"
+    },
+    {
+      "destination": "project\\Assets\\CoastUnitBox.obj",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "f3699d334196602dbdc87c183c15677c83af54f3b743f4a1dbba81e8aa136d77",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastUnitBox.obj"
+    },
+    {
+      "destination": "project\\Assets\\CoastUnitBox.obj.meta",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "2fdb9b4d69b202d7abe3a6aef70279b7e5eb90e983473a17283c4076d60e199f",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\CoastUnitBox.obj.meta"
+    },
+    {
+      "destination": "project\\Assets\\LakeShoreRing.obj",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "c7dfd91058aa49f511fa82481d6e4e6eb46aa66f6ba08ad90d127ca7dcaf5476",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\LakeShoreRing.obj"
+    },
+    {
+      "destination": "project\\Assets\\LakeShoreRing.obj.meta",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "32e8407a813677e981118b49373107c175728fc675371dcc9299cee44e62e1cc",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\LakeShoreRing.obj.meta"
+    },
+    {
+      "destination": "project\\Assets\\ShallowBeach.obj",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "8dd1b3c46c3207c9caa0cfb4a49735595001286548963265d230ae8ec62b583d",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\ShallowBeach.obj"
+    },
+    {
+      "destination": "project\\Assets\\ShallowBeach.obj.meta",
+      "kind": "exact-Coast-independent-source",
+      "sha256": "683abb50fee4e8fd7cab4de5b5d852d44658604e2ba75031106fb708cb757aa1",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\ShallowBeach.obj.meta"
+    },
+    {
+      "destination": "Reference\\asset-link-after-import.recipe.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "8dfbd00cc973604689c260d54bec2637cc5b7092cbddebc6e5b260f6f9ec6aad",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\asset-link-after-import.recipe.json"
+    },
+    {
+      "destination": "Reference\\Assets\\ShoreCrossX.tewaterdepth",
+      "kind": "exact-Sol2-reference",
+      "sha256": "1e0335750473339ae5865d1a1d2fe5b793b2b3dec2ed899332ea6b84f5231647",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Assets\\ShoreCrossX.tewaterdepth"
+    },
+    {
+      "destination": "Reference\\calm-windy-controls.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "e793fe62aa2a3971fbf6addb2c881cd87c8b9f6209f30d79b3820f1de84a8f02",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\calm-windy-controls.json"
+    },
+    {
+      "destination": "Reference\\camera-references.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "b0110d48c257da6c8dbd38fa46309283ed755080fc8a80433d9199a230384c57",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\camera-references.json"
+    },
+    {
+      "destination": "Reference\\Components\\ambient-still-control.WaterBodyComponent.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "7b2db7ca7fce161d03c96627d03940af9d7a36a871d503f4ee092955ae6a6104",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Components\\ambient-still-control.WaterBodyComponent.json"
+    },
+    {
+      "destination": "Reference\\Components\\deep-long.WaterBodyComponent.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "39096104615a238b08935fc85df9485bcdf25484346aca7b19ffe63a09d7e91f",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Components\\deep-long.WaterBodyComponent.json"
+    },
+    {
+      "destination": "Reference\\Components\\deep-short.WaterBodyComponent.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "ff5e4cff391205851b54f85d35afbae4ec9cca2d3250816f0f5ab1c939c0e8d3",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Components\\deep-short.WaterBodyComponent.json"
+    },
+    {
+      "destination": "Reference\\Components\\shore-normal-control.WaterBodyComponent.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "8c06afabff49d785b1da915260a307d8cbb55fd72246aee0180b0f22e49930db",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Components\\shore-normal-control.WaterBodyComponent.json"
+    },
+    {
+      "destination": "Reference\\Components\\shore-oblique-calm.WaterBodyComponent.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "02c797dbe289133ff10a58ca943879ee9fb5b7665c7eef79bd8ba58ae72bbb65",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Components\\shore-oblique-calm.WaterBodyComponent.json"
+    },
+    {
+      "destination": "Reference\\Components\\shore-oblique-windy.WaterBodyComponent.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "f403a90c174e74bff1b15a187dcb50cab7402847b57a4c678f83c2bc2ffb87c6",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Components\\shore-oblique-windy.WaterBodyComponent.json"
+    },
+    {
+      "destination": "Reference\\deep-isolation-controls.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "877eebcdb8d35a5d01c252543e125512276299d30247ff498d284d9356f3ca6b",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\deep-isolation-controls.json"
+    },
+    {
+      "destination": "Reference\\depth-profile-controls.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "ac0b579820a37cbb315a383bef70116058b519d71cde1f25fa12a9b97f2829b4",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\depth-profile-controls.json"
+    },
+    {
+      "destination": "Reference\\five-crest-marks.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "2ac04023329459b6d9c6b522b647d4d555152bb5695c465abd849525487dea88",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\five-crest-marks.json"
+    },
+    {
+      "destination": "Reference\\fixture-manifest.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "311a8b0e41a7a08cc401d0e96d5fc375bf2f33f4bd8f1dffba0bd6677d1c6567",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\fixture-manifest.json"
+    },
+    {
+      "destination": "Reference\\README.md",
+      "kind": "exact-Sol2-reference",
+      "sha256": "426eb24d208c31eb22d71022209a8a443291f924395a7c5dc56aa951dcc64b6e",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\README.md"
+    },
+    {
+      "destination": "Reference\\source-files.json",
+      "kind": "exact-Sol2-reference",
+      "sha256": "a970b0b121ee5296c3e1c4c969a347059e586082436335f2e215b2488aab00b4",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\source-files.json"
+    },
+    {
+      "destination": "project\\Assets\\ShoreCrossX.tewaterdepth",
+      "kind": "embedded-UUID-depth-import-input",
+      "sha256": "1e0335750473339ae5865d1a1d2fe5b793b2b3dec2ed899332ea6b84f5231647",
+      "source": "out\\validation\\water\\sol-2-coast-wave-fixture-draft\\CoastWaveReference\\Assets\\ShoreCrossX.tewaterdepth"
+    },
+    {
+      "destination": "project\\ProjectSettings\\ProjectSettings.terra",
+      "kind": "Coast-project-settings",
+      "sha256": "de0d8ac06f0a90562d9cc24434dd3ddea0ace19552ed6bd3871b43ec2b5cfd48",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\ProjectSettings\\ProjectSettings.terra"
+    },
+    {
+      "destination": "Reference\\OriginalCoastOceanScene.tescene",
+      "kind": "exact-Coast-authored-scene-base",
+      "sha256": "bd52ecf66103bd7da091ab82b2dcd9b4deec031fd100f38ed4fea6b25c528509",
+      "source": "Tests\\Fixtures\\Water\\Coast\\project\\Assets\\Scenes\\OceanExclusion.tescene"
+    }
+  ],
+  "status": "AuthoredScenesOnly"
+}

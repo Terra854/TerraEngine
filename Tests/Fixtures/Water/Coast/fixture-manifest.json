@@ -1,0 +1,41 @@
+{
+  "acceptanceGrade": "Unverified",
+  "fillAccumulation": false,
+  "fixtureFamily": "water-acceptance-v1",
+  "fixtureRevision": "coast-original-inputs-v2",
+  "fixtures": [
+    {
+      "bodyId": "d2000000000000000000000000000001",
+      "delivery": "AuthoredLakeSceneOnly",
+      "id": "lake-island",
+      "neighborBodyId": "d2000000000000000000000000000002",
+      "scene": "project/Assets/Scenes/LakeIsland.tescene"
+    },
+    {
+      "bodyId": "d2000000000000000000000000000003",
+      "delivery": "AuthoredGeometryScene",
+      "id": "river-curved",
+      "inputs": "river-input-recipe.json",
+      "scene": "project/Assets/Scenes/CurvedRiver.tescene"
+    },
+    {
+      "bodyId": "d2000000000000000000000000000004",
+      "delivery": "AuthoredGeometryScene",
+      "id": "ocean-horizon-exclusion",
+      "inputs": "ocean-input-recipe.json",
+      "scene": "project/Assets/Scenes/OceanExclusion.tescene"
+    },
+    {
+      "delivery": "RecipeOnly",
+      "id": "swell-deep-dispersion",
+      "inputs": "wave-reference-recipes.json"
+    },
+    {
+      "delivery": "RecipeOnly",
+      "id": "shore-oblique-breakers",
+      "inputs": "wave-reference-recipes.json"
+    }
+  ],
+  "schemaVersion": 1,
+  "status": "AuthoredGeometryWithSeparateWaveRecipes"
+}

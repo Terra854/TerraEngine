@@ -1575,10 +1575,13 @@ namespace TerraEngine::Editor::Automation
 			};
 			if (state.pick)
 			{
+				const auto& pick = *state.pick;
+				const bool isWater = pick.surfaceKind == TerraEngine::Renderer::VisibilitySurfaceKind::Water;
 				data["pick"] = {
 					{"objectId", TerraEngine::ToHexString(state.pick->objectId)},
 					{"meshId", TerraEngine::ToHexString(state.pick->meshId)},
 					{"materialId", TerraEngine::ToHexString(state.pick->materialId)},
+					{"surfaceKind", isWater ? "Water" : "Mesh"},
 					{"frameId", state.pick->frameId},
 					{"packetId", state.pick->packetId},
 					{"clusterId", state.pick->clusterId},
@@ -1587,6 +1590,18 @@ namespace TerraEngine::Editor::Automation
 					{"debugIdentity", state.pick->debugIdentity},
 					{"fallback", state.pick->fallback}
 				};
+				if (isWater)
+				{
+					// Keep lifetime counters exact for JSON clients with 53-bit integers.
+					data["pick"]["waterIdentity"] = {
+						{"objectId", TerraEngine::ToHexString(pick.waterIdentity.objectId)},
+						{"sceneGeneration", std::to_string(pick.waterIdentity.sceneGeneration)},
+						{"objectGeneration", std::to_string(pick.waterIdentity.objectGeneration)},
+						{"authoredRevision", std::to_string(pick.waterIdentity.authoredRevision)}
+					};
+					data["pick"]["waterComponentGeneration"] = std::to_string(pick.waterComponentGeneration);
+					data["pick"]["waterEpoch"] = std::to_string(pick.waterEpoch);
+				}
 			}
 			return data;
 		}
@@ -9852,6 +9867,20 @@ namespace TerraEngine::Editor::Automation
 			std::filesystem::path resolvedPath;
 			if (const AssetMetadata* metadata = ResolveAutomationAssetMetadata(*editorContext->assetDatabase, relative.generic_string(), resolvedPath))
 			{
+				if (metadata->importerName == "WaterShoreDepthImporter")
+				{
+					// A registered owner may still be the prior good cook while
+					// the requested import is queued. Preserve both facts.
+					data["importer"] = metadata->importerName;
+					const auto retained = ResourceManager::Instance().CaptureWaterShoreDepth(metadata->guid);
+					if (retained)
+						data["retainedWaterShoreDepth"] = {
+							{"assetId", TerraEngine::ToHexString(retained->assetId)},
+							{"generation", std::to_string(retained->generation)},
+							{"path", metadata->compiledPath.generic_string()}
+						};
+					return BuildSuccess(requestId, "Queued Water shoreline depth import.", std::move(data));
+				}
 				VirtualGeometryAssetMetadata virtualGeometryMetadata{};
 				if (editorContext->assetDatabase->TryGetVirtualGeometryMetadata(*metadata, virtualGeometryMetadata))
 				{

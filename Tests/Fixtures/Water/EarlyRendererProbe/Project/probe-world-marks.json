@@ -1,0 +1,328 @@
+{
+  "marks": [
+    {
+      "expectedDomain": "WaterBody",
+      "expectedId": "be000000000000000000000000000001",
+      "id": "wet-1",
+      "positionMetres": [
+        -2,
+        0,
+        1
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "WaterBody",
+      "expectedId": "be000000000000000000000000000001",
+      "id": "wet-2",
+      "positionMetres": [
+        -2,
+        0,
+        -1
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "WaterBody",
+      "expectedId": "be000000000000000000000000000001",
+      "id": "wet-3",
+      "positionMetres": [
+        2,
+        0,
+        1
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "WaterBody",
+      "expectedId": "be000000000000000000000000000001",
+      "id": "wet-4",
+      "positionMetres": [
+        2,
+        0,
+        -1
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "WaterBody",
+      "expectedId": "be000000000000000000000000000001",
+      "id": "wet-5",
+      "positionMetres": [
+        1.5,
+        0,
+        0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000002",
+      "expectedWaterClassification": "Dry",
+      "id": "island-1",
+      "positionMetres": [
+        0,
+        0.3,
+        0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000002",
+      "expectedWaterClassification": "Dry",
+      "id": "island-2",
+      "positionMetres": [
+        -0.4,
+        0.3,
+        0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        -0.4,
+        0,
+        0
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000002",
+      "expectedWaterClassification": "Dry",
+      "id": "island-3",
+      "positionMetres": [
+        0.4,
+        0.3,
+        0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        0.4,
+        0,
+        0
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000002",
+      "expectedWaterClassification": "Dry",
+      "id": "island-4",
+      "positionMetres": [
+        0,
+        0.3,
+        0.4
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        0,
+        0,
+        0.4
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000002",
+      "expectedWaterClassification": "Dry",
+      "id": "island-5",
+      "positionMetres": [
+        0,
+        0.3,
+        -0.4
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        0,
+        0,
+        -0.4
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000003",
+      "id": "foreground-1",
+      "positionMetres": [
+        0,
+        0.25,
+        2.0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000003",
+      "id": "foreground-2",
+      "positionMetres": [
+        0,
+        0.5,
+        2.0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000003",
+      "id": "foreground-3",
+      "positionMetres": [
+        0,
+        0.75,
+        2.0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000003",
+      "id": "foreground-4",
+      "positionMetres": [
+        0,
+        1.0,
+        2.0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000003",
+      "id": "foreground-5",
+      "positionMetres": [
+        0,
+        1.25,
+        2.0
+      ],
+      "scene": "Assets/Scenes/EarlyWater.tescene"
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000001",
+      "expectedWaterClassification": "Dry",
+      "holeEntryMetres": [
+        -0.5,
+        0,
+        0.4
+      ],
+      "id": "bare-hole-1",
+      "note": "Expected ray crosses real dry hole before reaching opaque floor; derive pixel from actual consumed camera",
+      "positionMetres": [
+        -0.7222222222222222,
+        -2,
+        -2.977777777777778
+      ],
+      "scene": "Assets/Scenes/EarlyWater-CutoutWitness.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        -0.5,
+        0,
+        0.4
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000001",
+      "expectedWaterClassification": "Dry",
+      "holeEntryMetres": [
+        -0.3,
+        0,
+        0.3
+      ],
+      "id": "bare-hole-2",
+      "note": "Expected ray crosses real dry hole before reaching opaque floor; derive pixel from actual consumed camera",
+      "positionMetres": [
+        -0.4333333333333333,
+        -2,
+        -3.122222222222222
+      ],
+      "scene": "Assets/Scenes/EarlyWater-CutoutWitness.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        -0.3,
+        0,
+        0.3
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000001",
+      "expectedWaterClassification": "Dry",
+      "holeEntryMetres": [
+        0.3,
+        0,
+        0.5
+      ],
+      "id": "bare-hole-3",
+      "note": "Expected ray crosses real dry hole before reaching opaque floor; derive pixel from actual consumed camera",
+      "positionMetres": [
+        0.4333333333333333,
+        -2,
+        -2.833333333333334
+      ],
+      "scene": "Assets/Scenes/EarlyWater-CutoutWitness.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        0.3,
+        0,
+        0.5
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000001",
+      "expectedWaterClassification": "Dry",
+      "holeEntryMetres": [
+        0.5,
+        0,
+        0.4
+      ],
+      "id": "bare-hole-4",
+      "note": "Expected ray crosses real dry hole before reaching opaque floor; derive pixel from actual consumed camera",
+      "positionMetres": [
+        0.7222222222222222,
+        -2,
+        -2.977777777777778
+      ],
+      "scene": "Assets/Scenes/EarlyWater-CutoutWitness.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        0.5,
+        0,
+        0.4
+      ]
+    },
+    {
+      "expectedDomain": "OpaqueObject",
+      "expectedId": "bc000000000000000000000000000001",
+      "expectedWaterClassification": "Dry",
+      "holeEntryMetres": [
+        -0.4,
+        0,
+        0.2
+      ],
+      "id": "bare-hole-5",
+      "note": "Expected ray crosses real dry hole before reaching opaque floor; derive pixel from actual consumed camera",
+      "positionMetres": [
+        -0.5777777777777778,
+        -2,
+        -3.2666666666666657
+      ],
+      "scene": "Assets/Scenes/EarlyWater-CutoutWitness.tescene",
+      "waterSampleDomain": "Surface",
+      "waterSamplePointMetres": [
+        -0.4,
+        0,
+        0.2
+      ]
+    }
+  ],
+  "nativePicksVerified": false,
+  "pickRule": "Project using actual consumed native view/projection; preserve exact frame/view/epoch/body readback ownership",
+  "schemaVersion": 1,
+  "status": "DefinitionOnly"
+}

@@ -1,0 +1,82 @@
+{
+  "canonicalPosition": {
+    "cell": {
+      "x": "0",
+      "y": "0",
+      "z": "0"
+    },
+    "offsetMetres": [
+      0,
+      4.5,
+      8
+    ]
+  },
+  "canonicalRotation": [
+    0.9673612399524154,
+    -0.25340132485392686,
+    0,
+    0
+  ],
+  "farPlane": 200,
+  "focus": {
+    "cell": {
+      "x": "0",
+      "y": "0",
+      "z": "0"
+    },
+    "offsetMetres": [
+      0,
+      0,
+      0
+    ]
+  },
+  "geometry": [
+    {
+      "name": "PoolFloor",
+      "role": "Opaque high-contrast receiver aligned at authored bottom -2 metres"
+    },
+    {
+      "name": "DryIsland",
+      "role": "Raised solid inside the real authored cutout"
+    },
+    {
+      "name": "ThinForeground",
+      "role": "Solid in front of wet surface for depth-tested picking"
+    },
+    {
+      "name": "EligibleBackground",
+      "role": "Broad rear opaque region beyond water for independent coarse-rate witness"
+    }
+  ],
+  "nativePoseVerified": false,
+  "nearPlane": 0.1,
+  "outputExtent": [
+    640,
+    360
+  ],
+  "schemaVersion": 1,
+  "status": "DefinitionOnly",
+  "temporalInternalExtent": [
+    320,
+    180
+  ],
+  "verticalFovDegrees": 60,
+  "views": [
+    {
+      "host": "SceneView",
+      "sceneCameraObject": null,
+      "source": "Set real Scene override using scene_view.camera.set and verify consumed pose/projection"
+    },
+    {
+      "host": "EditorGameView",
+      "sceneCameraObject": "bd000000000000000000000000000001",
+      "source": "Actual sole authored CameraComponent"
+    },
+    {
+      "host": "ExportedRuntime",
+      "sceneCameraObject": "bd000000000000000000000000000001",
+      "source": "Same saved sole authored CameraComponent in normal exported player"
+    }
+  ],
+  "waterInputProof": "Must identify actual pre-Water color/depth, distinct output and exact per-view sample/extent"
+}

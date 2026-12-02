@@ -348,7 +348,9 @@ bool RenderSystem::PrepareFramePersistentTopology(
 				retainedRenderTopology.orderedObjectIds[index] = renderable.objectId;
 				renderable.conventionalVisibilityIdentityIndex = 0u;
 				if(key == retainedRenderTopology.slotKeysByObject.end()) continue;
-				const std::uint32_t identityIndex = key->second.ordinal + 1u;
+				// Procedural water owns the upper half of the attachment key space.
+				const std::uint32_t identityIndex = key->second.ordinal < TerraEngine::Renderer::kWaterVisibilityKeyBit - 1u
+					? key->second.ordinal + 1u : 0u;
 				renderable.conventionalVisibilityIdentityIndex = identityIndex;
 				retainedRenderTopology.orderedSlotKeys[index] = key->second;
 				retainedRenderTopology.renderableIndexByOrdinal[key->second.ordinal] =
@@ -383,24 +385,32 @@ bool RenderSystem::PrepareFramePersistentTopology(
 					.conventionalVisibilityIdentityIndex =
 					index < retainedRenderTopology.orderedSlotKeys.size()
 						&& retainedRenderTopology.orderedSlotKeys[index].IsValid()
+						&& retainedRenderTopology.orderedSlotKeys[index].ordinal < TerraEngine::Renderer::kWaterVisibilityKeyBit - 1u
 						? retainedRenderTopology.orderedSlotKeys[index].ordinal + 1u
 						: 0u;
 			}
 		}
 		renderFrameSnapshot.conventionalVisibilityIdentityTable =
 			retainedRenderTopology.conventionalVisibilityIdentityTable;
-		renderGraphPasses = TerraEngine::Renderer::BuildDefaultRenderPasses(renderFrameSnapshot, backendCapabilities);
-		// Effect topology is view-owned and never enters geometry slot/cache keys.
-		// The typed mapper retains unavailable execution until Vulkan qualifies it,
-		// so existing frames add no effect declarations or resource allocations.
-		for(const auto& view : renderFrameSnapshot.viewRequests)
+		renderFrameSnapshot.waterVisibilityIdentityTable.reset();
+		if (const auto& water = renderFrameSnapshot.waterPublication.current; water && !water->bodies.empty())
 		{
-			const auto settings = TerraEngine::Renderer::SelectGraphicsSettingsForView(
-				renderFrameSnapshot, view);
-			if(!settings || settings->lifecycle != renderFrameSnapshot.graphicsSettingsLifecycle) continue;
-			TerraEngine::Renderer::AppendPostProcessRenderPasses(renderGraphPasses,
-				view, TerraEngine::Renderer::BuildPostProcessGraphSettings(*settings));
+			auto identities = std::make_shared<TerraEngine::Renderer::WaterVisibilityIdentityTable>();
+			identities->resize(water->bodies.size());
+			// Keep this table indexed by the sealed body index. A patch can be
+			// culled in one view without renumbering another view's water identity.
+			for (std::uint32_t i = 0; i < water->bodies.size(); ++i)
+			{
+				const auto& body = water->bodies[i];
+				if (body && body->enabled && body->componentGeneration != 0u)
+					(*identities)[i] = {TerraEngine::Renderer::WaterVisibilityIndex(i), body->identity,
+						body->componentGeneration, water->time.epoch, body};
+			}
+			renderFrameSnapshot.waterVisibilityIdentityTable = std::move(identities);
 		}
+		renderGraphPasses = TerraEngine::Renderer::BuildDefaultRenderPasses(renderFrameSnapshot, backendCapabilities);
+		// Camera stages follow view lowering, when the immutable camera matrices
+		// can select the visible water patches that require opaque staging.
 
 	}
 	return renderTopologyRebuilt;

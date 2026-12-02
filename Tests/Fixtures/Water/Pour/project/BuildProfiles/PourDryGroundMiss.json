@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "PourDryGroundMiss",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "PourDryGroundMiss",
+  "outputDirectory": "Builds/PourDryGroundMiss",
+  "platform": "windows",
+  "startupScene": "Scenes/PourDryGroundMiss.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

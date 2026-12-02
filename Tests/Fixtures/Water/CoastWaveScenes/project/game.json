@@ -1,0 +1,6 @@
+{
+  "gameId": "coast-wave-depth-original-v1",
+  "name": "CoastWaveScenes",
+  "startupScene": "Scenes/CoastWave-shore-oblique-calm.tescene",
+  "version": "1.0.0"
+}

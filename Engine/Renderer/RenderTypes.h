@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "Renderer/Frame/WaterVisibilityIdentity.h"
+
 #include <algorithm>
 #include <array>
 #include <compare>
@@ -1488,12 +1490,25 @@ struct VirtualGeometryVisibilityPick
 	std::uint32_t selectedLod = 0u;
 	std::uint32_t debugIdentity = 0u;
 	bool fallback = false;
+	TerraEngine::Renderer::VisibilitySurfaceKind surfaceKind = TerraEngine::Renderer::VisibilitySurfaceKind::Mesh;
+	TerraEngine::Water::WaterBodyIdentity waterIdentity{};
+	std::uint64_t waterComponentGeneration = 0u;
+	std::uint64_t waterEpoch = 0u;
+	std::shared_ptr<const TerraEngine::Water::WaterPreparedBody> waterPrepared;
 
 	[[nodiscard]] bool IsValid() const noexcept
 	{
-		return objectId != TerraEngine::EMPTY_UUID
-			&& meshId != TerraEngine::EMPTY_UUID
-			&& frameId != 0u;
+		using TerraEngine::Renderer::VisibilitySurfaceKind;
+		if (objectId == TerraEngine::EMPTY_UUID || frameId == 0u) return false;
+		if (surfaceKind == VisibilitySurfaceKind::Mesh) return meshId != TerraEngine::EMPTY_UUID;
+		// Procedural water has no mesh UUID. Its exact prepared body supplies
+		// the independent attachment generation and immutable authored identity.
+		return surfaceKind == VisibilitySurfaceKind::Water && meshId == TerraEngine::EMPTY_UUID
+			&& materialId == TerraEngine::EMPTY_UUID && waterPrepared && waterPrepared->enabled
+			&& waterEpoch != 0u && waterComponentGeneration != 0u
+			&& waterIdentity.objectId == objectId && waterIdentity.sceneGeneration != 0u
+			&& waterIdentity.objectGeneration != 0u && waterPrepared->identity == waterIdentity
+			&& waterPrepared->componentGeneration == waterComponentGeneration;
 	}
 
 	[[nodiscard]] bool IsQualifiedFor(const TerraEngine::Renderer::RenderReferenceFrame& frame) const noexcept

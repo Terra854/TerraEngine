@@ -319,6 +319,7 @@ namespace TerraEngine::EditorTests {
 			// must use runtime shaders exclusively.
 			Touch(layout.shaderDirectory / "Editor/SceneViewGrid.vert.spv");
 			Touch(layout.shaderDirectory / "Terrain/TerrainBrushPreview.vert.tspf");
+			Touch(layout.shaderDirectory / "Water/Validation/WaterIdentitySamples.comp.spv");
 
 			const std::vector<std::filesystem::path> requiredShaders = {
 				"Default.task.tspf",
@@ -328,6 +329,48 @@ namespace TerraEngine::EditorTests {
 				"Sky/SkyBackground.task.tspf",
 				"Sky/SkyBackground.mesh.tspf",
 				"Sky/SkyBackground.frag.tspf",
+				"Water/WaterSurface.mesh.spv",
+				"Water/WaterSurface.frag.spv",
+				"Water/WaterStream.mesh.spv",
+				"Water/WaterStream.frag.spv",
+				"Water/WaterSurfaceSpill.mesh.spv",
+				"Water/WaterSurfaceSpillOptics.frag.spv",
+				"Water/WaterOceanSurfaceSpillOptics.frag.spv",
+				"Water/WaterOceanRectangleSurfaceSpillOptics.frag.spv",
+				"Water/WaterSpillMotionCamera.frag.spv",
+				"Water/WaterSpillMotionCameraSampleZero.frag.spv",
+				"Water/WaterSpillMotionTotal.frag.spv",
+				"Water/WaterSpillMotionTotalSampleZero.frag.spv",
+				"Water/WaterSurfaceOptics.frag.spv",
+				"Water/WaterOptics.comp.spv",
+				"Water/WaterVolume.mesh.spv",
+				"Water/WaterVolume1Multiply.frag.spv",
+				"Water/WaterVolume1Scatter.frag.spv",
+				"Water/WaterVolume4Multiply.frag.spv",
+				"Water/WaterVolume4Scatter.frag.spv",
+				"Water/WaterOceanSurface.frag.spv",
+				"Water/WaterOceanVolume1Multiply.frag.spv",
+				"Water/WaterOceanVolume1Scatter.frag.spv",
+				"Water/WaterOceanVolume4Multiply.frag.spv",
+				"Water/WaterOceanVolume4Scatter.frag.spv",
+				"Water/WaterOceanRectangleSurface.frag.spv",
+				"Water/WaterOceanRectangleVolume1Multiply.frag.spv",
+				"Water/WaterOceanRectangleVolume1Scatter.frag.spv",
+				"Water/WaterOceanRectangleVolume4Multiply.frag.spv",
+				"Water/WaterOceanRectangleVolume4Scatter.frag.spv",
+				"Water/WaterHistoryCoverage1.frag.spv",
+				"Water/WaterHistoryCoverage4.frag.spv",
+				"Water/WaterHistoryEffects1.frag.spv",
+				"Water/WaterHistoryEffects4.frag.spv",
+				"Water/WaterHistory.comp.spv",
+				"PostProcess/TemporalResolveWater16.comp.spv",
+				"PostProcess/TemporalResolveWater32.comp.spv",
+				"PostProcess/TemporalResolveWaterCurrent16.comp.spv",
+				"PostProcess/TemporalResolveWaterCurrent32.comp.spv",
+				"Water/WaterMotionTotal.frag.spv",
+				"Water/WaterMotionTotalSampleZero.frag.spv",
+				"Water/WaterMotionCamera.frag.spv",
+				"Water/WaterMotionCameraSampleZero.frag.spv",
 				"Terrain/TerrainVisibility.task.tspf",
 				"Terrain/TerrainVisibility.mesh.tspf",
 				"Terrain/TerrainVisibility.frag.tspf",
@@ -538,6 +581,9 @@ namespace TerraEngine::EditorTests {
 				context.Expect(std::none_of(entries.begin(), entries.end(), [](const auto& entry) {
 					return entry.normalizedPath.starts_with("shaders/") && entry.normalizedPath.find(".vert.") != std::string::npos;
 				}), "The exported runtime shader tree must omit both editor vertex stages.");
+				context.Expect(std::none_of(entries.begin(), entries.end(), [](const auto& entry) {
+					return entry.normalizedPath.starts_with("shaders/water/validation/");
+				}), "An ordinary export must omit Testing-only Water shaders.");
 			}
 			context.Expect(sourceTimestamp == std::filesystem::last_write_time(sourceScene), "Headless export should read project content without rewriting the live source scene.");
 		});

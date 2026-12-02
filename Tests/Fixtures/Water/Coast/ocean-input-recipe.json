@@ -1,0 +1,42 @@
+{
+  "assetOrComponentCodec": "Unavailable",
+  "authoredWaterlineMetres": 0,
+  "dryMarkMetres": [
+    -150,
+    0,
+    80
+  ],
+  "fixtureId": "ocean-horizon-exclusion",
+  "inlandExclusions": [
+    [
+      [
+        -200,
+        0
+      ],
+      [
+        -200,
+        200
+      ],
+      [
+        200,
+        200
+      ],
+      [
+        200,
+        0
+      ]
+    ]
+  ],
+  "meanCurrentMetresPerSecond": [
+    0,
+    0
+  ],
+  "neighborPropertyIndependence": [
+    "Primary lake level+color edit doesnot mutate neighbor/lake river/ocean properties",
+    "Actual accepted revisions and matching current/previous phase prove independence"
+  ],
+  "renderable": false,
+  "requiredPreparation": "World-anchored stitched camera clip levels; never substitute giant finite lake",
+  "schemaVersion": 1,
+  "status": "DefinitionOnly"
+}

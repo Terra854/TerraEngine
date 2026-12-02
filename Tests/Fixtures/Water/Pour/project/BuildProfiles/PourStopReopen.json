@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "PourStopReopen",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "PourStopReopen",
+  "outputDirectory": "Builds/PourStopReopen",
+  "platform": "windows",
+  "startupScene": "Scenes/PourStopReopen.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

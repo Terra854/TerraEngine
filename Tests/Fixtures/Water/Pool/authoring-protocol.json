@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "pool-authoring-protocol-v1",
+  "status": "DefinitionOnly",
+  "humanCriterion": {
+    "participants": 5,
+    "requiredCompletions": 4,
+    "secondsPerCompletion": 120,
+    "start": "First standard Add Water action",
+    "finish": "Visible fitted2x3 pool saved by same participant",
+    "requiredActualEvidence": [
+      "Anonymized first-time participant and actual timing",
+      "Native protected creation/selection receipt",
+      "Actual fitted visible frame and saved project/source hashes"
+    ],
+    "preauthoredFixtureDoesNotCount": true
+  },
+  "operations": [
+    {
+      "id": "plunge-width",
+      "body": "c2000000000000000000000000000001",
+      "intent": {
+        "widthMetres": 2.5
+      },
+      "requires": [
+        "Applied complete candidate",
+        "Inspector matches accepted size",
+        "Oneundo restores2m",
+        "Oneredo restores2.5m"
+      ]
+    },
+    {
+      "id": "plunge-elevation",
+      "body": "c2000000000000000000000000000001",
+      "intent": {
+        "waterlineMetres": 0.2
+      },
+      "requires": [
+        "Frame/query match accepted level",
+        "Undo0m",
+        "Redo0.2m"
+      ]
+    },
+    {
+      "id": "swimming-length",
+      "body": "c2000000000000000000000000000002",
+      "intent": {
+        "lengthMetres": 12
+      },
+      "requires": [
+        "Actual25x12 default footprint",
+        "Undo25x10",
+        "Redo25x12"
+      ]
+    },
+    {
+      "id": "custom-footprint-retention",
+      "body": "c2000000000000000000000000000003",
+      "intent": {
+        "widthMetres": 9
+      },
+      "requires": [
+        "Optional custom footprint retained per approved pool model",
+        "No silent resize/rewrite of explicit ring",
+        "Saved/reopened/exported same accepted bytes"
+      ]
+    }
+  ],
+  "invalidCandidates": [
+    {
+      "id": "zero-width",
+      "patch": {
+        "widthMetres": 0
+      }
+    },
+    {
+      "id": "negative-depth",
+      "patch": {
+        "bottomDepthMetres": -1
+      }
+    },
+    {
+      "id": "self-intersection",
+      "patch": {
+        "outer": [
+          [
+            -1,
+            -1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            -1,
+            1
+          ],
+          [
+            1,
+            -1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "outside-hole",
+      "patch": {
+        "cutouts": [
+          [
+            [
+              20,
+              20
+            ],
+            [
+              20,
+              21
+            ],
+            [
+              21,
+              21
+            ],
+            [
+              21,
+              20
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "rejectionEvidence": "All prior authored/live/query/render roots remain usable/unchanged; real terminal typed reason; no partialstate or undo entry; visibility only declared protected boundary",
+  "saveReopenExport": "Compare decoded exact authored values + source hash where byte-stable, actual package closure and normal native output; no stale simulation state serialized"
+}

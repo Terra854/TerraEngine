@@ -5,6 +5,15 @@
 #include "VulkanPostProcessScreenSpaceRaster.h"
 #include "VulkanPostProcessCustomImages.h"
 #include "VulkanPostProcessTemporalFrameState.h"
+#include "VulkanWaterEffects.h"
+#include "WaterContactRenderPreparation.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/Water/WaterNativeTrace.h"
+#include "Tests/Support/Water/WaterEdgeProbeHooks.h"
+#include "Tests/Support/Water/WaterFineRateProbeHooks.h"
+#include "Tests/Support/Water/WaterVisibleDepthNormalProbe.h"
+#include "VulkanWaterPass.h"
+#endif
 
 namespace TerraEngine::Renderer::Vulkan
 {
@@ -500,6 +509,72 @@ void VulkanContext::Impl::MarkPostProcessCommandsSubmitted(std::span<const VkCom
 	};
 	for (const auto command : commands) {
 		eachTarget([&](PostProcessTargetBundle& target) {
+			for(const auto& use : target.pendingUses)
+				if(use.command==command && use.frameSlot==frameSlot && !use.submittedUnfenced && use.viewWriterFrameId)
+				{
+					// Actual dry acceptance clears the one-transition predecessor;
+					// unrelated compositor/consumer use cannot replace this source.
+					target.acceptedWaterFrame=use.waterFrame;
+					target.acceptedWaterVolume = use.waterVolume;
+					target.acceptedWaterHistory=use.waterHistory;
+					target.acceptedWaterEffects=use.waterEffects;
+					target.acceptedWaterContacts=use.waterContacts;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+					if(use.waterEffects)TerraEngine::TestSupport::WaterNativeTrace::Observe("water-effects-submitted",[&]{
+						const auto upload=ReadWaterEffectFrameUpload(*use.waterEffects);const auto&t=upload->token;
+						nlohmann::json rows=nlohmann::json::array();std::array<std::size_t,32> counts{};
+						for(const auto&row:upload->sourceRows)if(row.sourceRow<counts.size())++counts[row.sourceRow];
+						for(std::size_t i=0;i<upload->sources->rows.size();++i){const auto&source=upload->sources->rows[i];if(!source.state)continue;
+							const auto count=i<counts.size()?counts[i]:0;if(!count)continue;
+							rows.push_back({{"objectId",TerraEngine::ToHexString(source.source.objectId)},{"scene",source.source.scene},
+								{"objectGeneration",source.source.objectGeneration},{"componentGeneration",source.source.componentGeneration},
+								{"providerTick",source.state->lastStep.providerTick},{"physicsWorldId",source.state->lastStep.world.worldId.value},
+								{"physicsWorldGeneration",source.state->lastStep.world.worldGeneration},{"physicsFrameId",source.frame.frameId.value},
+								{"physicsFrameGeneration",source.frame.frameGeneration},{"groups",count}});}
+						// The uploaded impact rows use the same sorted indices as the
+						// recorded mesh groups. Keep their prepared position separate
+						// from any later claim about actual visible pixels.
+						nlohmann::json impacts = nlohmann::json::array();
+						for (std::size_t index = 0; index < upload->sourceRows.size(); ++index)
+						{
+							const auto& row = upload->sourceRows[index];
+							if (!row.impactIndex) continue;
+							const auto& segment = upload->segments[index];
+							impacts.push_back({{"source", TerraEngine::ToHexString(row.providerStep.source.objectId)},
+								{"providerTick", row.providerStep.providerTick}, {"sequence", row.providerStep.segmentSequence},
+								{"cell", {row.head.cell.x, row.head.cell.y, row.head.cell.z}},
+								{"offsetMetres", {row.head.offsetMetres.x, row.head.offsetMetres.y, row.head.offsetMetres.z}},
+								{"nativeCenterAndRadius", segment.tailRadius}});
+						}
+						return nlohmann::json{{"frame",t.frameId},{"renderer",t.rendererGeneration},{"backend",t.backendGeneration},
+							{"view",t.viewId},{"sourceTarget",t.targetGeneration},{"waterTarget",target.generation},
+							{"waterRevision",t.publicationRevision},{"waterEpoch",t.waterEpoch},{"waterTick",t.waterTick},
+							{"groups",upload->segments.size()},{"samples",std::uint32_t(ReadWaterRasterTarget(target.passes->waterStaging).color.samples)},
+							{"internalWidth",upload->view.extentAndCount[0]},{"internalHeight",upload->view.extentAndCount[1]},
+							{"triangles",upload->segments.size()*64},{"unverifiedImpacts",upload->unverifiedImpacts},
+							{"sources",std::move(rows)}, {"uploadedImpacts", std::move(impacts)}};});
+					if (use.waterContacts) TerraEngine::TestSupport::WaterNativeTrace::Observe("water-contacts-submitted", [&] {
+						const auto upload = ReadWaterContactFrameUpload(*use.waterContacts);
+						const auto& token = upload->token;
+						nlohmann::json rows = nlohmann::json::array();
+						for (const auto& event : upload->rows)
+							rows.push_back({{"objectId", TerraEngine::ToHexString(event->key.source.objectId)},
+								{"objectGeneration", event->key.source.objectGeneration}, {"componentGeneration", event->key.source.componentGeneration},
+								{"worldId", event->key.world.worldId.value}, {"worldGeneration", event->key.world.worldGeneration},
+								{"physicsFrameId", event->key.frame.frameId.value}, {"physicsFrameGeneration", event->key.frame.frameGeneration},
+								{"providerTick", event->key.providerTick}, {"sequence", event->key.sequence},
+								{"kind", std::uint32_t(event->kind)}, {"crossingVerified", event->crossingKindVerified}});
+						return nlohmann::json{{"frame", token.frameId}, {"view", token.viewId}, {"frameSlot", frameSlot},
+							{"renderer", token.rendererGeneration}, {"backend", token.backendGeneration},
+							{"sourceTarget", token.targetGeneration}, {"waterTarget", target.generation},
+							{"waterRevision", token.publicationRevision}, {"waterEpoch", token.waterEpoch}, {"waterTick", token.waterTick},
+							{"samples", std::uint32_t(ReadWaterRasterTarget(target.passes->waterStaging).color.samples)},
+							{"groups", upload->segments.size()}, {"events", std::move(rows)}};
+					});
+#endif
+
+					target.acceptedWaterWriterFrameId=use.viewWriterFrameId;
+				}
 			if(!target.passes || !target.passes->temporalFrameState) return;
 			// Accept in actual submitted command order. Temporal output need not
 			// be the final composited output, so its proof is the recorded target
@@ -543,14 +618,29 @@ void VulkanContext::Impl::MarkPostProcessCommandsSubmitted(std::span<const VkCom
 		for (auto& use : target.pendingUses) {
 			if (use.frameSlot != frameSlot) continue;
 			if (contains(use.command)) use.submittedUnfenced = true;
-			borrowed |= use.submittedUnfenced;
+			borrowed |= use.submittedUnfenced && !use.waterSubmissionEpoch;
 		}
 		if (!fence || !borrowed) return;
 		// A new real fence-bearing queue submission covers both its own commands
 		// and the earlier unfenced scene prefix on the same graphics queue.
 		RecordPostProcessTargetSubmission(target.key, target.generation, frameSlot, fence);
+		// Ownership was allocated before admission. After successful submission,
+		// retain typed uploads in-place; no allocation may fail behind the GPU.
+		for(auto& use : target.pendingUses)
+			if(use.frameSlot == frameSlot && use.submittedUnfenced && use.RetainsWaterWork() && !use.waterSubmissionEpoch)
+			{
+				use.waterSubmissionEpoch = target.lastUseByFrame[frameSlot];
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+				if (use.waterFrame)
+				{
+					TerraEngine::TestSupport::WaterEdge::CoverProbe(*use.waterFrame, use.command, fence, use.waterSubmissionEpoch);
+					TerraEngine::TestSupport::WaterFineRate::CoverProbe(*use.waterFrame, use.command, fence, use.waterSubmissionEpoch);
+					TerraEngine::TestSupport::WaterVisible::CoverProbe(*use.waterFrame, use.command, fence, use.waterSubmissionEpoch);
+				}
+#endif
+			}
 		std::erase_if(target.pendingUses, [frameSlot](const auto& use) {
-			return use.frameSlot == frameSlot && use.submittedUnfenced;
+			return use.frameSlot == frameSlot && use.submittedUnfenced && !use.RetainsWaterWork();
 		});
 	};
 	for (auto& [key, target] : postProcessTargets) if (target) publish(*target);
@@ -612,6 +702,68 @@ bool VulkanContext::Impl::ObservePostProcessFrameCompletion(std::uint32_t frameS
 	const auto complete=[&](PostProcessTargetBundle& target) {
 		if(target.passes && target.passes->temporalFrameState)
 			target.passes->temporalFrameState->Complete(frameSlot, completion.submitted);
+		std::erase_if(target.pendingUses, [&](const auto& use) {
+			const bool covered = use.frameSlot == frameSlot && use.submittedUnfenced && use.RetainsWaterWork()
+				&& use.waterSubmissionEpoch && use.waterSubmissionEpoch <= completion.submitted;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			if (covered && use.waterVolume)
+			{
+				TerraEngine::TestSupport::WaterNativeTrace::Observe("water-volume-completed", [&] {
+					const auto& token = TerraEngine::Renderer::Vulkan::ReadWaterVolumeFrameToken(*use.waterVolume);
+					return nlohmann::json{
+						{"frame", token.frameId}, {"renderer", token.rendererGeneration},
+						{"backend", token.backendGeneration}, {"view", token.viewId},
+						{"sourceTarget", token.targetGeneration}, {"waterTarget", target.generation},
+						{"waterRevision", token.publicationRevision}, {"waterEpoch", token.waterEpoch},
+						{"waterTick", token.waterTick}, {"frameSlot", frameSlot},
+						{"useEpoch", use.waterSubmissionEpoch}, {"observedEpoch", completion.submitted}
+					};
+				});
+			}
+			if(covered&&use.waterEffects)TerraEngine::TestSupport::WaterNativeTrace::Observe("water-effects-completed",[&]{
+				const auto upload=ReadWaterEffectFrameUpload(*use.waterEffects);const auto&t=upload->token;
+				return nlohmann::json{{"frame",t.frameId},{"renderer",t.rendererGeneration},{"backend",t.backendGeneration},
+					{"view",t.viewId},{"sourceTarget",t.targetGeneration},{"waterTarget",target.generation},
+					{"waterRevision",t.publicationRevision},{"waterEpoch",t.waterEpoch},{"waterTick",t.waterTick},
+					{"groups",upload->segments.size()},{"useEpoch",use.waterSubmissionEpoch},{"observedEpoch",completion.submitted}};});
+			if (covered && use.waterContacts) TerraEngine::TestSupport::WaterNativeTrace::Observe("water-contacts-completed", [&] {
+				const auto upload = ReadWaterContactFrameUpload(*use.waterContacts);
+				const auto& token = upload->token;
+				return nlohmann::json{{"frame", token.frameId}, {"view", token.viewId}, {"frameSlot", frameSlot},
+					{"renderer", token.rendererGeneration}, {"backend", token.backendGeneration},
+					{"sourceTarget", token.targetGeneration}, {"waterTarget", target.generation},
+					{"waterRevision", token.publicationRevision}, {"waterEpoch", token.waterEpoch}, {"waterTick", token.waterTick},
+					{"groups", upload->segments.size()}, {"useEpoch", use.waterSubmissionEpoch}, {"observedEpoch", completion.submitted}};
+			});
+			if (covered && use.waterFrame)
+			{
+				TerraEngine::TestSupport::WaterEdge::CompleteProbe(*use.waterFrame, fence, use.waterSubmissionEpoch);
+				TerraEngine::TestSupport::WaterFineRate::CompleteProbe(*use.waterFrame, fence, use.waterSubmissionEpoch);
+				TerraEngine::TestSupport::WaterVisible::CompleteProbe(*use.waterFrame, fence, use.waterSubmissionEpoch);
+				TerraEngine::TestSupport::WaterNativeTrace::Observe("water-completed", [&] {
+					// The signaled fence was observed above, before slot reuse. The
+					// two epochs below belong to this target ledger only.
+					const auto upload = ReadWaterFrameUpload(*use.waterFrame);
+					const auto& token = upload->token;
+					const auto raster = ReadWaterRasterTarget(target.passes->waterStaging);
+					const auto& history = upload->view.recordingTokens;
+					const auto previousFrame = (std::uint64_t(history[3]) << 32) | history[2];
+					return nlohmann::json{
+						{"frame", token.frameId}, {"renderer", token.rendererGeneration},
+						{"backend", token.backendGeneration}, {"view", token.viewId},
+						{"sourceTarget", token.targetGeneration}, {"waterTarget", target.generation},
+						{"waterRevision", token.publicationRevision}, {"waterEpoch", token.waterEpoch},
+						{"waterTick", token.waterTick}, {"sceneGeneration", upload->publication.current->sceneGeneration},
+						{"previousWaterFrame", upload->previousRenderedWater ? previousFrame : 0},
+						{"triangles", upload->triangles.size()}, {"samples", raster.color.samples},
+						{"frameSlot", frameSlot}, {"useEpoch", use.waterSubmissionEpoch},
+						{"observedEpoch", completion.submitted}
+					};
+				});
+			}
+#endif
+			return covered;
+		});
 	};
 	for(auto& [key,target]:postProcessTargets) if(target) complete(*target);
 	for(auto& target:retiredPostProcessTargets) if(target) complete(*target);
@@ -657,6 +809,29 @@ void VulkanContext::Impl::DrainRetiredPostProcessTargets()
 		for (const auto& image : target.processing) readbacksComplete &= !HasInFlightReadbackForImage(image.image);
 		const bool complete = TerraEngine::Renderer::Vulkan::CanRetirePostProcessTarget(target,
 			postProcessFrameCompletion, readbacksComplete);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if (target.passes && target.passes->waterStaging)
+			TerraEngine::TestSupport::WaterNativeTrace::Observe("water-retirement", [&] {
+				unsigned recorded = 0, unfenced = 0, fenced = 0;
+				for (const auto& use : target.pendingUses)
+				{
+					recorded += !use.submittedUnfenced;
+					unfenced += use.submittedUnfenced && !use.waterSubmissionEpoch;
+					fenced += use.waterSubmissionEpoch != 0;
+				}
+				bool targetFencePending = false;
+				for (std::size_t slot = 0; slot < target.lastUseByFrame.size(); ++slot)
+					targetFencePending |= target.lastUseByFrame[slot] > postProcessFrameCompletion[slot].completed;
+				return nlohmann::json{
+					{"renderer", target.key.rendererGeneration}, {"view", target.key.viewId},
+					{"waterTarget", target.generation}, {"recordedBorrowers", recorded},
+					{"unfencedBorrowers", unfenced}, {"fencedBorrowers", fenced},
+					{"targetFencePending", targetFencePending},
+					{"editorBorrower", !target.editorDescriptorAcknowledged},
+					{"readbackBorrower", !readbacksComplete}, {"destroying", complete}
+				};
+			});
+#endif
 		if (complete) iterator = retiredPostProcessTargets.erase(iterator);
 		else ++iterator;
 	}

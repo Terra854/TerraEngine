@@ -1,0 +1,559 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "drift-river",
+  "objects": [
+    {
+      "uuid": "e3000000000000000000000000000001",
+      "name": "InteractionWater",
+      "components": {
+        "Transform": {
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "ParentRelativePose": {
+            "translationMetres": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0
+          }
+        },
+        "WaterBodyComponent": {
+          "schemaVersion": 1,
+          "active": true,
+          "preset": 2,
+          "priority": 0,
+          "localDisturbancesEnabled": true,
+          "localDisplacementEnabled": true,
+          "boundary": {
+            "poolSizeMetres": [
+              40,
+              24
+            ],
+            "yawRadians": 0,
+            "waterlineMetres": 0,
+            "bottomDepthMetres": 4,
+            "outer": [],
+            "cutouts": []
+          },
+          "river": {
+            "maximumMiterRatio": 4,
+            "knots": [
+              {
+                "positionMetres": [
+                  -45,
+                  0
+                ],
+                "elevationMetres": 0,
+                "widthMetres": 12,
+                "downstreamSpeedMetresPerSecond": 1,
+                "bottomDepthMetres": 4
+              },
+              {
+                "positionMetres": [
+                  45,
+                  0
+                ],
+                "elevationMetres": 0,
+                "widthMetres": 12,
+                "downstreamSpeedMetresPerSecond": 1,
+                "bottomDepthMetres": 4
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "uuid": "e3000000000000000000000000000002",
+      "name": "WetActor",
+      "components": {
+        "Transform": {
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -15,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "ParentRelativePose": {
+            "translationMetres": [
+              -15,
+              0,
+              0
+            ],
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0
+          }
+        },
+        "RigidBodyComponent": {
+          "active": true,
+          "schemaVersion": 1,
+          "motionType": "Dynamic",
+          "massMode": "ExplicitMass",
+          "mass": 1,
+          "linearDamping": 0,
+          "angularDamping": 0.05,
+          "useGravity": true,
+          "allowSleeping": false,
+          "startAwake": true,
+          "continuousCollisionMode": "LinearCast",
+          "initialLinearVelocity": [
+            0,
+            0,
+            0
+          ],
+          "initialAngularVelocity": [
+            0,
+            0,
+            0
+          ],
+          "maxLinearVelocity": 128,
+          "maxAngularVelocity": 100,
+          "allowedDegreesOfFreedom": 63,
+          "interpolationMode": "None",
+          "collisionLayerId": 0,
+          "useCollisionMaskOverride": false,
+          "collisionMaskOverride": 4294967295,
+          "enabled": true
+        },
+        "ColliderSetComponent": {
+          "active": true,
+          "schemaVersion": 1,
+          "colliders": [
+            {
+              "recordId": "e3100000000000000000000000000001",
+              "recordVersion": 1,
+              "localCenter": [
+                0,
+                0,
+                0
+              ],
+              "localRotation": [
+                1,
+                0,
+                0,
+                0
+              ],
+              "shape": {
+                "type": "Box",
+                "halfExtents": [
+                  0.05,
+                  0.1,
+                  0.05
+                ]
+              },
+              "materialId": "00000000000000000000000000000000",
+              "useDefaultMaterial": true,
+              "isTrigger": false,
+              "useLayerOverride": false,
+              "collisionLayerId": 0,
+              "eventPolicy": "All",
+              "queryFlags": 15,
+              "enabled": true,
+              "hasDebugColorOverride": false
+            }
+          ]
+        },
+        "WaterInteractionComponent": {
+          "active": true,
+          "surfaceContactEnabled": true,
+          "physicsForcesEnabled": true,
+          "samplePointsMetres": [
+            [
+              -0.04,
+              -0.08,
+              -0.04
+            ],
+            [
+              -0.04,
+              -0.08,
+              0.04
+            ],
+            [
+              -0.04,
+              0.08,
+              -0.04
+            ],
+            [
+              -0.04,
+              0.08,
+              0.04
+            ],
+            [
+              0.04,
+              -0.08,
+              -0.04
+            ],
+            [
+              0.04,
+              -0.08,
+              0.04
+            ],
+            [
+              0.04,
+              0.08,
+              -0.04
+            ],
+            [
+              0.04,
+              0.08,
+              0.04
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "uuid": "e3000000000000000000000000000003",
+      "name": "DryControl",
+      "components": {
+        "Transform": {
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -15,
+                0,
+                15
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "ParentRelativePose": {
+            "translationMetres": [
+              -15,
+              0,
+              15
+            ],
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0
+          }
+        },
+        "RigidBodyComponent": {
+          "active": true,
+          "schemaVersion": 1,
+          "motionType": "Dynamic",
+          "massMode": "ExplicitMass",
+          "mass": 1,
+          "linearDamping": 0,
+          "angularDamping": 0.05,
+          "useGravity": true,
+          "allowSleeping": false,
+          "startAwake": true,
+          "continuousCollisionMode": "LinearCast",
+          "initialLinearVelocity": [
+            0,
+            0,
+            0
+          ],
+          "initialAngularVelocity": [
+            0,
+            0,
+            0
+          ],
+          "maxLinearVelocity": 128,
+          "maxAngularVelocity": 100,
+          "allowedDegreesOfFreedom": 63,
+          "interpolationMode": "None",
+          "collisionLayerId": 0,
+          "useCollisionMaskOverride": false,
+          "collisionMaskOverride": 4294967295,
+          "enabled": true
+        },
+        "ColliderSetComponent": {
+          "active": true,
+          "schemaVersion": 1,
+          "colliders": [
+            {
+              "recordId": "e3100000000000000000000000000002",
+              "recordVersion": 1,
+              "localCenter": [
+                0,
+                0,
+                0
+              ],
+              "localRotation": [
+                1,
+                0,
+                0,
+                0
+              ],
+              "shape": {
+                "type": "Box",
+                "halfExtents": [
+                  0.05,
+                  0.1,
+                  0.05
+                ]
+              },
+              "materialId": "00000000000000000000000000000000",
+              "useDefaultMaterial": true,
+              "isTrigger": false,
+              "useLayerOverride": false,
+              "collisionLayerId": 0,
+              "eventPolicy": "All",
+              "queryFlags": 15,
+              "enabled": true,
+              "hasDebugColorOverride": false
+            }
+          ]
+        },
+        "WaterInteractionComponent": {
+          "active": true,
+          "surfaceContactEnabled": true,
+          "physicsForcesEnabled": true,
+          "samplePointsMetres": [
+            [
+              -0.04,
+              -0.08,
+              -0.04
+            ],
+            [
+              -0.04,
+              -0.08,
+              0.04
+            ],
+            [
+              -0.04,
+              0.08,
+              -0.04
+            ],
+            [
+              -0.04,
+              0.08,
+              0.04
+            ],
+            [
+              0.04,
+              -0.08,
+              -0.04
+            ],
+            [
+              0.04,
+              -0.08,
+              0.04
+            ],
+            [
+              0.04,
+              0.08,
+              -0.04
+            ],
+            [
+              0.04,
+              0.08,
+              0.04
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "uuid": "e3000000000000000000000000000004",
+      "name": "CollisionFloor",
+      "components": {
+        "Transform": {
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                -4.1,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "ParentRelativePose": {
+            "translationMetres": [
+              0,
+              -4.1,
+              0
+            ],
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0
+          }
+        },
+        "RigidBodyComponent": {
+          "active": true,
+          "schemaVersion": 1,
+          "motionType": "Static",
+          "massMode": "ExplicitMass",
+          "mass": 1,
+          "linearDamping": 0,
+          "angularDamping": 0.05,
+          "useGravity": false,
+          "allowSleeping": false,
+          "startAwake": true,
+          "continuousCollisionMode": "Discrete",
+          "initialLinearVelocity": [
+            0,
+            0,
+            0
+          ],
+          "initialAngularVelocity": [
+            0,
+            0,
+            0
+          ],
+          "maxLinearVelocity": 128,
+          "maxAngularVelocity": 100,
+          "allowedDegreesOfFreedom": 63,
+          "interpolationMode": "None",
+          "collisionLayerId": 0,
+          "useCollisionMaskOverride": false,
+          "collisionMaskOverride": 4294967295,
+          "enabled": true
+        },
+        "ColliderSetComponent": {
+          "active": true,
+          "schemaVersion": 1,
+          "colliders": [
+            {
+              "recordId": "e3100000000000000000000000000003",
+              "recordVersion": 1,
+              "localCenter": [
+                0,
+                0,
+                0
+              ],
+              "localRotation": [
+                1,
+                0,
+                0,
+                0
+              ],
+              "shape": {
+                "type": "Box",
+                "halfExtents": [
+                  50,
+                  0.1,
+                  25
+                ]
+              },
+              "materialId": "00000000000000000000000000000000",
+              "useDefaultMaterial": true,
+              "isTrigger": false,
+              "useLayerOverride": false,
+              "collisionLayerId": 0,
+              "eventPolicy": "All",
+              "queryFlags": 15,
+              "enabled": true,
+              "hasDebugColorOverride": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

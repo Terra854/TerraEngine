@@ -17,6 +17,7 @@
 #include "Animation/Assets/SkeletonAsset.h"
 #include "Components/TerrainComponent.h"
 #include "Components/AnimatorComponent.h"
+#include "Water/WaterSystem.h"
 #include "Scene/SceneManager.h"
 #include "UI/UISystem.h"
 #include "Renderer/Terrain/TerrainMaterialRuntimeRegistry.h"
@@ -1133,6 +1134,12 @@ RenderSystem::FrameCaptureRoots RenderSystem::CaptureFrameRoots()
 			&& protectedSceneChanges->SceneGeneration() != 0u
 			? protectedSceneChanges->SceneGeneration()
 			: objManager.GetSceneGeneration();
+	// A scene transition may retain an older root for in-flight readers. Only
+	// the root for this frame's scene can select water patches or attachments.
+	result.waterPublication = TerraEngine::Water::WaterSystem::Instance().AcquirePublication();
+	if (!result.waterPublication.current ||
+		result.waterPublication.current->sceneGeneration != protectedSceneGeneration)
+		result.waterPublication = {};
 	// Acquire one post-physics presentation root. Its strong authority reference
 	// and backend-neutral GPU plan prevent this renderer operation from pairing a
 	// newer pose/authority row with an older owner-to-packet lookup.
@@ -2483,6 +2490,7 @@ RenderSystem::FrameSnapshotCapture RenderSystem::CaptureFrameSnapshotHeader(
 	renderFrameSnapshot.valid = true;
 	renderFrameSnapshot.containsLiveMutableState = false;
 	renderFrameSnapshot.frameId = activeRenderFrameId;
+	renderFrameSnapshot.waterPublication = roots.waterPublication;
 	renderFrameSnapshot.renderableSourceSignature =
 		capturedRenderableSourceSignature;
 	renderFrameSnapshot.reusableRenderableRecords = renderableBindingsReusable
@@ -2620,6 +2628,20 @@ void RenderSystem::PlanGameViewHistory(TerraEngine::Renderer::RenderFrameSnapsho
 	// Only a recorded view becomes public; planning never proves submission.
 	auto& owner = *graphicsSettingsState;
 	std::unique_lock lock(owner.mutex);
+	bool privateStartup = false;
+	if(runtime && !request.graphicsView)
+		for(const auto& startup : owner.runtimeAuthoringStartup)
+			if(startup.lifecycle == owner.lifecycle && startup.target.camera == request.graphicsCamera
+				&& startup.target.view && startup.target.view->outputKind == request.outputKind
+				&& startup.target.view->viewType == request.viewType && startup.target.view->outputId == request.outputId
+				&& startup.extent == request.targetSize)
+			{
+				// Keep the real private lifetime stable until a camera first records;
+				// allocating a new one each pending frame would invalidate its assets.
+				request.graphicsView = startup.target.view;
+				privateStartup = true;
+				break;
+			}
 	if(!request.graphicsView && (owner.nextCameraViewLifetime == 0
 		|| owner.nextCameraViewLifetime == std::numeric_limits<std::uint64_t>::max())) return;
 	auto source = request.graphicsView ? owner.controller.Snapshot({GraphicsScope::Camera,request.graphicsCamera,request.graphicsView})
@@ -2628,13 +2650,17 @@ void RenderSystem::PlanGameViewHistory(TerraEngine::Renderer::RenderFrameSnapsho
 	if(!source || source->lifecycle != snapshot.graphicsSettingsLifecycle) return;
 	// Accepted per-view preparation is durable. Avoid copying or entering Vulkan
 	// again once the protected owner adopted that exact resource generation.
-	if(request.graphicsView && source->postProcessResourceGeneration==source->lifecycle.backendResourceGeneration) return;
+	if(!privateStartup && request.graphicsView && source->postProcessResourceGeneration==source->lifecycle.backendResourceGeneration) return;
 	GraphicsAAConfiguration aa;
 	PostProcessEffectSettings effects;
 	if(ResolveGraphicsAAConfiguration(source->values, aa) != GraphicsRequestReason::None
-		|| ResolvePostProcessEffectSettings(source->values, effects) != GraphicsRequestReason::None
-		|| (!editorModeEnabled && !aa.UsesTemporalResolve() && !effects.motionBlur.Active())) return;
+		|| ResolvePostProcessEffectSettings(source->values, effects) != GraphicsRequestReason::None) return;
+	const bool needsNativeHistory = aa.UsesTemporalResolve() || effects.motionBlur.Active();
+	if (runtime && !privateStartup && request.graphicsView && !needsNativeHistory) return;
 
+	// Even an AA-Off camera needs a stable private identity on its first
+	// standalone draw. Water visibility is resolved later, and can require
+	// staging before a first native recording has published a public view.
 	auto planned = std::make_shared<GraphicsSettingsSnapshot>(*source);
 	planned->target = {GraphicsScope::Camera, request.graphicsCamera, request.graphicsView ? request.graphicsView
 		: GraphicsViewIdentity{request.viewType, request.outputId, owner.nextCameraViewLifetime++, request.outputKind}};
@@ -2643,7 +2669,7 @@ void RenderSystem::PlanGameViewHistory(TerraEngine::Renderer::RenderFrameSnapsho
 	planned->outputHeight = request.targetSize.y;
 	planned->internalWidth = ResolveGraphicsAAInternalDimension(request.targetSize.x, aa);
 	planned->internalHeight = ResolveGraphicsAAInternalDimension(request.targetSize.y, aa);
-	if(request.outputKind == RenderOutputKind::MainRuntimeView
+	if(runtime && needsNativeHistory
 		&& planned->postProcessResourceGeneration != planned->lifecycle.backendResourceGeneration)
 	{
 		// A real standalone rebuild retires its resource certificate before any

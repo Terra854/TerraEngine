@@ -1,0 +1,108 @@
+{
+  "acceptanceGrade": "Unverified",
+  "ambientFoamEventCountRequired": 0,
+  "ambientRippleEventCountRequired": 0,
+  "authoredHeightToleranceMetres": 0.001,
+  "controlAdmission": "Require real typed settings/publication; missing controls are Unverified",
+  "disturbance": {
+    "durationTicks": 1,
+    "expectedWallSegmentMetres": [
+      [
+        1,
+        -1.5
+      ],
+      [
+        1,
+        1.5
+      ]
+    ],
+    "kind": "SingleControlledImpulse",
+    "observationXZ": [
+      [
+        0.2,
+        0
+      ],
+      [
+        0.4,
+        0
+      ],
+      [
+        0.8,
+        0
+      ]
+    ],
+    "outgoingCenterPathMetres": 0.4,
+    "positionMetres": [
+      0.6,
+      0,
+      0
+    ],
+    "radiusMetres": 0.15,
+    "referenceObservationXZ": [
+      0.2,
+      0
+    ],
+    "reflectedCenterPathMetres": 1.2,
+    "relativeStartSeconds": 32,
+    "requestedAmplitudeMetres": 0.03,
+    "requiredEvidence": [
+      "Real accepted/applied typed request and body/tick",
+      "Measurable outgoing packet",
+      "Same packet reflected at expected wall",
+      "Lower later peak after source stop",
+      "All designated heights return within1mm by10s after stop",
+      "Zero ripple/foam events at dry marks"
+    ],
+    "waveSpeed": "Copy actual effective solver configuration; never infer acceptance speed from pixels"
+  },
+  "fixtureId": "pool-still-reflection",
+  "requestedControls": {
+    "ambientWaves": false,
+    "localDisturbances": true,
+    "meanCurrentMetresPerSecond": [
+      0,
+      0
+    ],
+    "reflections": true,
+    "refraction": true,
+    "underwater": true,
+    "windRipples": false
+  },
+  "sampleHz": 60,
+  "schemaVersion": 1,
+  "settlingBandMetres": 0.001,
+  "settlingTimeSeconds": 10,
+  "sourceFixtureId": "pool-plunge",
+  "status": "DefinitionOnly",
+  "stillSampleXZ": [
+    [
+      -0.6,
+      -1
+    ],
+    [
+      -0.6,
+      0
+    ],
+    [
+      -0.6,
+      1
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0.6,
+      -1
+    ],
+    [
+      0.6,
+      0
+    ],
+    [
+      0.6,
+      1
+    ]
+  ],
+  "undisturbedSeconds": 30
+}

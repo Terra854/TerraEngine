@@ -19,6 +19,7 @@
 #include <future>
 #include <filesystem>
 #include <map>
+#include <chrono>
 
 namespace TerraEngine::Renderer::GraphicsSettings { class GraphicsSettingsPersistence; struct GameViewManagedReconciliation; }
 
@@ -85,6 +86,20 @@ struct RenderGraphicsSettingsState
 	};
 	// Keep prepared settings private until a matching native view records them.
 	std::vector<AcceptedAuthoringView> acceptedAuthoringViews;
+	// A first standalone camera owns a private target while optional authored
+	// assets prepare. It is never inserted into accepted/public view membership.
+	struct RuntimeAuthoringStartup
+	{
+		Target target;
+		Lifecycle lifecycle;
+		glm::uvec2 extent{};
+		std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+		bool waiting = false;
+		bool finished = false;
+		std::string reason;
+	};
+	std::vector<RuntimeAuthoringStartup> runtimeAuthoringStartup;
+
 	std::shared_ptr<const std::vector<Descriptor>> catalog = std::make_shared<const std::vector<Descriptor>>();
 	std::shared_ptr<const std::vector<Preset>> presets = std::make_shared<const std::vector<Preset>>();
 	std::vector<Target> targets;

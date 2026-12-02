@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "water-interaction-native-authored-v2",
+  "grade": "InputOnly-Unverified",
+  "nativeExecuted": false,
+  "engineSceneDecodeVerified": false,
+  "hostProjectComplete": false,
+  "logicalDeltaSeconds": 0.016666666666666666,
+  "providerDeltaSeconds": 0.01666666753590107,
+  "durationFixedTicks": 1800,
+  "waterObjectId": "e3000000000000000000000000000001",
+  "actorObjectId": "e3000000000000000000000000000002",
+  "dryControlObjectId": "e3000000000000000000000000000003",
+  "files": [
+    {
+      "path": "project/Assets/Scenes/continuous-contact.tescene",
+      "sha256": "9a97d4cb9df62f87018f882ba94cacc02176abc06021d5199c751aa510fc1e78"
+    },
+    {
+      "path": "project/Assets/Scenes/dive-force-release-fast.tescene",
+      "sha256": "62a7eec11192ad254da8c059b7ca6a1e8590e8e66ae07db40d8e4b9f59b9ec57"
+    },
+    {
+      "path": "project/Assets/Scenes/dive-force-release-slow.tescene",
+      "sha256": "398fb24086e3a8cf5a73bb16866d079158de6e8ce4b7c9a700f37e5c9f0b3a02"
+    },
+    {
+      "path": "project/Assets/Scenes/drift-river.tescene",
+      "sha256": "48e169d8e637249186cdf99c6f6b43b345a688824bb6551129bfb39bfd1ee2b0"
+    },
+    {
+      "path": "project/Assets/Scenes/fast-dive.tescene",
+      "sha256": "7351740bf9dd382537f408c25aeda8996d71649703c46f2ed591e973f35b59c1"
+    },
+    {
+      "path": "project/Assets/Scenes/fast-substep-crossing.tescene",
+      "sha256": "248b21cb3ae8ba07db770e5e43aa239db94b8c1e10d2976b5caa5ad6fbb88b60"
+    },
+    {
+      "path": "project/Assets/Scenes/float-still.tescene",
+      "sha256": "be5eb61b3618cf1bd0662cdf5fb35ee3bd190ee9bbe297024159c15cd1921ac7"
+    },
+    {
+      "path": "project/Assets/Scenes/sampling-cutout.tescene",
+      "sha256": "e43906b12796d0fe1c530fdb7a91c9ea47eea03a431e9d20d23868c11a81b124"
+    },
+    {
+      "path": "project/Assets/Scenes/sampling-still.tescene",
+      "sha256": "0841c037c0f2dc109ab3774a9df5db497799c7ad5981e0aa6071870786e608a0"
+    },
+    {
+      "path": "project/Assets/Scenes/slow-dive.tescene",
+      "sha256": "bee74b219b3d5de1000a5572315e70d6697d6bfb65bb6d12647b0ebaf968e037"
+    },
+    {
+      "path": "project/Assets/Scenes/turning-wake-fast.tescene",
+      "sha256": "7c9b1912df01f48aad4b8b75f5e31624cf94e73cdc5d50b71322a2c96d85031c"
+    },
+    {
+      "path": "project/Assets/Scenes/turning-wake-slow.tescene",
+      "sha256": "d1a2c3511fb447d94eba41dbb2bed236be367b5dc7fe3b38ce863f2edbf8ad5f"
+    },
+    {
+      "path": "project/ProjectSettings/PhysicsSettings.json",
+      "sha256": "0807f2ef54b45c2a2aaa9f213be3f8fa73a2e09dde014ddcd3efdfc9c1959ccb"
+    },
+    {
+      "path": "routes/continuous-contact.json",
+      "sha256": "30786330fbfbc0d28dd579445971f3468db75ffac72d7e7eb546bed7e6a51620"
+    },
+    {
+      "path": "routes/fast-dive.json",
+      "sha256": "16db8c890c9a0cbd07f65825853cf8efcaa43d93bcbdab69c077c1b084ac43fb"
+    },
+    {
+      "path": "routes/fast-substep-crossing.json",
+      "sha256": "0fcdecf094630fb036ebd189aacf1759b8898530e8c4db942a45c1c49e55e004"
+    },
+    {
+      "path": "routes/slow-dive.json",
+      "sha256": "8727b36af9d3c90a5a5821cf1d76e7129be543c60f5e6721a259898f0e28852b"
+    },
+    {
+      "path": "routes/turning-wake-fast.json",
+      "sha256": "649a17288fbbdcf1ab9c31dfbb58615606b27e045189983b5f892d43c531fb41"
+    },
+    {
+      "path": "routes/turning-wake-slow.json",
+      "sha256": "81c3ed5cb5ded9547a350df6daf0cf7dec3de303f33605b00e4f15054425d014"
+    },
+    {
+      "path": "sampling-100.json",
+      "sha256": "c4ddb3b3cf89237d702e861299fee56f58cc0323178038cc9d35e49ea21e3a41"
+    },
+    {
+      "path": "sampling-negative.json",
+      "sha256": "14d3ca7f06f6b247caee2db26e47f3482e4f2becb1e754de66b32628342468b9"
+    },
+    {
+      "path": "admission.json",
+      "sha256": "bafc3e0f3e10d38c80361313c2c5f08efd476d76ea0031fc7aede130ebc5b117"
+    },
+    {
+      "path": "observation-requirements.json",
+      "sha256": "9c44960fc7360222a5fb17141f45d77085bada5121809450358be47486377c9e"
+    },
+    {
+      "path": "schema-pins.json",
+      "sha256": "60340ab92e011cf5429dd54031f1d3704a2ec47b83176329d7df94338035c4a7"
+    },
+    {
+      "path": "fixture-cases.json",
+      "sha256": "975ab03bd5f8f9971b07d4c754f08e6d859dd5352921cad10a9c92ee5e4945d5"
+    }
+  ],
+  "requires": [
+    "actual host materializer/native command collector",
+    "normal camera and real imported visible meshes; collider is not a rendered mesh",
+    "current installed serializer roundtrip",
+    "T052 actor/forces/sweep factory admission",
+    "native source/frame/submission/completion proof"
+  ]
+}

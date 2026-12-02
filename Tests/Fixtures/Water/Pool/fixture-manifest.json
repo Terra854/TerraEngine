@@ -1,0 +1,269 @@
+{
+  "acceptanceGrade": "Unverified",
+  "authoredWaterlines": true,
+  "fillAccumulation": false,
+  "fixtureFamily": "water-acceptance-v1",
+  "fixtureRevision": "pool-original-v1",
+  "fixtures": [
+    {
+      "acceptanceGrade": "Unverified",
+      "bottomDepthMetres": 1.5,
+      "cameraObjectId": "c3000000000000000000000000000001",
+      "cutouts": [],
+      "delivery": "AuthoredSourceOnly",
+      "dimensionsMetres": [
+        2.0,
+        3.0
+      ],
+      "disabledScene": "Assets/Scenes/Plunge-Disabled.tescene",
+      "floorObjectId": "c40000000000000000000000000003e9",
+      "foregroundObjectId": "c40000000000000000000000000003ee",
+      "id": "pool-plunge",
+      "label": "Plunge",
+      "metadataDirectory": "Plunge",
+      "outer": [
+        [
+          -1.0,
+          -1.5
+        ],
+        [
+          1.0,
+          -1.5
+        ],
+        [
+          1.0,
+          1.5
+        ],
+        [
+          -1.0,
+          1.5
+        ]
+      ],
+      "scene": "Assets/Scenes/Plunge.tescene",
+      "wallObjectIds": [
+        "c40000000000000000000000000003ea",
+        "c40000000000000000000000000003eb",
+        "c40000000000000000000000000003ec",
+        "c40000000000000000000000000003ed"
+      ],
+      "waterObjectId": "c2000000000000000000000000000001",
+      "waterlineMetres": 0.0
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bottomDepthMetres": 2.0,
+      "cameraObjectId": "c3000000000000000000000000000002",
+      "cutouts": [],
+      "delivery": "AuthoredSourceOnly",
+      "dimensionsMetres": [
+        25.0,
+        10.0
+      ],
+      "disabledScene": "Assets/Scenes/Swimming-Disabled.tescene",
+      "floorObjectId": "c40000000000000000000000000007d1",
+      "foregroundObjectId": "c40000000000000000000000000007d6",
+      "id": "pool-swimming",
+      "label": "Swimming",
+      "metadataDirectory": "Swimming",
+      "outer": [
+        [
+          -12.5,
+          -5.0
+        ],
+        [
+          12.5,
+          -5.0
+        ],
+        [
+          12.5,
+          5.0
+        ],
+        [
+          -12.5,
+          5.0
+        ]
+      ],
+      "scene": "Assets/Scenes/Swimming.tescene",
+      "wallObjectIds": [
+        "c40000000000000000000000000007d2",
+        "c40000000000000000000000000007d3",
+        "c40000000000000000000000000007d4",
+        "c40000000000000000000000000007d5"
+      ],
+      "waterObjectId": "c2000000000000000000000000000002",
+      "waterlineMetres": 0.75
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bottomDepthMetres": 1.8,
+      "cameraObjectId": "c3000000000000000000000000000003",
+      "cutouts": [
+        [
+          [
+            -2,
+            -1
+          ],
+          [
+            -2,
+            0.5
+          ],
+          [
+            -0.5,
+            0.5
+          ],
+          [
+            -0.5,
+            -1
+          ]
+        ]
+      ],
+      "delivery": "AuthoredSourceOnly",
+      "dimensionsMetres": [
+        8.0,
+        6.0
+      ],
+      "disabledScene": "Assets/Scenes/ConcaveCutout-Disabled.tescene",
+      "floorObjectId": "c4000000000000000000000000000bb9",
+      "foregroundObjectId": "c4000000000000000000000000000bc1",
+      "id": "pool-concave-cutout",
+      "label": "ConcaveCutout",
+      "metadataDirectory": "ConcaveCutout",
+      "outer": [
+        [
+          -4,
+          -3
+        ],
+        [
+          4,
+          -3
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          -4,
+          3
+        ]
+      ],
+      "scene": "Assets/Scenes/ConcaveCutout.tescene",
+      "wallObjectIds": [
+        "c4000000000000000000000000000bba",
+        "c4000000000000000000000000000bbb",
+        "c4000000000000000000000000000bbc",
+        "c4000000000000000000000000000bbd",
+        "c4000000000000000000000000000bbe",
+        "c4000000000000000000000000000bbf"
+      ],
+      "waterObjectId": "c2000000000000000000000000000003",
+      "waterlineMetres": 0.25
+    }
+  ],
+  "materialSourcePins": [
+    {
+      "destination": "PoolMaterial0.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3",
+      "source": "PoolFloor.tmat"
+    },
+    {
+      "destination": "PoolMaterial1.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b",
+      "source": "DryIsland.tmat"
+    },
+    {
+      "destination": "PoolMaterial2.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450",
+      "source": "ThinForeground.tmat"
+    },
+    {
+      "destination": "PoolMaterial3.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750",
+      "source": "EligibleBackground.tmat"
+    }
+  ],
+  "missingCapability": "Unverified; source preparation never implies support",
+  "requiredCapabilities": [
+    "Pool codec",
+    "Native ordinary mesh Water rendering",
+    "Shared sampling and underwater optics",
+    "Still controls and deterministic disturbance/reflection/settling",
+    "Water picking",
+    "Installed normal export closure"
+  ],
+  "schemaVersion": 1,
+  "seedSourcePins": [
+    {
+      "path": "Assets/DryIsland.obj.meta",
+      "sha256": "c85ba9d6db47e5f9abc8884e4b8724c4e4997c68032173c0252e9aa828eafd85"
+    },
+    {
+      "path": "Assets/DryIsland.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+    },
+    {
+      "path": "Assets/DryIsland.tmat.meta",
+      "sha256": "8cf33b436657e28607b2384827bfcfbaf45719176c1785bdf129eaa136bcaf4e"
+    },
+    {
+      "path": "Assets/EligibleBackground.obj.meta",
+      "sha256": "e74e30c99b64ba044dfd12f33cad01e3c95c0bbd22f91c68341b71ec27814bfc"
+    },
+    {
+      "path": "Assets/EligibleBackground.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+    },
+    {
+      "path": "Assets/EligibleBackground.tmat.meta",
+      "sha256": "998d99a67af46e119570fa4fd716a712f8eb73f6dd13d8f759b4d404c71e1cab"
+    },
+    {
+      "path": "Assets/PoolFloor.obj.meta",
+      "sha256": "6b22271820f080acbe09178480537cdb5ea56f224ce5189da95f116e4342b24e"
+    },
+    {
+      "path": "Assets/PoolFloor.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+    },
+    {
+      "path": "Assets/PoolFloor.tmat.meta",
+      "sha256": "bc4c4fbdc8861eea05fd7ca38f500f82e59059e02daf53216b1d764a3269d7f0"
+    },
+    {
+      "path": "Assets/Scenes/EarlyWater.tescene",
+      "sha256": "6f116824f83b1d02eaf17920b7b3b50e4c5b6917b1773c89976de54208176eda"
+    },
+    {
+      "path": "Assets/ThinForeground.obj.meta",
+      "sha256": "c1015342cc65c34a0c49d1ecb73213cd15324e42de0f35642d26c4f024953e37"
+    },
+    {
+      "path": "Assets/ThinForeground.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+    },
+    {
+      "path": "Assets/ThinForeground.tmat.meta",
+      "sha256": "3a4468c71d028510ea6f445cdb2b7c1d0760af7b1b7bb1a5694b3adffb37287f"
+    },
+    {
+      "path": "BuildProfiles/water-validation.json",
+      "sha256": "9d22ea3ca9bccfe25164136a6bda05d0ce46e080556e7881edeec9822fef2dcb"
+    },
+    {
+      "path": "ProjectSettings/ProjectSettings.terra",
+      "sha256": "f17e90404d73c7367e62a19ad1f9fbe5f0ceb56abcf7c438deddc705cd5cd932"
+    }
+  ],
+  "status": "AuthoredSourceOnly",
+  "supportingIds": [
+    "pool-underwater-exits",
+    "pool-still-reflection"
+  ]
+}

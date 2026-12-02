@@ -1,0 +1,5467 @@
+{
+  "rebaseInputs": [
+    {
+      "cell": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      },
+      "offsetMetres": [
+        32767.5,
+        3,
+        -50
+      ]
+    },
+    {
+      "cell": {
+        "x": "1",
+        "y": "0",
+        "z": "0"
+      },
+      "offsetMetres": [
+        -32767.5,
+        3,
+        -50
+      ]
+    }
+  ],
+  "rebaseRequirement": "Continuous canonical1m motion at same retained world phase/point; exact native origin changes; not flattened float",
+  "routes": [
+    {
+      "actualConsumedNativeClockRequired": true,
+      "durationSeconds": 30,
+      "id": "lake-shore-wide",
+      "inputHz": 10,
+      "poses": [
+        {
+          "inputIndex": 0,
+          "positionMetres": [
+            -80.0,
+            3.0,
+            65.0
+          ],
+          "relativeSeconds": 0.0
+        },
+        {
+          "inputIndex": 1,
+          "positionMetres": [
+            -80.0,
+            3.05,
+            65.15
+          ],
+          "relativeSeconds": 0.1
+        },
+        {
+          "inputIndex": 2,
+          "positionMetres": [
+            -80.0,
+            3.1,
+            65.3
+          ],
+          "relativeSeconds": 0.2
+        },
+        {
+          "inputIndex": 3,
+          "positionMetres": [
+            -80.0,
+            3.15,
+            65.45
+          ],
+          "relativeSeconds": 0.3
+        },
+        {
+          "inputIndex": 4,
+          "positionMetres": [
+            -80.0,
+            3.2,
+            65.6
+          ],
+          "relativeSeconds": 0.4
+        },
+        {
+          "inputIndex": 5,
+          "positionMetres": [
+            -80.0,
+            3.25,
+            65.75
+          ],
+          "relativeSeconds": 0.5
+        },
+        {
+          "inputIndex": 6,
+          "positionMetres": [
+            -80.0,
+            3.3,
+            65.9
+          ],
+          "relativeSeconds": 0.6
+        },
+        {
+          "inputIndex": 7,
+          "positionMetres": [
+            -80.0,
+            3.35,
+            66.05
+          ],
+          "relativeSeconds": 0.7
+        },
+        {
+          "inputIndex": 8,
+          "positionMetres": [
+            -80.0,
+            3.4,
+            66.2
+          ],
+          "relativeSeconds": 0.8
+        },
+        {
+          "inputIndex": 9,
+          "positionMetres": [
+            -80.0,
+            3.45,
+            66.35
+          ],
+          "relativeSeconds": 0.9
+        },
+        {
+          "inputIndex": 10,
+          "positionMetres": [
+            -80.0,
+            3.5,
+            66.5
+          ],
+          "relativeSeconds": 1.0
+        },
+        {
+          "inputIndex": 11,
+          "positionMetres": [
+            -80.0,
+            3.55,
+            66.65
+          ],
+          "relativeSeconds": 1.1
+        },
+        {
+          "inputIndex": 12,
+          "positionMetres": [
+            -80.0,
+            3.6,
+            66.8
+          ],
+          "relativeSeconds": 1.2
+        },
+        {
+          "inputIndex": 13,
+          "positionMetres": [
+            -80.0,
+            3.65,
+            66.95
+          ],
+          "relativeSeconds": 1.3
+        },
+        {
+          "inputIndex": 14,
+          "positionMetres": [
+            -80.0,
+            3.7,
+            67.1
+          ],
+          "relativeSeconds": 1.4
+        },
+        {
+          "inputIndex": 15,
+          "positionMetres": [
+            -80.0,
+            3.75,
+            67.25
+          ],
+          "relativeSeconds": 1.5
+        },
+        {
+          "inputIndex": 16,
+          "positionMetres": [
+            -80.0,
+            3.8,
+            67.4
+          ],
+          "relativeSeconds": 1.6
+        },
+        {
+          "inputIndex": 17,
+          "positionMetres": [
+            -80.0,
+            3.8499999999999996,
+            67.55
+          ],
+          "relativeSeconds": 1.7
+        },
+        {
+          "inputIndex": 18,
+          "positionMetres": [
+            -80.0,
+            3.9,
+            67.7
+          ],
+          "relativeSeconds": 1.8
+        },
+        {
+          "inputIndex": 19,
+          "positionMetres": [
+            -80.0,
+            3.95,
+            67.85
+          ],
+          "relativeSeconds": 1.9
+        },
+        {
+          "inputIndex": 20,
+          "positionMetres": [
+            -80.0,
+            4.0,
+            68.0
+          ],
+          "relativeSeconds": 2.0
+        },
+        {
+          "inputIndex": 21,
+          "positionMetres": [
+            -80.0,
+            4.05,
+            68.15
+          ],
+          "relativeSeconds": 2.1
+        },
+        {
+          "inputIndex": 22,
+          "positionMetres": [
+            -80.0,
+            4.1,
+            68.3
+          ],
+          "relativeSeconds": 2.2
+        },
+        {
+          "inputIndex": 23,
+          "positionMetres": [
+            -80.0,
+            4.15,
+            68.45
+          ],
+          "relativeSeconds": 2.3
+        },
+        {
+          "inputIndex": 24,
+          "positionMetres": [
+            -80.0,
+            4.2,
+            68.6
+          ],
+          "relativeSeconds": 2.4
+        },
+        {
+          "inputIndex": 25,
+          "positionMetres": [
+            -80.0,
+            4.25,
+            68.75
+          ],
+          "relativeSeconds": 2.5
+        },
+        {
+          "inputIndex": 26,
+          "positionMetres": [
+            -80.0,
+            4.3,
+            68.9
+          ],
+          "relativeSeconds": 2.6
+        },
+        {
+          "inputIndex": 27,
+          "positionMetres": [
+            -80.0,
+            4.35,
+            69.05
+          ],
+          "relativeSeconds": 2.7
+        },
+        {
+          "inputIndex": 28,
+          "positionMetres": [
+            -80.0,
+            4.4,
+            69.2
+          ],
+          "relativeSeconds": 2.8
+        },
+        {
+          "inputIndex": 29,
+          "positionMetres": [
+            -80.0,
+            4.45,
+            69.35
+          ],
+          "relativeSeconds": 2.9
+        },
+        {
+          "inputIndex": 30,
+          "positionMetres": [
+            -80.0,
+            4.5,
+            69.5
+          ],
+          "relativeSeconds": 3.0
+        },
+        {
+          "inputIndex": 31,
+          "positionMetres": [
+            -80.0,
+            4.55,
+            69.65
+          ],
+          "relativeSeconds": 3.1
+        },
+        {
+          "inputIndex": 32,
+          "positionMetres": [
+            -80.0,
+            4.6,
+            69.8
+          ],
+          "relativeSeconds": 3.2
+        },
+        {
+          "inputIndex": 33,
+          "positionMetres": [
+            -80.0,
+            4.65,
+            69.95
+          ],
+          "relativeSeconds": 3.3
+        },
+        {
+          "inputIndex": 34,
+          "positionMetres": [
+            -80.0,
+            4.699999999999999,
+            70.1
+          ],
+          "relativeSeconds": 3.4
+        },
+        {
+          "inputIndex": 35,
+          "positionMetres": [
+            -80.0,
+            4.75,
+            70.25
+          ],
+          "relativeSeconds": 3.5
+        },
+        {
+          "inputIndex": 36,
+          "positionMetres": [
+            -80.0,
+            4.8,
+            70.4
+          ],
+          "relativeSeconds": 3.6
+        },
+        {
+          "inputIndex": 37,
+          "positionMetres": [
+            -80.0,
+            4.85,
+            70.55
+          ],
+          "relativeSeconds": 3.7
+        },
+        {
+          "inputIndex": 38,
+          "positionMetres": [
+            -80.0,
+            4.9,
+            70.7
+          ],
+          "relativeSeconds": 3.8
+        },
+        {
+          "inputIndex": 39,
+          "positionMetres": [
+            -80.0,
+            4.95,
+            70.85
+          ],
+          "relativeSeconds": 3.9
+        },
+        {
+          "inputIndex": 40,
+          "positionMetres": [
+            -80.0,
+            5.0,
+            71.0
+          ],
+          "relativeSeconds": 4.0
+        },
+        {
+          "inputIndex": 41,
+          "positionMetres": [
+            -80.0,
+            5.05,
+            71.15
+          ],
+          "relativeSeconds": 4.1
+        },
+        {
+          "inputIndex": 42,
+          "positionMetres": [
+            -80.0,
+            5.1,
+            71.3
+          ],
+          "relativeSeconds": 4.2
+        },
+        {
+          "inputIndex": 43,
+          "positionMetres": [
+            -80.0,
+            5.15,
+            71.45
+          ],
+          "relativeSeconds": 4.3
+        },
+        {
+          "inputIndex": 44,
+          "positionMetres": [
+            -80.0,
+            5.2,
+            71.6
+          ],
+          "relativeSeconds": 4.4
+        },
+        {
+          "inputIndex": 45,
+          "positionMetres": [
+            -80.0,
+            5.25,
+            71.75
+          ],
+          "relativeSeconds": 4.5
+        },
+        {
+          "inputIndex": 46,
+          "positionMetres": [
+            -80.0,
+            5.3,
+            71.9
+          ],
+          "relativeSeconds": 4.6
+        },
+        {
+          "inputIndex": 47,
+          "positionMetres": [
+            -80.0,
+            5.35,
+            72.05
+          ],
+          "relativeSeconds": 4.7
+        },
+        {
+          "inputIndex": 48,
+          "positionMetres": [
+            -80.0,
+            5.4,
+            72.2
+          ],
+          "relativeSeconds": 4.8
+        },
+        {
+          "inputIndex": 49,
+          "positionMetres": [
+            -80.0,
+            5.45,
+            72.35
+          ],
+          "relativeSeconds": 4.9
+        },
+        {
+          "inputIndex": 50,
+          "positionMetres": [
+            -80.0,
+            5.5,
+            72.5
+          ],
+          "relativeSeconds": 5.0
+        },
+        {
+          "inputIndex": 51,
+          "positionMetres": [
+            -80.0,
+            5.55,
+            72.65
+          ],
+          "relativeSeconds": 5.1
+        },
+        {
+          "inputIndex": 52,
+          "positionMetres": [
+            -80.0,
+            5.6,
+            72.8
+          ],
+          "relativeSeconds": 5.2
+        },
+        {
+          "inputIndex": 53,
+          "positionMetres": [
+            -80.0,
+            5.65,
+            72.95
+          ],
+          "relativeSeconds": 5.3
+        },
+        {
+          "inputIndex": 54,
+          "positionMetres": [
+            -80.0,
+            5.7,
+            73.1
+          ],
+          "relativeSeconds": 5.4
+        },
+        {
+          "inputIndex": 55,
+          "positionMetres": [
+            -80.0,
+            5.75,
+            73.25
+          ],
+          "relativeSeconds": 5.5
+        },
+        {
+          "inputIndex": 56,
+          "positionMetres": [
+            -80.0,
+            5.8,
+            73.4
+          ],
+          "relativeSeconds": 5.6
+        },
+        {
+          "inputIndex": 57,
+          "positionMetres": [
+            -80.0,
+            5.8500000000000005,
+            73.55
+          ],
+          "relativeSeconds": 5.7
+        },
+        {
+          "inputIndex": 58,
+          "positionMetres": [
+            -80.0,
+            5.9,
+            73.7
+          ],
+          "relativeSeconds": 5.8
+        },
+        {
+          "inputIndex": 59,
+          "positionMetres": [
+            -80.0,
+            5.95,
+            73.85
+          ],
+          "relativeSeconds": 5.9
+        },
+        {
+          "inputIndex": 60,
+          "positionMetres": [
+            -80.0,
+            6.0,
+            74.0
+          ],
+          "relativeSeconds": 6.0
+        },
+        {
+          "inputIndex": 61,
+          "positionMetres": [
+            -80.0,
+            6.05,
+            74.15
+          ],
+          "relativeSeconds": 6.1
+        },
+        {
+          "inputIndex": 62,
+          "positionMetres": [
+            -80.0,
+            6.1,
+            74.3
+          ],
+          "relativeSeconds": 6.2
+        },
+        {
+          "inputIndex": 63,
+          "positionMetres": [
+            -80.0,
+            6.15,
+            74.45
+          ],
+          "relativeSeconds": 6.3
+        },
+        {
+          "inputIndex": 64,
+          "positionMetres": [
+            -80.0,
+            6.2,
+            74.6
+          ],
+          "relativeSeconds": 6.4
+        },
+        {
+          "inputIndex": 65,
+          "positionMetres": [
+            -80.0,
+            6.25,
+            74.75
+          ],
+          "relativeSeconds": 6.5
+        },
+        {
+          "inputIndex": 66,
+          "positionMetres": [
+            -80.0,
+            6.3,
+            74.9
+          ],
+          "relativeSeconds": 6.6
+        },
+        {
+          "inputIndex": 67,
+          "positionMetres": [
+            -80.0,
+            6.35,
+            75.05
+          ],
+          "relativeSeconds": 6.7
+        },
+        {
+          "inputIndex": 68,
+          "positionMetres": [
+            -80.0,
+            6.3999999999999995,
+            75.2
+          ],
+          "relativeSeconds": 6.8
+        },
+        {
+          "inputIndex": 69,
+          "positionMetres": [
+            -80.0,
+            6.45,
+            75.35
+          ],
+          "relativeSeconds": 6.9
+        },
+        {
+          "inputIndex": 70,
+          "positionMetres": [
+            -80.0,
+            6.5,
+            75.5
+          ],
+          "relativeSeconds": 7.0
+        },
+        {
+          "inputIndex": 71,
+          "positionMetres": [
+            -80.0,
+            6.55,
+            75.65
+          ],
+          "relativeSeconds": 7.1
+        },
+        {
+          "inputIndex": 72,
+          "positionMetres": [
+            -80.0,
+            6.6,
+            75.8
+          ],
+          "relativeSeconds": 7.2
+        },
+        {
+          "inputIndex": 73,
+          "positionMetres": [
+            -80.0,
+            6.65,
+            75.95
+          ],
+          "relativeSeconds": 7.3
+        },
+        {
+          "inputIndex": 74,
+          "positionMetres": [
+            -80.0,
+            6.7,
+            76.1
+          ],
+          "relativeSeconds": 7.4
+        },
+        {
+          "inputIndex": 75,
+          "positionMetres": [
+            -80.0,
+            6.75,
+            76.25
+          ],
+          "relativeSeconds": 7.5
+        },
+        {
+          "inputIndex": 76,
+          "positionMetres": [
+            -80.0,
+            6.8,
+            76.4
+          ],
+          "relativeSeconds": 7.6
+        },
+        {
+          "inputIndex": 77,
+          "positionMetres": [
+            -80.0,
+            6.85,
+            76.55
+          ],
+          "relativeSeconds": 7.7
+        },
+        {
+          "inputIndex": 78,
+          "positionMetres": [
+            -80.0,
+            6.9,
+            76.7
+          ],
+          "relativeSeconds": 7.8
+        },
+        {
+          "inputIndex": 79,
+          "positionMetres": [
+            -80.0,
+            6.95,
+            76.85
+          ],
+          "relativeSeconds": 7.9
+        },
+        {
+          "inputIndex": 80,
+          "positionMetres": [
+            -80.0,
+            7.0,
+            77.0
+          ],
+          "relativeSeconds": 8.0
+        },
+        {
+          "inputIndex": 81,
+          "positionMetres": [
+            -80.0,
+            7.05,
+            77.15
+          ],
+          "relativeSeconds": 8.1
+        },
+        {
+          "inputIndex": 82,
+          "positionMetres": [
+            -80.0,
+            7.1,
+            77.3
+          ],
+          "relativeSeconds": 8.2
+        },
+        {
+          "inputIndex": 83,
+          "positionMetres": [
+            -80.0,
+            7.15,
+            77.45
+          ],
+          "relativeSeconds": 8.3
+        },
+        {
+          "inputIndex": 84,
+          "positionMetres": [
+            -80.0,
+            7.2,
+            77.6
+          ],
+          "relativeSeconds": 8.4
+        },
+        {
+          "inputIndex": 85,
+          "positionMetres": [
+            -80.0,
+            7.25,
+            77.75
+          ],
+          "relativeSeconds": 8.5
+        },
+        {
+          "inputIndex": 86,
+          "positionMetres": [
+            -80.0,
+            7.3,
+            77.9
+          ],
+          "relativeSeconds": 8.6
+        },
+        {
+          "inputIndex": 87,
+          "positionMetres": [
+            -80.0,
+            7.35,
+            78.05
+          ],
+          "relativeSeconds": 8.7
+        },
+        {
+          "inputIndex": 88,
+          "positionMetres": [
+            -80.0,
+            7.4,
+            78.2
+          ],
+          "relativeSeconds": 8.8
+        },
+        {
+          "inputIndex": 89,
+          "positionMetres": [
+            -80.0,
+            7.45,
+            78.35
+          ],
+          "relativeSeconds": 8.9
+        },
+        {
+          "inputIndex": 90,
+          "positionMetres": [
+            -80.0,
+            7.5,
+            78.5
+          ],
+          "relativeSeconds": 9.0
+        },
+        {
+          "inputIndex": 91,
+          "positionMetres": [
+            -80.0,
+            7.55,
+            78.65
+          ],
+          "relativeSeconds": 9.1
+        },
+        {
+          "inputIndex": 92,
+          "positionMetres": [
+            -80.0,
+            7.6,
+            78.8
+          ],
+          "relativeSeconds": 9.2
+        },
+        {
+          "inputIndex": 93,
+          "positionMetres": [
+            -80.0,
+            7.65,
+            78.95
+          ],
+          "relativeSeconds": 9.3
+        },
+        {
+          "inputIndex": 94,
+          "positionMetres": [
+            -80.0,
+            7.7,
+            79.1
+          ],
+          "relativeSeconds": 9.4
+        },
+        {
+          "inputIndex": 95,
+          "positionMetres": [
+            -80.0,
+            7.75,
+            79.25
+          ],
+          "relativeSeconds": 9.5
+        },
+        {
+          "inputIndex": 96,
+          "positionMetres": [
+            -80.0,
+            7.8,
+            79.4
+          ],
+          "relativeSeconds": 9.6
+        },
+        {
+          "inputIndex": 97,
+          "positionMetres": [
+            -80.0,
+            7.85,
+            79.55
+          ],
+          "relativeSeconds": 9.7
+        },
+        {
+          "inputIndex": 98,
+          "positionMetres": [
+            -80.0,
+            7.9,
+            79.7
+          ],
+          "relativeSeconds": 9.8
+        },
+        {
+          "inputIndex": 99,
+          "positionMetres": [
+            -80.0,
+            7.95,
+            79.85
+          ],
+          "relativeSeconds": 9.9
+        },
+        {
+          "inputIndex": 100,
+          "positionMetres": [
+            -80.0,
+            8.0,
+            80.0
+          ],
+          "relativeSeconds": 10.0
+        },
+        {
+          "inputIndex": 101,
+          "positionMetres": [
+            -80.0,
+            8.17,
+            80.25
+          ],
+          "relativeSeconds": 10.1
+        },
+        {
+          "inputIndex": 102,
+          "positionMetres": [
+            -80.0,
+            8.339999999999998,
+            80.5
+          ],
+          "relativeSeconds": 10.2
+        },
+        {
+          "inputIndex": 103,
+          "positionMetres": [
+            -80.0,
+            8.510000000000002,
+            80.75
+          ],
+          "relativeSeconds": 10.3
+        },
+        {
+          "inputIndex": 104,
+          "positionMetres": [
+            -80.0,
+            8.68,
+            81.0
+          ],
+          "relativeSeconds": 10.4
+        },
+        {
+          "inputIndex": 105,
+          "positionMetres": [
+            -80.0,
+            8.85,
+            81.25
+          ],
+          "relativeSeconds": 10.5
+        },
+        {
+          "inputIndex": 106,
+          "positionMetres": [
+            -80.0,
+            9.02,
+            81.5
+          ],
+          "relativeSeconds": 10.6
+        },
+        {
+          "inputIndex": 107,
+          "positionMetres": [
+            -80.0,
+            9.189999999999998,
+            81.75
+          ],
+          "relativeSeconds": 10.7
+        },
+        {
+          "inputIndex": 108,
+          "positionMetres": [
+            -80.0,
+            9.360000000000001,
+            82.0
+          ],
+          "relativeSeconds": 10.8
+        },
+        {
+          "inputIndex": 109,
+          "positionMetres": [
+            -80.0,
+            9.530000000000001,
+            82.25
+          ],
+          "relativeSeconds": 10.9
+        },
+        {
+          "inputIndex": 110,
+          "positionMetres": [
+            -80.0,
+            9.7,
+            82.5
+          ],
+          "relativeSeconds": 11.0
+        },
+        {
+          "inputIndex": 111,
+          "positionMetres": [
+            -80.0,
+            9.87,
+            82.75
+          ],
+          "relativeSeconds": 11.1
+        },
+        {
+          "inputIndex": 112,
+          "positionMetres": [
+            -80.0,
+            10.04,
+            83.0
+          ],
+          "relativeSeconds": 11.2
+        },
+        {
+          "inputIndex": 113,
+          "positionMetres": [
+            -80.0,
+            10.21,
+            83.25
+          ],
+          "relativeSeconds": 11.3
+        },
+        {
+          "inputIndex": 114,
+          "positionMetres": [
+            -80.0,
+            10.38,
+            83.5
+          ],
+          "relativeSeconds": 11.4
+        },
+        {
+          "inputIndex": 115,
+          "positionMetres": [
+            -80.0,
+            10.55,
+            83.75
+          ],
+          "relativeSeconds": 11.5
+        },
+        {
+          "inputIndex": 116,
+          "positionMetres": [
+            -80.0,
+            10.719999999999999,
+            84.0
+          ],
+          "relativeSeconds": 11.6
+        },
+        {
+          "inputIndex": 117,
+          "positionMetres": [
+            -80.0,
+            10.889999999999999,
+            84.25
+          ],
+          "relativeSeconds": 11.7
+        },
+        {
+          "inputIndex": 118,
+          "positionMetres": [
+            -80.0,
+            11.060000000000002,
+            84.5
+          ],
+          "relativeSeconds": 11.8
+        },
+        {
+          "inputIndex": 119,
+          "positionMetres": [
+            -80.0,
+            11.23,
+            84.75
+          ],
+          "relativeSeconds": 11.9
+        },
+        {
+          "inputIndex": 120,
+          "positionMetres": [
+            -80.0,
+            11.4,
+            85.0
+          ],
+          "relativeSeconds": 12.0
+        },
+        {
+          "inputIndex": 121,
+          "positionMetres": [
+            -80.0,
+            11.57,
+            85.25
+          ],
+          "relativeSeconds": 12.1
+        },
+        {
+          "inputIndex": 122,
+          "positionMetres": [
+            -80.0,
+            11.739999999999998,
+            85.5
+          ],
+          "relativeSeconds": 12.2
+        },
+        {
+          "inputIndex": 123,
+          "positionMetres": [
+            -80.0,
+            11.91,
+            85.75
+          ],
+          "relativeSeconds": 12.3
+        },
+        {
+          "inputIndex": 124,
+          "positionMetres": [
+            -80.0,
+            12.080000000000002,
+            86.0
+          ],
+          "relativeSeconds": 12.4
+        },
+        {
+          "inputIndex": 125,
+          "positionMetres": [
+            -80.0,
+            12.25,
+            86.25
+          ],
+          "relativeSeconds": 12.5
+        },
+        {
+          "inputIndex": 126,
+          "positionMetres": [
+            -80.0,
+            12.419999999999998,
+            86.5
+          ],
+          "relativeSeconds": 12.6
+        },
+        {
+          "inputIndex": 127,
+          "positionMetres": [
+            -80.0,
+            12.589999999999998,
+            86.75
+          ],
+          "relativeSeconds": 12.7
+        },
+        {
+          "inputIndex": 128,
+          "positionMetres": [
+            -80.0,
+            12.760000000000002,
+            87.0
+          ],
+          "relativeSeconds": 12.8
+        },
+        {
+          "inputIndex": 129,
+          "positionMetres": [
+            -80.0,
+            12.93,
+            87.25
+          ],
+          "relativeSeconds": 12.9
+        },
+        {
+          "inputIndex": 130,
+          "positionMetres": [
+            -80.0,
+            13.1,
+            87.5
+          ],
+          "relativeSeconds": 13.0
+        },
+        {
+          "inputIndex": 131,
+          "positionMetres": [
+            -80.0,
+            13.27,
+            87.75
+          ],
+          "relativeSeconds": 13.1
+        },
+        {
+          "inputIndex": 132,
+          "positionMetres": [
+            -80.0,
+            13.44,
+            88.0
+          ],
+          "relativeSeconds": 13.2
+        },
+        {
+          "inputIndex": 133,
+          "positionMetres": [
+            -80.0,
+            13.610000000000001,
+            88.25
+          ],
+          "relativeSeconds": 13.3
+        },
+        {
+          "inputIndex": 134,
+          "positionMetres": [
+            -80.0,
+            13.780000000000001,
+            88.5
+          ],
+          "relativeSeconds": 13.4
+        },
+        {
+          "inputIndex": 135,
+          "positionMetres": [
+            -80.0,
+            13.95,
+            88.75
+          ],
+          "relativeSeconds": 13.5
+        },
+        {
+          "inputIndex": 136,
+          "positionMetres": [
+            -80.0,
+            14.120000000000001,
+            89.0
+          ],
+          "relativeSeconds": 13.6
+        },
+        {
+          "inputIndex": 137,
+          "positionMetres": [
+            -80.0,
+            14.29,
+            89.25
+          ],
+          "relativeSeconds": 13.7
+        },
+        {
+          "inputIndex": 138,
+          "positionMetres": [
+            -80.0,
+            14.46,
+            89.5
+          ],
+          "relativeSeconds": 13.8
+        },
+        {
+          "inputIndex": 139,
+          "positionMetres": [
+            -80.0,
+            14.629999999999999,
+            89.75
+          ],
+          "relativeSeconds": 13.9
+        },
+        {
+          "inputIndex": 140,
+          "positionMetres": [
+            -80.0,
+            14.8,
+            90.0
+          ],
+          "relativeSeconds": 14.0
+        },
+        {
+          "inputIndex": 141,
+          "positionMetres": [
+            -80.0,
+            14.969999999999999,
+            90.25
+          ],
+          "relativeSeconds": 14.1
+        },
+        {
+          "inputIndex": 142,
+          "positionMetres": [
+            -80.0,
+            15.139999999999999,
+            90.5
+          ],
+          "relativeSeconds": 14.2
+        },
+        {
+          "inputIndex": 143,
+          "positionMetres": [
+            -80.0,
+            15.31,
+            90.75
+          ],
+          "relativeSeconds": 14.3
+        },
+        {
+          "inputIndex": 144,
+          "positionMetres": [
+            -80.0,
+            15.48,
+            91.0
+          ],
+          "relativeSeconds": 14.4
+        },
+        {
+          "inputIndex": 145,
+          "positionMetres": [
+            -80.0,
+            15.65,
+            91.25
+          ],
+          "relativeSeconds": 14.5
+        },
+        {
+          "inputIndex": 146,
+          "positionMetres": [
+            -80.0,
+            15.82,
+            91.5
+          ],
+          "relativeSeconds": 14.6
+        },
+        {
+          "inputIndex": 147,
+          "positionMetres": [
+            -80.0,
+            15.989999999999998,
+            91.75
+          ],
+          "relativeSeconds": 14.7
+        },
+        {
+          "inputIndex": 148,
+          "positionMetres": [
+            -80.0,
+            16.160000000000004,
+            92.0
+          ],
+          "relativeSeconds": 14.8
+        },
+        {
+          "inputIndex": 149,
+          "positionMetres": [
+            -80.0,
+            16.33,
+            92.25
+          ],
+          "relativeSeconds": 14.9
+        },
+        {
+          "inputIndex": 150,
+          "positionMetres": [
+            -80.0,
+            16.5,
+            92.5
+          ],
+          "relativeSeconds": 15.0
+        },
+        {
+          "inputIndex": 151,
+          "positionMetres": [
+            -80.0,
+            16.67,
+            92.75
+          ],
+          "relativeSeconds": 15.1
+        },
+        {
+          "inputIndex": 152,
+          "positionMetres": [
+            -80.0,
+            16.839999999999996,
+            93.0
+          ],
+          "relativeSeconds": 15.2
+        },
+        {
+          "inputIndex": 153,
+          "positionMetres": [
+            -80.0,
+            17.009999999999998,
+            93.25
+          ],
+          "relativeSeconds": 15.3
+        },
+        {
+          "inputIndex": 154,
+          "positionMetres": [
+            -80.0,
+            17.18,
+            93.5
+          ],
+          "relativeSeconds": 15.4
+        },
+        {
+          "inputIndex": 155,
+          "positionMetres": [
+            -80.0,
+            17.35,
+            93.75
+          ],
+          "relativeSeconds": 15.5
+        },
+        {
+          "inputIndex": 156,
+          "positionMetres": [
+            -80.0,
+            17.52,
+            94.0
+          ],
+          "relativeSeconds": 15.6
+        },
+        {
+          "inputIndex": 157,
+          "positionMetres": [
+            -80.0,
+            17.689999999999998,
+            94.25
+          ],
+          "relativeSeconds": 15.7
+        },
+        {
+          "inputIndex": 158,
+          "positionMetres": [
+            -80.0,
+            17.86,
+            94.5
+          ],
+          "relativeSeconds": 15.8
+        },
+        {
+          "inputIndex": 159,
+          "positionMetres": [
+            -80.0,
+            18.03,
+            94.75
+          ],
+          "relativeSeconds": 15.9
+        },
+        {
+          "inputIndex": 160,
+          "positionMetres": [
+            -80.0,
+            18.2,
+            95.0
+          ],
+          "relativeSeconds": 16.0
+        },
+        {
+          "inputIndex": 161,
+          "positionMetres": [
+            -80.0,
+            18.37,
+            95.25
+          ],
+          "relativeSeconds": 16.1
+        },
+        {
+          "inputIndex": 162,
+          "positionMetres": [
+            -80.0,
+            18.54,
+            95.5
+          ],
+          "relativeSeconds": 16.2
+        },
+        {
+          "inputIndex": 163,
+          "positionMetres": [
+            -80.0,
+            18.71,
+            95.75
+          ],
+          "relativeSeconds": 16.3
+        },
+        {
+          "inputIndex": 164,
+          "positionMetres": [
+            -80.0,
+            18.88,
+            96.0
+          ],
+          "relativeSeconds": 16.4
+        },
+        {
+          "inputIndex": 165,
+          "positionMetres": [
+            -80.0,
+            19.05,
+            96.25
+          ],
+          "relativeSeconds": 16.5
+        },
+        {
+          "inputIndex": 166,
+          "positionMetres": [
+            -80.0,
+            19.220000000000002,
+            96.5
+          ],
+          "relativeSeconds": 16.6
+        },
+        {
+          "inputIndex": 167,
+          "positionMetres": [
+            -80.0,
+            19.39,
+            96.75
+          ],
+          "relativeSeconds": 16.7
+        },
+        {
+          "inputIndex": 168,
+          "positionMetres": [
+            -80.0,
+            19.560000000000002,
+            97.0
+          ],
+          "relativeSeconds": 16.8
+        },
+        {
+          "inputIndex": 169,
+          "positionMetres": [
+            -80.0,
+            19.729999999999997,
+            97.25
+          ],
+          "relativeSeconds": 16.9
+        },
+        {
+          "inputIndex": 170,
+          "positionMetres": [
+            -80.0,
+            19.9,
+            97.5
+          ],
+          "relativeSeconds": 17.0
+        },
+        {
+          "inputIndex": 171,
+          "positionMetres": [
+            -80.0,
+            20.070000000000004,
+            97.75
+          ],
+          "relativeSeconds": 17.1
+        },
+        {
+          "inputIndex": 172,
+          "positionMetres": [
+            -80.0,
+            20.240000000000002,
+            98.0
+          ],
+          "relativeSeconds": 17.2
+        },
+        {
+          "inputIndex": 173,
+          "positionMetres": [
+            -80.0,
+            20.410000000000004,
+            98.25
+          ],
+          "relativeSeconds": 17.3
+        },
+        {
+          "inputIndex": 174,
+          "positionMetres": [
+            -80.0,
+            20.58,
+            98.5
+          ],
+          "relativeSeconds": 17.4
+        },
+        {
+          "inputIndex": 175,
+          "positionMetres": [
+            -80.0,
+            20.75,
+            98.75
+          ],
+          "relativeSeconds": 17.5
+        },
+        {
+          "inputIndex": 176,
+          "positionMetres": [
+            -80.0,
+            20.92,
+            99.0
+          ],
+          "relativeSeconds": 17.6
+        },
+        {
+          "inputIndex": 177,
+          "positionMetres": [
+            -80.0,
+            21.089999999999996,
+            99.25
+          ],
+          "relativeSeconds": 17.7
+        },
+        {
+          "inputIndex": 178,
+          "positionMetres": [
+            -80.0,
+            21.259999999999998,
+            99.5
+          ],
+          "relativeSeconds": 17.8
+        },
+        {
+          "inputIndex": 179,
+          "positionMetres": [
+            -80.0,
+            21.429999999999996,
+            99.75
+          ],
+          "relativeSeconds": 17.9
+        },
+        {
+          "inputIndex": 180,
+          "positionMetres": [
+            -80.0,
+            21.6,
+            100.0
+          ],
+          "relativeSeconds": 18.0
+        },
+        {
+          "inputIndex": 181,
+          "positionMetres": [
+            -80.0,
+            21.770000000000003,
+            100.25
+          ],
+          "relativeSeconds": 18.1
+        },
+        {
+          "inputIndex": 182,
+          "positionMetres": [
+            -80.0,
+            21.939999999999998,
+            100.5
+          ],
+          "relativeSeconds": 18.2
+        },
+        {
+          "inputIndex": 183,
+          "positionMetres": [
+            -80.0,
+            22.11,
+            100.75
+          ],
+          "relativeSeconds": 18.3
+        },
+        {
+          "inputIndex": 184,
+          "positionMetres": [
+            -80.0,
+            22.279999999999998,
+            101.0
+          ],
+          "relativeSeconds": 18.4
+        },
+        {
+          "inputIndex": 185,
+          "positionMetres": [
+            -80.0,
+            22.45,
+            101.25
+          ],
+          "relativeSeconds": 18.5
+        },
+        {
+          "inputIndex": 186,
+          "positionMetres": [
+            -80.0,
+            22.62,
+            101.5
+          ],
+          "relativeSeconds": 18.6
+        },
+        {
+          "inputIndex": 187,
+          "positionMetres": [
+            -80.0,
+            22.79,
+            101.75
+          ],
+          "relativeSeconds": 18.7
+        },
+        {
+          "inputIndex": 188,
+          "positionMetres": [
+            -80.0,
+            22.96,
+            102.0
+          ],
+          "relativeSeconds": 18.8
+        },
+        {
+          "inputIndex": 189,
+          "positionMetres": [
+            -80.0,
+            23.13,
+            102.25
+          ],
+          "relativeSeconds": 18.9
+        },
+        {
+          "inputIndex": 190,
+          "positionMetres": [
+            -80.0,
+            23.3,
+            102.5
+          ],
+          "relativeSeconds": 19.0
+        },
+        {
+          "inputIndex": 191,
+          "positionMetres": [
+            -80.0,
+            23.470000000000002,
+            102.75
+          ],
+          "relativeSeconds": 19.1
+        },
+        {
+          "inputIndex": 192,
+          "positionMetres": [
+            -80.0,
+            23.64,
+            103.0
+          ],
+          "relativeSeconds": 19.2
+        },
+        {
+          "inputIndex": 193,
+          "positionMetres": [
+            -80.0,
+            23.810000000000002,
+            103.25
+          ],
+          "relativeSeconds": 19.3
+        },
+        {
+          "inputIndex": 194,
+          "positionMetres": [
+            -80.0,
+            23.979999999999997,
+            103.5
+          ],
+          "relativeSeconds": 19.4
+        },
+        {
+          "inputIndex": 195,
+          "positionMetres": [
+            -80.0,
+            24.15,
+            103.75
+          ],
+          "relativeSeconds": 19.5
+        },
+        {
+          "inputIndex": 196,
+          "positionMetres": [
+            -80.0,
+            24.320000000000004,
+            104.0
+          ],
+          "relativeSeconds": 19.6
+        },
+        {
+          "inputIndex": 197,
+          "positionMetres": [
+            -80.0,
+            24.49,
+            104.25
+          ],
+          "relativeSeconds": 19.7
+        },
+        {
+          "inputIndex": 198,
+          "positionMetres": [
+            -80.0,
+            24.66,
+            104.5
+          ],
+          "relativeSeconds": 19.8
+        },
+        {
+          "inputIndex": 199,
+          "positionMetres": [
+            -80.0,
+            24.83,
+            104.75
+          ],
+          "relativeSeconds": 19.9
+        },
+        {
+          "inputIndex": 200,
+          "positionMetres": [
+            -80.0,
+            25.0,
+            105.0
+          ],
+          "relativeSeconds": 20.0
+        },
+        {
+          "inputIndex": 201,
+          "positionMetres": [
+            -80.0,
+            25.250000000000004,
+            105.30000000000001
+          ],
+          "relativeSeconds": 20.1
+        },
+        {
+          "inputIndex": 202,
+          "positionMetres": [
+            -80.0,
+            25.499999999999996,
+            105.6
+          ],
+          "relativeSeconds": 20.2
+        },
+        {
+          "inputIndex": 203,
+          "positionMetres": [
+            -80.0,
+            25.75,
+            105.9
+          ],
+          "relativeSeconds": 20.3
+        },
+        {
+          "inputIndex": 204,
+          "positionMetres": [
+            -80.0,
+            25.999999999999996,
+            106.19999999999999
+          ],
+          "relativeSeconds": 20.4
+        },
+        {
+          "inputIndex": 205,
+          "positionMetres": [
+            -80.0,
+            26.25,
+            106.5
+          ],
+          "relativeSeconds": 20.5
+        },
+        {
+          "inputIndex": 206,
+          "positionMetres": [
+            -80.0,
+            26.500000000000004,
+            106.80000000000001
+          ],
+          "relativeSeconds": 20.6
+        },
+        {
+          "inputIndex": 207,
+          "positionMetres": [
+            -80.0,
+            26.749999999999996,
+            107.1
+          ],
+          "relativeSeconds": 20.7
+        },
+        {
+          "inputIndex": 208,
+          "positionMetres": [
+            -80.0,
+            27.0,
+            107.4
+          ],
+          "relativeSeconds": 20.8
+        },
+        {
+          "inputIndex": 209,
+          "positionMetres": [
+            -80.0,
+            27.249999999999996,
+            107.69999999999999
+          ],
+          "relativeSeconds": 20.9
+        },
+        {
+          "inputIndex": 210,
+          "positionMetres": [
+            -80.0,
+            27.5,
+            108.0
+          ],
+          "relativeSeconds": 21.0
+        },
+        {
+          "inputIndex": 211,
+          "positionMetres": [
+            -80.0,
+            27.750000000000004,
+            108.30000000000001
+          ],
+          "relativeSeconds": 21.1
+        },
+        {
+          "inputIndex": 212,
+          "positionMetres": [
+            -80.0,
+            28.0,
+            108.6
+          ],
+          "relativeSeconds": 21.2
+        },
+        {
+          "inputIndex": 213,
+          "positionMetres": [
+            -80.0,
+            28.25,
+            108.9
+          ],
+          "relativeSeconds": 21.3
+        },
+        {
+          "inputIndex": 214,
+          "positionMetres": [
+            -80.0,
+            28.499999999999996,
+            109.19999999999999
+          ],
+          "relativeSeconds": 21.4
+        },
+        {
+          "inputIndex": 215,
+          "positionMetres": [
+            -80.0,
+            28.75,
+            109.5
+          ],
+          "relativeSeconds": 21.5
+        },
+        {
+          "inputIndex": 216,
+          "positionMetres": [
+            -80.0,
+            29.000000000000004,
+            109.80000000000001
+          ],
+          "relativeSeconds": 21.6
+        },
+        {
+          "inputIndex": 217,
+          "positionMetres": [
+            -80.0,
+            29.25,
+            110.1
+          ],
+          "relativeSeconds": 21.7
+        },
+        {
+          "inputIndex": 218,
+          "positionMetres": [
+            -80.0,
+            29.5,
+            110.4
+          ],
+          "relativeSeconds": 21.8
+        },
+        {
+          "inputIndex": 219,
+          "positionMetres": [
+            -80.0,
+            29.749999999999996,
+            110.69999999999999
+          ],
+          "relativeSeconds": 21.9
+        },
+        {
+          "inputIndex": 220,
+          "positionMetres": [
+            -80.0,
+            30.0,
+            111.0
+          ],
+          "relativeSeconds": 22.0
+        },
+        {
+          "inputIndex": 221,
+          "positionMetres": [
+            -80.0,
+            30.250000000000004,
+            111.30000000000001
+          ],
+          "relativeSeconds": 22.1
+        },
+        {
+          "inputIndex": 222,
+          "positionMetres": [
+            -80.0,
+            30.5,
+            111.6
+          ],
+          "relativeSeconds": 22.2
+        },
+        {
+          "inputIndex": 223,
+          "positionMetres": [
+            -80.0,
+            30.75,
+            111.9
+          ],
+          "relativeSeconds": 22.3
+        },
+        {
+          "inputIndex": 224,
+          "positionMetres": [
+            -80.0,
+            30.999999999999996,
+            112.19999999999999
+          ],
+          "relativeSeconds": 22.4
+        },
+        {
+          "inputIndex": 225,
+          "positionMetres": [
+            -80.0,
+            31.25,
+            112.5
+          ],
+          "relativeSeconds": 22.5
+        },
+        {
+          "inputIndex": 226,
+          "positionMetres": [
+            -80.0,
+            31.500000000000004,
+            112.8
+          ],
+          "relativeSeconds": 22.6
+        },
+        {
+          "inputIndex": 227,
+          "positionMetres": [
+            -80.0,
+            31.749999999999996,
+            113.1
+          ],
+          "relativeSeconds": 22.7
+        },
+        {
+          "inputIndex": 228,
+          "positionMetres": [
+            -80.0,
+            32.0,
+            113.4
+          ],
+          "relativeSeconds": 22.8
+        },
+        {
+          "inputIndex": 229,
+          "positionMetres": [
+            -80.0,
+            32.25,
+            113.69999999999999
+          ],
+          "relativeSeconds": 22.9
+        },
+        {
+          "inputIndex": 230,
+          "positionMetres": [
+            -80.0,
+            32.5,
+            114.0
+          ],
+          "relativeSeconds": 23.0
+        },
+        {
+          "inputIndex": 231,
+          "positionMetres": [
+            -80.0,
+            32.75000000000001,
+            114.30000000000001
+          ],
+          "relativeSeconds": 23.1
+        },
+        {
+          "inputIndex": 232,
+          "positionMetres": [
+            -80.0,
+            33.0,
+            114.6
+          ],
+          "relativeSeconds": 23.2
+        },
+        {
+          "inputIndex": 233,
+          "positionMetres": [
+            -80.0,
+            33.25,
+            114.9
+          ],
+          "relativeSeconds": 23.3
+        },
+        {
+          "inputIndex": 234,
+          "positionMetres": [
+            -80.0,
+            33.5,
+            115.19999999999999
+          ],
+          "relativeSeconds": 23.4
+        },
+        {
+          "inputIndex": 235,
+          "positionMetres": [
+            -80.0,
+            33.75,
+            115.5
+          ],
+          "relativeSeconds": 23.5
+        },
+        {
+          "inputIndex": 236,
+          "positionMetres": [
+            -80.0,
+            34.0,
+            115.80000000000001
+          ],
+          "relativeSeconds": 23.6
+        },
+        {
+          "inputIndex": 237,
+          "positionMetres": [
+            -80.0,
+            34.25,
+            116.1
+          ],
+          "relativeSeconds": 23.7
+        },
+        {
+          "inputIndex": 238,
+          "positionMetres": [
+            -80.0,
+            34.5,
+            116.4
+          ],
+          "relativeSeconds": 23.8
+        },
+        {
+          "inputIndex": 239,
+          "positionMetres": [
+            -80.0,
+            34.75,
+            116.69999999999999
+          ],
+          "relativeSeconds": 23.9
+        },
+        {
+          "inputIndex": 240,
+          "positionMetres": [
+            -80.0,
+            35.0,
+            117.0
+          ],
+          "relativeSeconds": 24.0
+        },
+        {
+          "inputIndex": 241,
+          "positionMetres": [
+            -80.0,
+            35.25,
+            117.30000000000001
+          ],
+          "relativeSeconds": 24.1
+        },
+        {
+          "inputIndex": 242,
+          "positionMetres": [
+            -80.0,
+            35.5,
+            117.6
+          ],
+          "relativeSeconds": 24.2
+        },
+        {
+          "inputIndex": 243,
+          "positionMetres": [
+            -80.0,
+            35.75,
+            117.9
+          ],
+          "relativeSeconds": 24.3
+        },
+        {
+          "inputIndex": 244,
+          "positionMetres": [
+            -80.0,
+            36.0,
+            118.19999999999999
+          ],
+          "relativeSeconds": 24.4
+        },
+        {
+          "inputIndex": 245,
+          "positionMetres": [
+            -80.0,
+            36.25,
+            118.5
+          ],
+          "relativeSeconds": 24.5
+        },
+        {
+          "inputIndex": 246,
+          "positionMetres": [
+            -80.0,
+            36.5,
+            118.80000000000001
+          ],
+          "relativeSeconds": 24.6
+        },
+        {
+          "inputIndex": 247,
+          "positionMetres": [
+            -80.0,
+            36.75,
+            119.1
+          ],
+          "relativeSeconds": 24.7
+        },
+        {
+          "inputIndex": 248,
+          "positionMetres": [
+            -80.0,
+            37.0,
+            119.4
+          ],
+          "relativeSeconds": 24.8
+        },
+        {
+          "inputIndex": 249,
+          "positionMetres": [
+            -80.0,
+            37.25,
+            119.69999999999999
+          ],
+          "relativeSeconds": 24.9
+        },
+        {
+          "inputIndex": 250,
+          "positionMetres": [
+            -80.0,
+            37.5,
+            120.0
+          ],
+          "relativeSeconds": 25.0
+        },
+        {
+          "inputIndex": 251,
+          "positionMetres": [
+            -80.0,
+            37.75,
+            120.30000000000001
+          ],
+          "relativeSeconds": 25.1
+        },
+        {
+          "inputIndex": 252,
+          "positionMetres": [
+            -80.0,
+            38.0,
+            120.6
+          ],
+          "relativeSeconds": 25.2
+        },
+        {
+          "inputIndex": 253,
+          "positionMetres": [
+            -80.0,
+            38.25,
+            120.9
+          ],
+          "relativeSeconds": 25.3
+        },
+        {
+          "inputIndex": 254,
+          "positionMetres": [
+            -80.0,
+            38.49999999999999,
+            121.19999999999999
+          ],
+          "relativeSeconds": 25.4
+        },
+        {
+          "inputIndex": 255,
+          "positionMetres": [
+            -80.0,
+            38.75,
+            121.5
+          ],
+          "relativeSeconds": 25.5
+        },
+        {
+          "inputIndex": 256,
+          "positionMetres": [
+            -80.0,
+            39.0,
+            121.80000000000001
+          ],
+          "relativeSeconds": 25.6
+        },
+        {
+          "inputIndex": 257,
+          "positionMetres": [
+            -80.0,
+            39.25,
+            122.1
+          ],
+          "relativeSeconds": 25.7
+        },
+        {
+          "inputIndex": 258,
+          "positionMetres": [
+            -80.0,
+            39.5,
+            122.4
+          ],
+          "relativeSeconds": 25.8
+        },
+        {
+          "inputIndex": 259,
+          "positionMetres": [
+            -80.0,
+            39.75,
+            122.69999999999999
+          ],
+          "relativeSeconds": 25.9
+        },
+        {
+          "inputIndex": 260,
+          "positionMetres": [
+            -80.0,
+            40.0,
+            123.0
+          ],
+          "relativeSeconds": 26.0
+        },
+        {
+          "inputIndex": 261,
+          "positionMetres": [
+            -80.0,
+            40.25,
+            123.30000000000001
+          ],
+          "relativeSeconds": 26.1
+        },
+        {
+          "inputIndex": 262,
+          "positionMetres": [
+            -80.0,
+            40.5,
+            123.6
+          ],
+          "relativeSeconds": 26.2
+        },
+        {
+          "inputIndex": 263,
+          "positionMetres": [
+            -80.0,
+            40.75,
+            123.9
+          ],
+          "relativeSeconds": 26.3
+        },
+        {
+          "inputIndex": 264,
+          "positionMetres": [
+            -80.0,
+            41.0,
+            124.19999999999999
+          ],
+          "relativeSeconds": 26.4
+        },
+        {
+          "inputIndex": 265,
+          "positionMetres": [
+            -80.0,
+            41.25,
+            124.5
+          ],
+          "relativeSeconds": 26.5
+        },
+        {
+          "inputIndex": 266,
+          "positionMetres": [
+            -80.0,
+            41.5,
+            124.80000000000001
+          ],
+          "relativeSeconds": 26.6
+        },
+        {
+          "inputIndex": 267,
+          "positionMetres": [
+            -80.0,
+            41.75,
+            125.1
+          ],
+          "relativeSeconds": 26.7
+        },
+        {
+          "inputIndex": 268,
+          "positionMetres": [
+            -80.0,
+            42.0,
+            125.4
+          ],
+          "relativeSeconds": 26.8
+        },
+        {
+          "inputIndex": 269,
+          "positionMetres": [
+            -80.0,
+            42.25,
+            125.69999999999999
+          ],
+          "relativeSeconds": 26.9
+        },
+        {
+          "inputIndex": 270,
+          "positionMetres": [
+            -80.0,
+            42.5,
+            126.0
+          ],
+          "relativeSeconds": 27.0
+        },
+        {
+          "inputIndex": 271,
+          "positionMetres": [
+            -80.0,
+            42.75,
+            126.30000000000001
+          ],
+          "relativeSeconds": 27.1
+        },
+        {
+          "inputIndex": 272,
+          "positionMetres": [
+            -80.0,
+            43.0,
+            126.6
+          ],
+          "relativeSeconds": 27.2
+        },
+        {
+          "inputIndex": 273,
+          "positionMetres": [
+            -80.0,
+            43.25,
+            126.9
+          ],
+          "relativeSeconds": 27.3
+        },
+        {
+          "inputIndex": 274,
+          "positionMetres": [
+            -80.0,
+            43.5,
+            127.19999999999999
+          ],
+          "relativeSeconds": 27.4
+        },
+        {
+          "inputIndex": 275,
+          "positionMetres": [
+            -80.0,
+            43.75,
+            127.5
+          ],
+          "relativeSeconds": 27.5
+        },
+        {
+          "inputIndex": 276,
+          "positionMetres": [
+            -80.0,
+            44.0,
+            127.80000000000001
+          ],
+          "relativeSeconds": 27.6
+        },
+        {
+          "inputIndex": 277,
+          "positionMetres": [
+            -80.0,
+            44.25,
+            128.1
+          ],
+          "relativeSeconds": 27.7
+        },
+        {
+          "inputIndex": 278,
+          "positionMetres": [
+            -80.0,
+            44.5,
+            128.4
+          ],
+          "relativeSeconds": 27.8
+        },
+        {
+          "inputIndex": 279,
+          "positionMetres": [
+            -80.0,
+            44.75,
+            128.7
+          ],
+          "relativeSeconds": 27.9
+        },
+        {
+          "inputIndex": 280,
+          "positionMetres": [
+            -80.0,
+            45.0,
+            129.0
+          ],
+          "relativeSeconds": 28.0
+        },
+        {
+          "inputIndex": 281,
+          "positionMetres": [
+            -80.0,
+            45.25,
+            129.3
+          ],
+          "relativeSeconds": 28.1
+        },
+        {
+          "inputIndex": 282,
+          "positionMetres": [
+            -80.0,
+            45.5,
+            129.6
+          ],
+          "relativeSeconds": 28.2
+        },
+        {
+          "inputIndex": 283,
+          "positionMetres": [
+            -80.0,
+            45.75,
+            129.9
+          ],
+          "relativeSeconds": 28.3
+        },
+        {
+          "inputIndex": 284,
+          "positionMetres": [
+            -80.0,
+            46.0,
+            130.2
+          ],
+          "relativeSeconds": 28.4
+        },
+        {
+          "inputIndex": 285,
+          "positionMetres": [
+            -80.0,
+            46.25,
+            130.5
+          ],
+          "relativeSeconds": 28.5
+        },
+        {
+          "inputIndex": 286,
+          "positionMetres": [
+            -80.0,
+            46.5,
+            130.8
+          ],
+          "relativeSeconds": 28.6
+        },
+        {
+          "inputIndex": 287,
+          "positionMetres": [
+            -80.0,
+            46.75,
+            131.1
+          ],
+          "relativeSeconds": 28.7
+        },
+        {
+          "inputIndex": 288,
+          "positionMetres": [
+            -80.0,
+            47.0,
+            131.4
+          ],
+          "relativeSeconds": 28.8
+        },
+        {
+          "inputIndex": 289,
+          "positionMetres": [
+            -80.0,
+            47.25,
+            131.7
+          ],
+          "relativeSeconds": 28.9
+        },
+        {
+          "inputIndex": 290,
+          "positionMetres": [
+            -80.0,
+            47.5,
+            132.0
+          ],
+          "relativeSeconds": 29.0
+        },
+        {
+          "inputIndex": 291,
+          "positionMetres": [
+            -80.0,
+            47.75,
+            132.3
+          ],
+          "relativeSeconds": 29.1
+        },
+        {
+          "inputIndex": 292,
+          "positionMetres": [
+            -80.0,
+            48.0,
+            132.6
+          ],
+          "relativeSeconds": 29.2
+        },
+        {
+          "inputIndex": 293,
+          "positionMetres": [
+            -80.0,
+            48.25,
+            132.9
+          ],
+          "relativeSeconds": 29.3
+        },
+        {
+          "inputIndex": 294,
+          "positionMetres": [
+            -80.0,
+            48.5,
+            133.2
+          ],
+          "relativeSeconds": 29.4
+        },
+        {
+          "inputIndex": 295,
+          "positionMetres": [
+            -80.0,
+            48.75,
+            133.5
+          ],
+          "relativeSeconds": 29.5
+        },
+        {
+          "inputIndex": 296,
+          "positionMetres": [
+            -80.0,
+            49.0,
+            133.8
+          ],
+          "relativeSeconds": 29.6
+        },
+        {
+          "inputIndex": 297,
+          "positionMetres": [
+            -80.0,
+            49.25,
+            134.1
+          ],
+          "relativeSeconds": 29.7
+        },
+        {
+          "inputIndex": 298,
+          "positionMetres": [
+            -80.0,
+            49.5,
+            134.4
+          ],
+          "relativeSeconds": 29.8
+        },
+        {
+          "inputIndex": 299,
+          "positionMetres": [
+            -80.0,
+            49.75,
+            134.7
+          ],
+          "relativeSeconds": 29.9
+        },
+        {
+          "inputIndex": 300,
+          "positionMetres": [
+            -80.0,
+            50.0,
+            135.0
+          ],
+          "relativeSeconds": 30.0
+        }
+      ]
+    },
+    {
+      "actualConsumedNativeClockRequired": true,
+      "durationSeconds": 30,
+      "id": "ocean-shore-wide",
+      "inputHz": 10,
+      "poses": [
+        {
+          "inputIndex": 0,
+          "positionMetres": [
+            0.0,
+            2.0,
+            -2.0
+          ],
+          "relativeSeconds": 0.0
+        },
+        {
+          "inputIndex": 1,
+          "positionMetres": [
+            0.0,
+            2.06,
+            -2.18
+          ],
+          "relativeSeconds": 0.1
+        },
+        {
+          "inputIndex": 2,
+          "positionMetres": [
+            0.0,
+            2.12,
+            -2.36
+          ],
+          "relativeSeconds": 0.2
+        },
+        {
+          "inputIndex": 3,
+          "positionMetres": [
+            0.0,
+            2.18,
+            -2.54
+          ],
+          "relativeSeconds": 0.3
+        },
+        {
+          "inputIndex": 4,
+          "positionMetres": [
+            0.0,
+            2.24,
+            -2.7199999999999998
+          ],
+          "relativeSeconds": 0.4
+        },
+        {
+          "inputIndex": 5,
+          "positionMetres": [
+            0.0,
+            2.3,
+            -2.9
+          ],
+          "relativeSeconds": 0.5
+        },
+        {
+          "inputIndex": 6,
+          "positionMetres": [
+            0.0,
+            2.36,
+            -3.08
+          ],
+          "relativeSeconds": 0.6
+        },
+        {
+          "inputIndex": 7,
+          "positionMetres": [
+            0.0,
+            2.42,
+            -3.26
+          ],
+          "relativeSeconds": 0.7
+        },
+        {
+          "inputIndex": 8,
+          "positionMetres": [
+            0.0,
+            2.48,
+            -3.44
+          ],
+          "relativeSeconds": 0.8
+        },
+        {
+          "inputIndex": 9,
+          "positionMetres": [
+            0.0,
+            2.54,
+            -3.62
+          ],
+          "relativeSeconds": 0.9
+        },
+        {
+          "inputIndex": 10,
+          "positionMetres": [
+            0.0,
+            2.6,
+            -3.8
+          ],
+          "relativeSeconds": 1.0
+        },
+        {
+          "inputIndex": 11,
+          "positionMetres": [
+            0.0,
+            2.66,
+            -3.9800000000000004
+          ],
+          "relativeSeconds": 1.1
+        },
+        {
+          "inputIndex": 12,
+          "positionMetres": [
+            0.0,
+            2.7199999999999998,
+            -4.16
+          ],
+          "relativeSeconds": 1.2
+        },
+        {
+          "inputIndex": 13,
+          "positionMetres": [
+            0.0,
+            2.7800000000000002,
+            -4.34
+          ],
+          "relativeSeconds": 1.3
+        },
+        {
+          "inputIndex": 14,
+          "positionMetres": [
+            0.0,
+            2.84,
+            -4.52
+          ],
+          "relativeSeconds": 1.4
+        },
+        {
+          "inputIndex": 15,
+          "positionMetres": [
+            0.0,
+            2.9,
+            -4.699999999999999
+          ],
+          "relativeSeconds": 1.5
+        },
+        {
+          "inputIndex": 16,
+          "positionMetres": [
+            0.0,
+            2.96,
+            -4.88
+          ],
+          "relativeSeconds": 1.6
+        },
+        {
+          "inputIndex": 17,
+          "positionMetres": [
+            0.0,
+            3.02,
+            -5.06
+          ],
+          "relativeSeconds": 1.7
+        },
+        {
+          "inputIndex": 18,
+          "positionMetres": [
+            0.0,
+            3.08,
+            -5.24
+          ],
+          "relativeSeconds": 1.8
+        },
+        {
+          "inputIndex": 19,
+          "positionMetres": [
+            0.0,
+            3.14,
+            -5.42
+          ],
+          "relativeSeconds": 1.9
+        },
+        {
+          "inputIndex": 20,
+          "positionMetres": [
+            0.0,
+            3.2,
+            -5.6
+          ],
+          "relativeSeconds": 2.0
+        },
+        {
+          "inputIndex": 21,
+          "positionMetres": [
+            0.0,
+            3.2600000000000002,
+            -5.78
+          ],
+          "relativeSeconds": 2.1
+        },
+        {
+          "inputIndex": 22,
+          "positionMetres": [
+            0.0,
+            3.3200000000000003,
+            -5.960000000000001
+          ],
+          "relativeSeconds": 2.2
+        },
+        {
+          "inputIndex": 23,
+          "positionMetres": [
+            0.0,
+            3.38,
+            -6.14
+          ],
+          "relativeSeconds": 2.3
+        },
+        {
+          "inputIndex": 24,
+          "positionMetres": [
+            0.0,
+            3.44,
+            -6.32
+          ],
+          "relativeSeconds": 2.4
+        },
+        {
+          "inputIndex": 25,
+          "positionMetres": [
+            0.0,
+            3.5,
+            -6.5
+          ],
+          "relativeSeconds": 2.5
+        },
+        {
+          "inputIndex": 26,
+          "positionMetres": [
+            0.0,
+            3.56,
+            -6.68
+          ],
+          "relativeSeconds": 2.6
+        },
+        {
+          "inputIndex": 27,
+          "positionMetres": [
+            0.0,
+            3.62,
+            -6.86
+          ],
+          "relativeSeconds": 2.7
+        },
+        {
+          "inputIndex": 28,
+          "positionMetres": [
+            0.0,
+            3.6799999999999997,
+            -7.039999999999999
+          ],
+          "relativeSeconds": 2.8
+        },
+        {
+          "inputIndex": 29,
+          "positionMetres": [
+            0.0,
+            3.7399999999999998,
+            -7.22
+          ],
+          "relativeSeconds": 2.9
+        },
+        {
+          "inputIndex": 30,
+          "positionMetres": [
+            0.0,
+            3.8,
+            -7.3999999999999995
+          ],
+          "relativeSeconds": 3.0
+        },
+        {
+          "inputIndex": 31,
+          "positionMetres": [
+            0.0,
+            3.86,
+            -7.58
+          ],
+          "relativeSeconds": 3.1
+        },
+        {
+          "inputIndex": 32,
+          "positionMetres": [
+            0.0,
+            3.92,
+            -7.76
+          ],
+          "relativeSeconds": 3.2
+        },
+        {
+          "inputIndex": 33,
+          "positionMetres": [
+            0.0,
+            3.9799999999999995,
+            -7.9399999999999995
+          ],
+          "relativeSeconds": 3.3
+        },
+        {
+          "inputIndex": 34,
+          "positionMetres": [
+            0.0,
+            4.04,
+            -8.12
+          ],
+          "relativeSeconds": 3.4
+        },
+        {
+          "inputIndex": 35,
+          "positionMetres": [
+            0.0,
+            4.1,
+            -8.3
+          ],
+          "relativeSeconds": 3.5
+        },
+        {
+          "inputIndex": 36,
+          "positionMetres": [
+            0.0,
+            4.16,
+            -8.48
+          ],
+          "relativeSeconds": 3.6
+        },
+        {
+          "inputIndex": 37,
+          "positionMetres": [
+            0.0,
+            4.22,
+            -8.66
+          ],
+          "relativeSeconds": 3.7
+        },
+        {
+          "inputIndex": 38,
+          "positionMetres": [
+            0.0,
+            4.28,
+            -8.84
+          ],
+          "relativeSeconds": 3.8
+        },
+        {
+          "inputIndex": 39,
+          "positionMetres": [
+            0.0,
+            4.34,
+            -9.02
+          ],
+          "relativeSeconds": 3.9
+        },
+        {
+          "inputIndex": 40,
+          "positionMetres": [
+            0.0,
+            4.4,
+            -9.2
+          ],
+          "relativeSeconds": 4.0
+        },
+        {
+          "inputIndex": 41,
+          "positionMetres": [
+            0.0,
+            4.46,
+            -9.379999999999999
+          ],
+          "relativeSeconds": 4.1
+        },
+        {
+          "inputIndex": 42,
+          "positionMetres": [
+            0.0,
+            4.5200000000000005,
+            -9.56
+          ],
+          "relativeSeconds": 4.2
+        },
+        {
+          "inputIndex": 43,
+          "positionMetres": [
+            0.0,
+            4.58,
+            -9.74
+          ],
+          "relativeSeconds": 4.3
+        },
+        {
+          "inputIndex": 44,
+          "positionMetres": [
+            0.0,
+            4.640000000000001,
+            -9.920000000000002
+          ],
+          "relativeSeconds": 4.4
+        },
+        {
+          "inputIndex": 45,
+          "positionMetres": [
+            0.0,
+            4.7,
+            -10.1
+          ],
+          "relativeSeconds": 4.5
+        },
+        {
+          "inputIndex": 46,
+          "positionMetres": [
+            0.0,
+            4.76,
+            -10.28
+          ],
+          "relativeSeconds": 4.6
+        },
+        {
+          "inputIndex": 47,
+          "positionMetres": [
+            0.0,
+            4.82,
+            -10.46
+          ],
+          "relativeSeconds": 4.7
+        },
+        {
+          "inputIndex": 48,
+          "positionMetres": [
+            0.0,
+            4.88,
+            -10.64
+          ],
+          "relativeSeconds": 4.8
+        },
+        {
+          "inputIndex": 49,
+          "positionMetres": [
+            0.0,
+            4.94,
+            -10.82
+          ],
+          "relativeSeconds": 4.9
+        },
+        {
+          "inputIndex": 50,
+          "positionMetres": [
+            0.0,
+            5.0,
+            -11.0
+          ],
+          "relativeSeconds": 5.0
+        },
+        {
+          "inputIndex": 51,
+          "positionMetres": [
+            0.0,
+            5.0600000000000005,
+            -11.18
+          ],
+          "relativeSeconds": 5.1
+        },
+        {
+          "inputIndex": 52,
+          "positionMetres": [
+            0.0,
+            5.12,
+            -11.36
+          ],
+          "relativeSeconds": 5.2
+        },
+        {
+          "inputIndex": 53,
+          "positionMetres": [
+            0.0,
+            5.18,
+            -11.540000000000001
+          ],
+          "relativeSeconds": 5.3
+        },
+        {
+          "inputIndex": 54,
+          "positionMetres": [
+            0.0,
+            5.24,
+            -11.72
+          ],
+          "relativeSeconds": 5.4
+        },
+        {
+          "inputIndex": 55,
+          "positionMetres": [
+            0.0,
+            5.300000000000001,
+            -11.9
+          ],
+          "relativeSeconds": 5.5
+        },
+        {
+          "inputIndex": 56,
+          "positionMetres": [
+            0.0,
+            5.359999999999999,
+            -12.079999999999998
+          ],
+          "relativeSeconds": 5.6
+        },
+        {
+          "inputIndex": 57,
+          "positionMetres": [
+            0.0,
+            5.42,
+            -12.260000000000002
+          ],
+          "relativeSeconds": 5.7
+        },
+        {
+          "inputIndex": 58,
+          "positionMetres": [
+            0.0,
+            5.4799999999999995,
+            -12.44
+          ],
+          "relativeSeconds": 5.8
+        },
+        {
+          "inputIndex": 59,
+          "positionMetres": [
+            0.0,
+            5.540000000000001,
+            -12.620000000000001
+          ],
+          "relativeSeconds": 5.9
+        },
+        {
+          "inputIndex": 60,
+          "positionMetres": [
+            0.0,
+            5.6,
+            -12.799999999999999
+          ],
+          "relativeSeconds": 6.0
+        },
+        {
+          "inputIndex": 61,
+          "positionMetres": [
+            0.0,
+            5.66,
+            -12.98
+          ],
+          "relativeSeconds": 6.1
+        },
+        {
+          "inputIndex": 62,
+          "positionMetres": [
+            0.0,
+            5.72,
+            -13.16
+          ],
+          "relativeSeconds": 6.2
+        },
+        {
+          "inputIndex": 63,
+          "positionMetres": [
+            0.0,
+            5.78,
+            -13.34
+          ],
+          "relativeSeconds": 6.3
+        },
+        {
+          "inputIndex": 64,
+          "positionMetres": [
+            0.0,
+            5.84,
+            -13.52
+          ],
+          "relativeSeconds": 6.4
+        },
+        {
+          "inputIndex": 65,
+          "positionMetres": [
+            0.0,
+            5.9,
+            -13.700000000000001
+          ],
+          "relativeSeconds": 6.5
+        },
+        {
+          "inputIndex": 66,
+          "positionMetres": [
+            0.0,
+            5.959999999999999,
+            -13.879999999999999
+          ],
+          "relativeSeconds": 6.6
+        },
+        {
+          "inputIndex": 67,
+          "positionMetres": [
+            0.0,
+            6.0200000000000005,
+            -14.06
+          ],
+          "relativeSeconds": 6.7
+        },
+        {
+          "inputIndex": 68,
+          "positionMetres": [
+            0.0,
+            6.08,
+            -14.239999999999998
+          ],
+          "relativeSeconds": 6.8
+        },
+        {
+          "inputIndex": 69,
+          "positionMetres": [
+            0.0,
+            6.140000000000001,
+            -14.420000000000002
+          ],
+          "relativeSeconds": 6.9
+        },
+        {
+          "inputIndex": 70,
+          "positionMetres": [
+            0.0,
+            6.199999999999999,
+            -14.6
+          ],
+          "relativeSeconds": 7.0
+        },
+        {
+          "inputIndex": 71,
+          "positionMetres": [
+            0.0,
+            6.26,
+            -14.78
+          ],
+          "relativeSeconds": 7.1
+        },
+        {
+          "inputIndex": 72,
+          "positionMetres": [
+            0.0,
+            6.32,
+            -14.959999999999999
+          ],
+          "relativeSeconds": 7.2
+        },
+        {
+          "inputIndex": 73,
+          "positionMetres": [
+            0.0,
+            6.38,
+            -15.14
+          ],
+          "relativeSeconds": 7.3
+        },
+        {
+          "inputIndex": 74,
+          "positionMetres": [
+            0.0,
+            6.4399999999999995,
+            -15.32
+          ],
+          "relativeSeconds": 7.4
+        },
+        {
+          "inputIndex": 75,
+          "positionMetres": [
+            0.0,
+            6.5,
+            -15.5
+          ],
+          "relativeSeconds": 7.5
+        },
+        {
+          "inputIndex": 76,
+          "positionMetres": [
+            0.0,
+            6.5600000000000005,
+            -15.68
+          ],
+          "relativeSeconds": 7.6
+        },
+        {
+          "inputIndex": 77,
+          "positionMetres": [
+            0.0,
+            6.62,
+            -15.86
+          ],
+          "relativeSeconds": 7.7
+        },
+        {
+          "inputIndex": 78,
+          "positionMetres": [
+            0.0,
+            6.68,
+            -16.04
+          ],
+          "relativeSeconds": 7.8
+        },
+        {
+          "inputIndex": 79,
+          "positionMetres": [
+            0.0,
+            6.74,
+            -16.22
+          ],
+          "relativeSeconds": 7.9
+        },
+        {
+          "inputIndex": 80,
+          "positionMetres": [
+            0.0,
+            6.800000000000001,
+            -16.4
+          ],
+          "relativeSeconds": 8.0
+        },
+        {
+          "inputIndex": 81,
+          "positionMetres": [
+            0.0,
+            6.859999999999999,
+            -16.58
+          ],
+          "relativeSeconds": 8.1
+        },
+        {
+          "inputIndex": 82,
+          "positionMetres": [
+            0.0,
+            6.92,
+            -16.759999999999998
+          ],
+          "relativeSeconds": 8.2
+        },
+        {
+          "inputIndex": 83,
+          "positionMetres": [
+            0.0,
+            6.98,
+            -16.94
+          ],
+          "relativeSeconds": 8.3
+        },
+        {
+          "inputIndex": 84,
+          "positionMetres": [
+            0.0,
+            7.040000000000001,
+            -17.12
+          ],
+          "relativeSeconds": 8.4
+        },
+        {
+          "inputIndex": 85,
+          "positionMetres": [
+            0.0,
+            7.1,
+            -17.299999999999997
+          ],
+          "relativeSeconds": 8.5
+        },
+        {
+          "inputIndex": 86,
+          "positionMetres": [
+            0.0,
+            7.16,
+            -17.48
+          ],
+          "relativeSeconds": 8.6
+        },
+        {
+          "inputIndex": 87,
+          "positionMetres": [
+            0.0,
+            7.219999999999999,
+            -17.659999999999997
+          ],
+          "relativeSeconds": 8.7
+        },
+        {
+          "inputIndex": 88,
+          "positionMetres": [
+            0.0,
+            7.280000000000001,
+            -17.840000000000003
+          ],
+          "relativeSeconds": 8.8
+        },
+        {
+          "inputIndex": 89,
+          "positionMetres": [
+            0.0,
+            7.34,
+            -18.02
+          ],
+          "relativeSeconds": 8.9
+        },
+        {
+          "inputIndex": 90,
+          "positionMetres": [
+            0.0,
+            7.4,
+            -18.2
+          ],
+          "relativeSeconds": 9.0
+        },
+        {
+          "inputIndex": 91,
+          "positionMetres": [
+            0.0,
+            7.459999999999999,
+            -18.38
+          ],
+          "relativeSeconds": 9.1
+        },
+        {
+          "inputIndex": 92,
+          "positionMetres": [
+            0.0,
+            7.52,
+            -18.56
+          ],
+          "relativeSeconds": 9.2
+        },
+        {
+          "inputIndex": 93,
+          "positionMetres": [
+            0.0,
+            7.58,
+            -18.740000000000002
+          ],
+          "relativeSeconds": 9.3
+        },
+        {
+          "inputIndex": 94,
+          "positionMetres": [
+            0.0,
+            7.640000000000001,
+            -18.92
+          ],
+          "relativeSeconds": 9.4
+        },
+        {
+          "inputIndex": 95,
+          "positionMetres": [
+            0.0,
+            7.699999999999999,
+            -19.099999999999998
+          ],
+          "relativeSeconds": 9.5
+        },
+        {
+          "inputIndex": 96,
+          "positionMetres": [
+            0.0,
+            7.76,
+            -19.28
+          ],
+          "relativeSeconds": 9.6
+        },
+        {
+          "inputIndex": 97,
+          "positionMetres": [
+            0.0,
+            7.82,
+            -19.46
+          ],
+          "relativeSeconds": 9.7
+        },
+        {
+          "inputIndex": 98,
+          "positionMetres": [
+            0.0,
+            7.880000000000001,
+            -19.64
+          ],
+          "relativeSeconds": 9.8
+        },
+        {
+          "inputIndex": 99,
+          "positionMetres": [
+            0.0,
+            7.9399999999999995,
+            -19.82
+          ],
+          "relativeSeconds": 9.9
+        },
+        {
+          "inputIndex": 100,
+          "positionMetres": [
+            0.0,
+            8.0,
+            -20.0
+          ],
+          "relativeSeconds": 10.0
+        },
+        {
+          "inputIndex": 101,
+          "positionMetres": [
+            0.0,
+            8.219999999999999,
+            -20.2
+          ],
+          "relativeSeconds": 10.1
+        },
+        {
+          "inputIndex": 102,
+          "positionMetres": [
+            0.0,
+            8.439999999999998,
+            -20.4
+          ],
+          "relativeSeconds": 10.2
+        },
+        {
+          "inputIndex": 103,
+          "positionMetres": [
+            0.0,
+            8.660000000000002,
+            -20.6
+          ],
+          "relativeSeconds": 10.3
+        },
+        {
+          "inputIndex": 104,
+          "positionMetres": [
+            0.0,
+            8.88,
+            -20.8
+          ],
+          "relativeSeconds": 10.4
+        },
+        {
+          "inputIndex": 105,
+          "positionMetres": [
+            0.0,
+            9.1,
+            -21.0
+          ],
+          "relativeSeconds": 10.5
+        },
+        {
+          "inputIndex": 106,
+          "positionMetres": [
+            0.0,
+            9.319999999999999,
+            -21.2
+          ],
+          "relativeSeconds": 10.6
+        },
+        {
+          "inputIndex": 107,
+          "positionMetres": [
+            0.0,
+            9.54,
+            -21.4
+          ],
+          "relativeSeconds": 10.7
+        },
+        {
+          "inputIndex": 108,
+          "positionMetres": [
+            0.0,
+            9.760000000000002,
+            -21.6
+          ],
+          "relativeSeconds": 10.8
+        },
+        {
+          "inputIndex": 109,
+          "positionMetres": [
+            0.0,
+            9.98,
+            -21.8
+          ],
+          "relativeSeconds": 10.9
+        },
+        {
+          "inputIndex": 110,
+          "positionMetres": [
+            0.0,
+            10.2,
+            -22.0
+          ],
+          "relativeSeconds": 11.0
+        },
+        {
+          "inputIndex": 111,
+          "positionMetres": [
+            0.0,
+            10.419999999999998,
+            -22.2
+          ],
+          "relativeSeconds": 11.1
+        },
+        {
+          "inputIndex": 112,
+          "positionMetres": [
+            0.0,
+            10.639999999999999,
+            -22.4
+          ],
+          "relativeSeconds": 11.2
+        },
+        {
+          "inputIndex": 113,
+          "positionMetres": [
+            0.0,
+            10.860000000000001,
+            -22.6
+          ],
+          "relativeSeconds": 11.3
+        },
+        {
+          "inputIndex": 114,
+          "positionMetres": [
+            0.0,
+            11.080000000000002,
+            -22.8
+          ],
+          "relativeSeconds": 11.4
+        },
+        {
+          "inputIndex": 115,
+          "positionMetres": [
+            0.0,
+            11.3,
+            -23.0
+          ],
+          "relativeSeconds": 11.5
+        },
+        {
+          "inputIndex": 116,
+          "positionMetres": [
+            0.0,
+            11.52,
+            -23.2
+          ],
+          "relativeSeconds": 11.6
+        },
+        {
+          "inputIndex": 117,
+          "positionMetres": [
+            0.0,
+            11.739999999999998,
+            -23.4
+          ],
+          "relativeSeconds": 11.7
+        },
+        {
+          "inputIndex": 118,
+          "positionMetres": [
+            0.0,
+            11.96,
+            -23.6
+          ],
+          "relativeSeconds": 11.8
+        },
+        {
+          "inputIndex": 119,
+          "positionMetres": [
+            0.0,
+            12.18,
+            -23.8
+          ],
+          "relativeSeconds": 11.9
+        },
+        {
+          "inputIndex": 120,
+          "positionMetres": [
+            0.0,
+            12.4,
+            -24.0
+          ],
+          "relativeSeconds": 12.0
+        },
+        {
+          "inputIndex": 121,
+          "positionMetres": [
+            0.0,
+            12.62,
+            -24.2
+          ],
+          "relativeSeconds": 12.1
+        },
+        {
+          "inputIndex": 122,
+          "positionMetres": [
+            0.0,
+            12.839999999999998,
+            -24.4
+          ],
+          "relativeSeconds": 12.2
+        },
+        {
+          "inputIndex": 123,
+          "positionMetres": [
+            0.0,
+            13.060000000000002,
+            -24.6
+          ],
+          "relativeSeconds": 12.3
+        },
+        {
+          "inputIndex": 124,
+          "positionMetres": [
+            0.0,
+            13.280000000000001,
+            -24.8
+          ],
+          "relativeSeconds": 12.4
+        },
+        {
+          "inputIndex": 125,
+          "positionMetres": [
+            0.0,
+            13.5,
+            -25.0
+          ],
+          "relativeSeconds": 12.5
+        },
+        {
+          "inputIndex": 126,
+          "positionMetres": [
+            0.0,
+            13.719999999999999,
+            -25.2
+          ],
+          "relativeSeconds": 12.6
+        },
+        {
+          "inputIndex": 127,
+          "positionMetres": [
+            0.0,
+            13.939999999999998,
+            -25.4
+          ],
+          "relativeSeconds": 12.7
+        },
+        {
+          "inputIndex": 128,
+          "positionMetres": [
+            0.0,
+            14.160000000000002,
+            -25.6
+          ],
+          "relativeSeconds": 12.8
+        },
+        {
+          "inputIndex": 129,
+          "positionMetres": [
+            0.0,
+            14.38,
+            -25.8
+          ],
+          "relativeSeconds": 12.9
+        },
+        {
+          "inputIndex": 130,
+          "positionMetres": [
+            0.0,
+            14.6,
+            -26.0
+          ],
+          "relativeSeconds": 13.0
+        },
+        {
+          "inputIndex": 131,
+          "positionMetres": [
+            0.0,
+            14.819999999999999,
+            -26.2
+          ],
+          "relativeSeconds": 13.1
+        },
+        {
+          "inputIndex": 132,
+          "positionMetres": [
+            0.0,
+            15.04,
+            -26.4
+          ],
+          "relativeSeconds": 13.2
+        },
+        {
+          "inputIndex": 133,
+          "positionMetres": [
+            0.0,
+            15.260000000000002,
+            -26.6
+          ],
+          "relativeSeconds": 13.3
+        },
+        {
+          "inputIndex": 134,
+          "positionMetres": [
+            0.0,
+            15.48,
+            -26.8
+          ],
+          "relativeSeconds": 13.4
+        },
+        {
+          "inputIndex": 135,
+          "positionMetres": [
+            0.0,
+            15.7,
+            -27.0
+          ],
+          "relativeSeconds": 13.5
+        },
+        {
+          "inputIndex": 136,
+          "positionMetres": [
+            0.0,
+            15.92,
+            -27.2
+          ],
+          "relativeSeconds": 13.6
+        },
+        {
+          "inputIndex": 137,
+          "positionMetres": [
+            0.0,
+            16.14,
+            -27.4
+          ],
+          "relativeSeconds": 13.7
+        },
+        {
+          "inputIndex": 138,
+          "positionMetres": [
+            0.0,
+            16.36,
+            -27.6
+          ],
+          "relativeSeconds": 13.8
+        },
+        {
+          "inputIndex": 139,
+          "positionMetres": [
+            0.0,
+            16.58,
+            -27.8
+          ],
+          "relativeSeconds": 13.9
+        },
+        {
+          "inputIndex": 140,
+          "positionMetres": [
+            0.0,
+            16.8,
+            -28.0
+          ],
+          "relativeSeconds": 14.0
+        },
+        {
+          "inputIndex": 141,
+          "positionMetres": [
+            0.0,
+            17.02,
+            -28.2
+          ],
+          "relativeSeconds": 14.1
+        },
+        {
+          "inputIndex": 142,
+          "positionMetres": [
+            0.0,
+            17.24,
+            -28.4
+          ],
+          "relativeSeconds": 14.2
+        },
+        {
+          "inputIndex": 143,
+          "positionMetres": [
+            0.0,
+            17.46,
+            -28.6
+          ],
+          "relativeSeconds": 14.3
+        },
+        {
+          "inputIndex": 144,
+          "positionMetres": [
+            0.0,
+            17.68,
+            -28.8
+          ],
+          "relativeSeconds": 14.4
+        },
+        {
+          "inputIndex": 145,
+          "positionMetres": [
+            0.0,
+            17.9,
+            -29.0
+          ],
+          "relativeSeconds": 14.5
+        },
+        {
+          "inputIndex": 146,
+          "positionMetres": [
+            0.0,
+            18.119999999999997,
+            -29.2
+          ],
+          "relativeSeconds": 14.6
+        },
+        {
+          "inputIndex": 147,
+          "positionMetres": [
+            0.0,
+            18.339999999999996,
+            -29.4
+          ],
+          "relativeSeconds": 14.7
+        },
+        {
+          "inputIndex": 148,
+          "positionMetres": [
+            0.0,
+            18.560000000000002,
+            -29.6
+          ],
+          "relativeSeconds": 14.8
+        },
+        {
+          "inputIndex": 149,
+          "positionMetres": [
+            0.0,
+            18.78,
+            -29.8
+          ],
+          "relativeSeconds": 14.9
+        },
+        {
+          "inputIndex": 150,
+          "positionMetres": [
+            0.0,
+            19.0,
+            -30.0
+          ],
+          "relativeSeconds": 15.0
+        },
+        {
+          "inputIndex": 151,
+          "positionMetres": [
+            0.0,
+            19.22,
+            -30.2
+          ],
+          "relativeSeconds": 15.1
+        },
+        {
+          "inputIndex": 152,
+          "positionMetres": [
+            0.0,
+            19.439999999999998,
+            -30.4
+          ],
+          "relativeSeconds": 15.2
+        },
+        {
+          "inputIndex": 153,
+          "positionMetres": [
+            0.0,
+            19.66,
+            -30.6
+          ],
+          "relativeSeconds": 15.3
+        },
+        {
+          "inputIndex": 154,
+          "positionMetres": [
+            0.0,
+            19.880000000000003,
+            -30.8
+          ],
+          "relativeSeconds": 15.4
+        },
+        {
+          "inputIndex": 155,
+          "positionMetres": [
+            0.0,
+            20.1,
+            -31.0
+          ],
+          "relativeSeconds": 15.5
+        },
+        {
+          "inputIndex": 156,
+          "positionMetres": [
+            0.0,
+            20.32,
+            -31.2
+          ],
+          "relativeSeconds": 15.6
+        },
+        {
+          "inputIndex": 157,
+          "positionMetres": [
+            0.0,
+            20.54,
+            -31.4
+          ],
+          "relativeSeconds": 15.7
+        },
+        {
+          "inputIndex": 158,
+          "positionMetres": [
+            0.0,
+            20.76,
+            -31.6
+          ],
+          "relativeSeconds": 15.8
+        },
+        {
+          "inputIndex": 159,
+          "positionMetres": [
+            0.0,
+            20.980000000000004,
+            -31.8
+          ],
+          "relativeSeconds": 15.9
+        },
+        {
+          "inputIndex": 160,
+          "positionMetres": [
+            0.0,
+            21.2,
+            -32.0
+          ],
+          "relativeSeconds": 16.0
+        },
+        {
+          "inputIndex": 161,
+          "positionMetres": [
+            0.0,
+            21.42,
+            -32.2
+          ],
+          "relativeSeconds": 16.1
+        },
+        {
+          "inputIndex": 162,
+          "positionMetres": [
+            0.0,
+            21.639999999999997,
+            -32.4
+          ],
+          "relativeSeconds": 16.2
+        },
+        {
+          "inputIndex": 163,
+          "positionMetres": [
+            0.0,
+            21.860000000000003,
+            -32.6
+          ],
+          "relativeSeconds": 16.3
+        },
+        {
+          "inputIndex": 164,
+          "positionMetres": [
+            0.0,
+            22.08,
+            -32.8
+          ],
+          "relativeSeconds": 16.4
+        },
+        {
+          "inputIndex": 165,
+          "positionMetres": [
+            0.0,
+            22.3,
+            -33.0
+          ],
+          "relativeSeconds": 16.5
+        },
+        {
+          "inputIndex": 166,
+          "positionMetres": [
+            0.0,
+            22.520000000000003,
+            -33.2
+          ],
+          "relativeSeconds": 16.6
+        },
+        {
+          "inputIndex": 167,
+          "positionMetres": [
+            0.0,
+            22.74,
+            -33.4
+          ],
+          "relativeSeconds": 16.7
+        },
+        {
+          "inputIndex": 168,
+          "positionMetres": [
+            0.0,
+            22.96,
+            -33.6
+          ],
+          "relativeSeconds": 16.8
+        },
+        {
+          "inputIndex": 169,
+          "positionMetres": [
+            0.0,
+            23.179999999999996,
+            -33.8
+          ],
+          "relativeSeconds": 16.9
+        },
+        {
+          "inputIndex": 170,
+          "positionMetres": [
+            0.0,
+            23.4,
+            -34.0
+          ],
+          "relativeSeconds": 17.0
+        },
+        {
+          "inputIndex": 171,
+          "positionMetres": [
+            0.0,
+            23.620000000000005,
+            -34.2
+          ],
+          "relativeSeconds": 17.1
+        },
+        {
+          "inputIndex": 172,
+          "positionMetres": [
+            0.0,
+            23.84,
+            -34.4
+          ],
+          "relativeSeconds": 17.2
+        },
+        {
+          "inputIndex": 173,
+          "positionMetres": [
+            0.0,
+            24.060000000000002,
+            -34.6
+          ],
+          "relativeSeconds": 17.3
+        },
+        {
+          "inputIndex": 174,
+          "positionMetres": [
+            0.0,
+            24.279999999999998,
+            -34.8
+          ],
+          "relativeSeconds": 17.4
+        },
+        {
+          "inputIndex": 175,
+          "positionMetres": [
+            0.0,
+            24.5,
+            -35.0
+          ],
+          "relativeSeconds": 17.5
+        },
+        {
+          "inputIndex": 176,
+          "positionMetres": [
+            0.0,
+            24.720000000000002,
+            -35.2
+          ],
+          "relativeSeconds": 17.6
+        },
+        {
+          "inputIndex": 177,
+          "positionMetres": [
+            0.0,
+            24.939999999999998,
+            -35.4
+          ],
+          "relativeSeconds": 17.7
+        },
+        {
+          "inputIndex": 178,
+          "positionMetres": [
+            0.0,
+            25.16,
+            -35.6
+          ],
+          "relativeSeconds": 17.8
+        },
+        {
+          "inputIndex": 179,
+          "positionMetres": [
+            0.0,
+            25.379999999999995,
+            -35.8
+          ],
+          "relativeSeconds": 17.9
+        },
+        {
+          "inputIndex": 180,
+          "positionMetres": [
+            0.0,
+            25.6,
+            -36.0
+          ],
+          "relativeSeconds": 18.0
+        },
+        {
+          "inputIndex": 181,
+          "positionMetres": [
+            0.0,
+            25.820000000000004,
+            -36.2
+          ],
+          "relativeSeconds": 18.1
+        },
+        {
+          "inputIndex": 182,
+          "positionMetres": [
+            0.0,
+            26.04,
+            -36.4
+          ],
+          "relativeSeconds": 18.2
+        },
+        {
+          "inputIndex": 183,
+          "positionMetres": [
+            0.0,
+            26.26,
+            -36.6
+          ],
+          "relativeSeconds": 18.3
+        },
+        {
+          "inputIndex": 184,
+          "positionMetres": [
+            0.0,
+            26.479999999999997,
+            -36.8
+          ],
+          "relativeSeconds": 18.4
+        },
+        {
+          "inputIndex": 185,
+          "positionMetres": [
+            0.0,
+            26.7,
+            -37.0
+          ],
+          "relativeSeconds": 18.5
+        },
+        {
+          "inputIndex": 186,
+          "positionMetres": [
+            0.0,
+            26.92,
+            -37.2
+          ],
+          "relativeSeconds": 18.6
+        },
+        {
+          "inputIndex": 187,
+          "positionMetres": [
+            0.0,
+            27.139999999999997,
+            -37.4
+          ],
+          "relativeSeconds": 18.7
+        },
+        {
+          "inputIndex": 188,
+          "positionMetres": [
+            0.0,
+            27.360000000000003,
+            -37.6
+          ],
+          "relativeSeconds": 18.8
+        },
+        {
+          "inputIndex": 189,
+          "positionMetres": [
+            0.0,
+            27.58,
+            -37.8
+          ],
+          "relativeSeconds": 18.9
+        },
+        {
+          "inputIndex": 190,
+          "positionMetres": [
+            0.0,
+            27.8,
+            -38.0
+          ],
+          "relativeSeconds": 19.0
+        },
+        {
+          "inputIndex": 191,
+          "positionMetres": [
+            0.0,
+            28.020000000000003,
+            -38.2
+          ],
+          "relativeSeconds": 19.1
+        },
+        {
+          "inputIndex": 192,
+          "positionMetres": [
+            0.0,
+            28.24,
+            -38.4
+          ],
+          "relativeSeconds": 19.2
+        },
+        {
+          "inputIndex": 193,
+          "positionMetres": [
+            0.0,
+            28.46,
+            -38.6
+          ],
+          "relativeSeconds": 19.3
+        },
+        {
+          "inputIndex": 194,
+          "positionMetres": [
+            0.0,
+            28.679999999999996,
+            -38.8
+          ],
+          "relativeSeconds": 19.4
+        },
+        {
+          "inputIndex": 195,
+          "positionMetres": [
+            0.0,
+            28.9,
+            -39.0
+          ],
+          "relativeSeconds": 19.5
+        },
+        {
+          "inputIndex": 196,
+          "positionMetres": [
+            0.0,
+            29.120000000000005,
+            -39.2
+          ],
+          "relativeSeconds": 19.6
+        },
+        {
+          "inputIndex": 197,
+          "positionMetres": [
+            0.0,
+            29.34,
+            -39.4
+          ],
+          "relativeSeconds": 19.7
+        },
+        {
+          "inputIndex": 198,
+          "positionMetres": [
+            0.0,
+            29.560000000000002,
+            -39.6
+          ],
+          "relativeSeconds": 19.8
+        },
+        {
+          "inputIndex": 199,
+          "positionMetres": [
+            0.0,
+            29.779999999999998,
+            -39.8
+          ],
+          "relativeSeconds": 19.9
+        },
+        {
+          "inputIndex": 200,
+          "positionMetres": [
+            0.0,
+            30.0,
+            -40.0
+          ],
+          "relativeSeconds": 20.0
+        },
+        {
+          "inputIndex": 201,
+          "positionMetres": [
+            0.0,
+            30.500000000000007,
+            -40.400000000000006
+          ],
+          "relativeSeconds": 20.1
+        },
+        {
+          "inputIndex": 202,
+          "positionMetres": [
+            0.0,
+            30.999999999999996,
+            -40.8
+          ],
+          "relativeSeconds": 20.2
+        },
+        {
+          "inputIndex": 203,
+          "positionMetres": [
+            0.0,
+            31.500000000000004,
+            -41.2
+          ],
+          "relativeSeconds": 20.3
+        },
+        {
+          "inputIndex": 204,
+          "positionMetres": [
+            0.0,
+            31.999999999999993,
+            -41.599999999999994
+          ],
+          "relativeSeconds": 20.4
+        },
+        {
+          "inputIndex": 205,
+          "positionMetres": [
+            0.0,
+            32.5,
+            -42.0
+          ],
+          "relativeSeconds": 20.5
+        },
+        {
+          "inputIndex": 206,
+          "positionMetres": [
+            0.0,
+            33.00000000000001,
+            -42.400000000000006
+          ],
+          "relativeSeconds": 20.6
+        },
+        {
+          "inputIndex": 207,
+          "positionMetres": [
+            0.0,
+            33.49999999999999,
+            -42.8
+          ],
+          "relativeSeconds": 20.7
+        },
+        {
+          "inputIndex": 208,
+          "positionMetres": [
+            0.0,
+            34.0,
+            -43.2
+          ],
+          "relativeSeconds": 20.8
+        },
+        {
+          "inputIndex": 209,
+          "positionMetres": [
+            0.0,
+            34.49999999999999,
+            -43.599999999999994
+          ],
+          "relativeSeconds": 20.9
+        },
+        {
+          "inputIndex": 210,
+          "positionMetres": [
+            0.0,
+            35.0,
+            -44.0
+          ],
+          "relativeSeconds": 21.0
+        },
+        {
+          "inputIndex": 211,
+          "positionMetres": [
+            0.0,
+            35.50000000000001,
+            -44.400000000000006
+          ],
+          "relativeSeconds": 21.1
+        },
+        {
+          "inputIndex": 212,
+          "positionMetres": [
+            0.0,
+            36.0,
+            -44.8
+          ],
+          "relativeSeconds": 21.2
+        },
+        {
+          "inputIndex": 213,
+          "positionMetres": [
+            0.0,
+            36.5,
+            -45.2
+          ],
+          "relativeSeconds": 21.3
+        },
+        {
+          "inputIndex": 214,
+          "positionMetres": [
+            0.0,
+            36.99999999999999,
+            -45.599999999999994
+          ],
+          "relativeSeconds": 21.4
+        },
+        {
+          "inputIndex": 215,
+          "positionMetres": [
+            0.0,
+            37.5,
+            -46.0
+          ],
+          "relativeSeconds": 21.5
+        },
+        {
+          "inputIndex": 216,
+          "positionMetres": [
+            0.0,
+            38.00000000000001,
+            -46.400000000000006
+          ],
+          "relativeSeconds": 21.6
+        },
+        {
+          "inputIndex": 217,
+          "positionMetres": [
+            0.0,
+            38.5,
+            -46.8
+          ],
+          "relativeSeconds": 21.7
+        },
+        {
+          "inputIndex": 218,
+          "positionMetres": [
+            0.0,
+            39.0,
+            -47.2
+          ],
+          "relativeSeconds": 21.8
+        },
+        {
+          "inputIndex": 219,
+          "positionMetres": [
+            0.0,
+            39.49999999999999,
+            -47.599999999999994
+          ],
+          "relativeSeconds": 21.9
+        },
+        {
+          "inputIndex": 220,
+          "positionMetres": [
+            0.0,
+            40.0,
+            -48.0
+          ],
+          "relativeSeconds": 22.0
+        },
+        {
+          "inputIndex": 221,
+          "positionMetres": [
+            0.0,
+            40.50000000000001,
+            -48.400000000000006
+          ],
+          "relativeSeconds": 22.1
+        },
+        {
+          "inputIndex": 222,
+          "positionMetres": [
+            0.0,
+            41.0,
+            -48.8
+          ],
+          "relativeSeconds": 22.2
+        },
+        {
+          "inputIndex": 223,
+          "positionMetres": [
+            0.0,
+            41.5,
+            -49.2
+          ],
+          "relativeSeconds": 22.3
+        },
+        {
+          "inputIndex": 224,
+          "positionMetres": [
+            0.0,
+            41.99999999999999,
+            -49.599999999999994
+          ],
+          "relativeSeconds": 22.4
+        },
+        {
+          "inputIndex": 225,
+          "positionMetres": [
+            0.0,
+            42.5,
+            -50.0
+          ],
+          "relativeSeconds": 22.5
+        },
+        {
+          "inputIndex": 226,
+          "positionMetres": [
+            0.0,
+            43.00000000000001,
+            -50.400000000000006
+          ],
+          "relativeSeconds": 22.6
+        },
+        {
+          "inputIndex": 227,
+          "positionMetres": [
+            0.0,
+            43.49999999999999,
+            -50.8
+          ],
+          "relativeSeconds": 22.7
+        },
+        {
+          "inputIndex": 228,
+          "positionMetres": [
+            0.0,
+            44.0,
+            -51.2
+          ],
+          "relativeSeconds": 22.8
+        },
+        {
+          "inputIndex": 229,
+          "positionMetres": [
+            0.0,
+            44.49999999999999,
+            -51.599999999999994
+          ],
+          "relativeSeconds": 22.9
+        },
+        {
+          "inputIndex": 230,
+          "positionMetres": [
+            0.0,
+            45.0,
+            -52.0
+          ],
+          "relativeSeconds": 23.0
+        },
+        {
+          "inputIndex": 231,
+          "positionMetres": [
+            0.0,
+            45.50000000000001,
+            -52.400000000000006
+          ],
+          "relativeSeconds": 23.1
+        },
+        {
+          "inputIndex": 232,
+          "positionMetres": [
+            0.0,
+            46.0,
+            -52.8
+          ],
+          "relativeSeconds": 23.2
+        },
+        {
+          "inputIndex": 233,
+          "positionMetres": [
+            0.0,
+            46.5,
+            -53.2
+          ],
+          "relativeSeconds": 23.3
+        },
+        {
+          "inputIndex": 234,
+          "positionMetres": [
+            0.0,
+            46.99999999999999,
+            -53.599999999999994
+          ],
+          "relativeSeconds": 23.4
+        },
+        {
+          "inputIndex": 235,
+          "positionMetres": [
+            0.0,
+            47.5,
+            -54.0
+          ],
+          "relativeSeconds": 23.5
+        },
+        {
+          "inputIndex": 236,
+          "positionMetres": [
+            0.0,
+            48.00000000000001,
+            -54.400000000000006
+          ],
+          "relativeSeconds": 23.6
+        },
+        {
+          "inputIndex": 237,
+          "positionMetres": [
+            0.0,
+            48.5,
+            -54.8
+          ],
+          "relativeSeconds": 23.7
+        },
+        {
+          "inputIndex": 238,
+          "positionMetres": [
+            0.0,
+            49.0,
+            -55.2
+          ],
+          "relativeSeconds": 23.8
+        },
+        {
+          "inputIndex": 239,
+          "positionMetres": [
+            0.0,
+            49.49999999999999,
+            -55.599999999999994
+          ],
+          "relativeSeconds": 23.9
+        },
+        {
+          "inputIndex": 240,
+          "positionMetres": [
+            0.0,
+            50.0,
+            -56.0
+          ],
+          "relativeSeconds": 24.0
+        },
+        {
+          "inputIndex": 241,
+          "positionMetres": [
+            0.0,
+            50.50000000000001,
+            -56.400000000000006
+          ],
+          "relativeSeconds": 24.1
+        },
+        {
+          "inputIndex": 242,
+          "positionMetres": [
+            0.0,
+            51.0,
+            -56.8
+          ],
+          "relativeSeconds": 24.2
+        },
+        {
+          "inputIndex": 243,
+          "positionMetres": [
+            0.0,
+            51.5,
+            -57.2
+          ],
+          "relativeSeconds": 24.3
+        },
+        {
+          "inputIndex": 244,
+          "positionMetres": [
+            0.0,
+            51.99999999999999,
+            -57.599999999999994
+          ],
+          "relativeSeconds": 24.4
+        },
+        {
+          "inputIndex": 245,
+          "positionMetres": [
+            0.0,
+            52.5,
+            -58.0
+          ],
+          "relativeSeconds": 24.5
+        },
+        {
+          "inputIndex": 246,
+          "positionMetres": [
+            0.0,
+            53.00000000000001,
+            -58.400000000000006
+          ],
+          "relativeSeconds": 24.6
+        },
+        {
+          "inputIndex": 247,
+          "positionMetres": [
+            0.0,
+            53.5,
+            -58.8
+          ],
+          "relativeSeconds": 24.7
+        },
+        {
+          "inputIndex": 248,
+          "positionMetres": [
+            0.0,
+            54.0,
+            -59.2
+          ],
+          "relativeSeconds": 24.8
+        },
+        {
+          "inputIndex": 249,
+          "positionMetres": [
+            0.0,
+            54.49999999999999,
+            -59.599999999999994
+          ],
+          "relativeSeconds": 24.9
+        },
+        {
+          "inputIndex": 250,
+          "positionMetres": [
+            0.0,
+            55.0,
+            -60.0
+          ],
+          "relativeSeconds": 25.0
+        },
+        {
+          "inputIndex": 251,
+          "positionMetres": [
+            0.0,
+            55.50000000000001,
+            -60.400000000000006
+          ],
+          "relativeSeconds": 25.1
+        },
+        {
+          "inputIndex": 252,
+          "positionMetres": [
+            0.0,
+            56.0,
+            -60.8
+          ],
+          "relativeSeconds": 25.2
+        },
+        {
+          "inputIndex": 253,
+          "positionMetres": [
+            0.0,
+            56.5,
+            -61.2
+          ],
+          "relativeSeconds": 25.3
+        },
+        {
+          "inputIndex": 254,
+          "positionMetres": [
+            0.0,
+            56.999999999999986,
+            -61.599999999999994
+          ],
+          "relativeSeconds": 25.4
+        },
+        {
+          "inputIndex": 255,
+          "positionMetres": [
+            0.0,
+            57.5,
+            -62.0
+          ],
+          "relativeSeconds": 25.5
+        },
+        {
+          "inputIndex": 256,
+          "positionMetres": [
+            0.0,
+            58.00000000000001,
+            -62.400000000000006
+          ],
+          "relativeSeconds": 25.6
+        },
+        {
+          "inputIndex": 257,
+          "positionMetres": [
+            0.0,
+            58.5,
+            -62.8
+          ],
+          "relativeSeconds": 25.7
+        },
+        {
+          "inputIndex": 258,
+          "positionMetres": [
+            0.0,
+            59.0,
+            -63.2
+          ],
+          "relativeSeconds": 25.8
+        },
+        {
+          "inputIndex": 259,
+          "positionMetres": [
+            0.0,
+            59.49999999999999,
+            -63.599999999999994
+          ],
+          "relativeSeconds": 25.9
+        },
+        {
+          "inputIndex": 260,
+          "positionMetres": [
+            0.0,
+            60.0,
+            -64.0
+          ],
+          "relativeSeconds": 26.0
+        },
+        {
+          "inputIndex": 261,
+          "positionMetres": [
+            0.0,
+            60.5,
+            -64.4
+          ],
+          "relativeSeconds": 26.1
+        },
+        {
+          "inputIndex": 262,
+          "positionMetres": [
+            0.0,
+            60.99999999999999,
+            -64.8
+          ],
+          "relativeSeconds": 26.2
+        },
+        {
+          "inputIndex": 263,
+          "positionMetres": [
+            0.0,
+            61.50000000000001,
+            -65.2
+          ],
+          "relativeSeconds": 26.3
+        },
+        {
+          "inputIndex": 264,
+          "positionMetres": [
+            0.0,
+            62.0,
+            -65.6
+          ],
+          "relativeSeconds": 26.4
+        },
+        {
+          "inputIndex": 265,
+          "positionMetres": [
+            0.0,
+            62.5,
+            -66.0
+          ],
+          "relativeSeconds": 26.5
+        },
+        {
+          "inputIndex": 266,
+          "positionMetres": [
+            0.0,
+            63.00000000000001,
+            -66.4
+          ],
+          "relativeSeconds": 26.6
+        },
+        {
+          "inputIndex": 267,
+          "positionMetres": [
+            0.0,
+            63.5,
+            -66.8
+          ],
+          "relativeSeconds": 26.7
+        },
+        {
+          "inputIndex": 268,
+          "positionMetres": [
+            0.0,
+            64.0,
+            -67.2
+          ],
+          "relativeSeconds": 26.8
+        },
+        {
+          "inputIndex": 269,
+          "positionMetres": [
+            0.0,
+            64.5,
+            -67.6
+          ],
+          "relativeSeconds": 26.9
+        },
+        {
+          "inputIndex": 270,
+          "positionMetres": [
+            0.0,
+            65.0,
+            -68.0
+          ],
+          "relativeSeconds": 27.0
+        },
+        {
+          "inputIndex": 271,
+          "positionMetres": [
+            0.0,
+            65.5,
+            -68.4
+          ],
+          "relativeSeconds": 27.1
+        },
+        {
+          "inputIndex": 272,
+          "positionMetres": [
+            0.0,
+            66.0,
+            -68.8
+          ],
+          "relativeSeconds": 27.2
+        },
+        {
+          "inputIndex": 273,
+          "positionMetres": [
+            0.0,
+            66.5,
+            -69.2
+          ],
+          "relativeSeconds": 27.3
+        },
+        {
+          "inputIndex": 274,
+          "positionMetres": [
+            0.0,
+            67.0,
+            -69.6
+          ],
+          "relativeSeconds": 27.4
+        },
+        {
+          "inputIndex": 275,
+          "positionMetres": [
+            0.0,
+            67.5,
+            -70.0
+          ],
+          "relativeSeconds": 27.5
+        },
+        {
+          "inputIndex": 276,
+          "positionMetres": [
+            0.0,
+            68.0,
+            -70.4
+          ],
+          "relativeSeconds": 27.6
+        },
+        {
+          "inputIndex": 277,
+          "positionMetres": [
+            0.0,
+            68.5,
+            -70.8
+          ],
+          "relativeSeconds": 27.7
+        },
+        {
+          "inputIndex": 278,
+          "positionMetres": [
+            0.0,
+            69.0,
+            -71.2
+          ],
+          "relativeSeconds": 27.8
+        },
+        {
+          "inputIndex": 279,
+          "positionMetres": [
+            0.0,
+            69.5,
+            -71.6
+          ],
+          "relativeSeconds": 27.9
+        },
+        {
+          "inputIndex": 280,
+          "positionMetres": [
+            0.0,
+            70.0,
+            -72.0
+          ],
+          "relativeSeconds": 28.0
+        },
+        {
+          "inputIndex": 281,
+          "positionMetres": [
+            0.0,
+            70.5,
+            -72.4
+          ],
+          "relativeSeconds": 28.1
+        },
+        {
+          "inputIndex": 282,
+          "positionMetres": [
+            0.0,
+            71.0,
+            -72.8
+          ],
+          "relativeSeconds": 28.2
+        },
+        {
+          "inputIndex": 283,
+          "positionMetres": [
+            0.0,
+            71.5,
+            -73.2
+          ],
+          "relativeSeconds": 28.3
+        },
+        {
+          "inputIndex": 284,
+          "positionMetres": [
+            0.0,
+            72.0,
+            -73.6
+          ],
+          "relativeSeconds": 28.4
+        },
+        {
+          "inputIndex": 285,
+          "positionMetres": [
+            0.0,
+            72.5,
+            -74.0
+          ],
+          "relativeSeconds": 28.5
+        },
+        {
+          "inputIndex": 286,
+          "positionMetres": [
+            0.0,
+            73.0,
+            -74.4
+          ],
+          "relativeSeconds": 28.6
+        },
+        {
+          "inputIndex": 287,
+          "positionMetres": [
+            0.0,
+            73.5,
+            -74.8
+          ],
+          "relativeSeconds": 28.7
+        },
+        {
+          "inputIndex": 288,
+          "positionMetres": [
+            0.0,
+            74.0,
+            -75.2
+          ],
+          "relativeSeconds": 28.8
+        },
+        {
+          "inputIndex": 289,
+          "positionMetres": [
+            0.0,
+            74.5,
+            -75.6
+          ],
+          "relativeSeconds": 28.9
+        },
+        {
+          "inputIndex": 290,
+          "positionMetres": [
+            0.0,
+            75.0,
+            -76.0
+          ],
+          "relativeSeconds": 29.0
+        },
+        {
+          "inputIndex": 291,
+          "positionMetres": [
+            0.0,
+            75.5,
+            -76.4
+          ],
+          "relativeSeconds": 29.1
+        },
+        {
+          "inputIndex": 292,
+          "positionMetres": [
+            0.0,
+            76.0,
+            -76.8
+          ],
+          "relativeSeconds": 29.2
+        },
+        {
+          "inputIndex": 293,
+          "positionMetres": [
+            0.0,
+            76.5,
+            -77.2
+          ],
+          "relativeSeconds": 29.3
+        },
+        {
+          "inputIndex": 294,
+          "positionMetres": [
+            0.0,
+            77.0,
+            -77.6
+          ],
+          "relativeSeconds": 29.4
+        },
+        {
+          "inputIndex": 295,
+          "positionMetres": [
+            0.0,
+            77.5,
+            -78.0
+          ],
+          "relativeSeconds": 29.5
+        },
+        {
+          "inputIndex": 296,
+          "positionMetres": [
+            0.0,
+            78.0,
+            -78.4
+          ],
+          "relativeSeconds": 29.6
+        },
+        {
+          "inputIndex": 297,
+          "positionMetres": [
+            0.0,
+            78.5,
+            -78.8
+          ],
+          "relativeSeconds": 29.7
+        },
+        {
+          "inputIndex": 298,
+          "positionMetres": [
+            0.0,
+            79.0,
+            -79.2
+          ],
+          "relativeSeconds": 29.8
+        },
+        {
+          "inputIndex": 299,
+          "positionMetres": [
+            0.0,
+            79.5,
+            -79.6
+          ],
+          "relativeSeconds": 29.9
+        },
+        {
+          "inputIndex": 300,
+          "positionMetres": [
+            0.0,
+            80.0,
+            -80.0
+          ],
+          "relativeSeconds": 30.0
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "status": "InputRecipesOnly"
+}

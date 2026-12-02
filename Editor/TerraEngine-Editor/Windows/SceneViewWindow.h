@@ -8,6 +8,8 @@
 #include "SceneViewOrientationWidget.h"
 #include "SceneViewCameraState.h"
 #include "SceneViewPicking.h"
+#include "WaterAuthoringControls.h"
+#include "WaterOutdoorAuthoringHandles.h"
 #include "SceneViewMarkerPipeline.h"
 #include "SceneViewOverlayIcons.h"
 #include "SceneViewOverlayMarkers.h"
@@ -71,6 +73,12 @@ public:
 	// The ColliderSet Inspector owns the visible authoring controls. Scene View
 	// owns only the detached 3D preview and its transactional Apply boundary so
 	// viewport handles never mutate a live component while the user is dragging.
+	void BeginWaterShapeEdit(entt::entity,TerraEngine::Editor::WaterAuthoring::HandleMode);
+	void EndWaterShapeEdit();
+	void BeginWaterOutdoorPointEdit(entt::entity,TerraEngine::Editor::WaterAuthoring::OutdoorPointAddress);
+	void EndWaterOutdoorPointEdit();
+	void ObserveWaterAuthoringCompletion(const TerraEngine::Scene::EditorTransactionCompletion&);
+	const std::string& WaterShapeEditStatus() const { if(m_WaterEditTarget) if(const auto* message=m_WaterPending.MessageFor(*m_WaterEditTarget)) return *message; return m_WaterStatus; }
 	void BeginPhysicsColliderPreview(entt::entity entity, const TerraEngine::UUID& recordId);
 	void RequestPhysicsColliderFitToRenderMesh(entt::entity entity);
 	void CommitPhysicsColliderPreview();
@@ -115,6 +123,8 @@ private:
 	bool HandleSceneViewPan(const ImVec2& viewportSize);
 	void HandleCameraInput(float deltaTime, const ImVec2& viewportSize);
 	void DrawGizmos(const glm::mat4& view, const glm::mat4& proj, const ImVec2& viewportPos, const ImVec2& viewportSize);
+	bool DrawWaterOutdoorPointHandles(const glm::mat4&,const glm::mat4&,const ImVec2&,const ImVec2&);
+	bool DrawWaterShapeHandles(const glm::mat4&,const glm::mat4&,const ImVec2&,const ImVec2&);
 	void DrawPhysicsColliderEditHandles(const glm::mat4& view, const glm::mat4& proj, const ImVec2& viewportPos, const ImVec2& viewportSize);
 	void DrawAnimationSceneHandles(const glm::mat4& view, const glm::mat4& proj, const ImVec2& viewportPos, const ImVec2& viewportSize);
 	void DrawPhysicsDebugOverlay(const glm::mat4& view, const glm::mat4& proj, const ImVec2& viewportPos, const ImVec2& viewportSize);
@@ -231,6 +241,24 @@ private:
 	std::uint64_t m_MarkerMetadataSignature = std::numeric_limits<std::uint64_t>::max();
 	std::uint8_t m_MarkerPreferenceSignature = 0U;
 	std::optional<entt::entity> m_MarkerSelection;
+	// Canonical point drafts share the existing native Water transaction receipt
+	// owner, but keep their own gesture/camera guards and explicit palette target.
+	std::optional<TerraEngine::Editor::WaterAuthoring::Target> m_WaterOutdoorTarget,m_WaterOutdoorPaletteTarget;
+	TerraEngine::Editor::WaterAuthoring::OutdoorPointGesture m_WaterOutdoorGesture;
+	TerraEngine::Editor::WaterAuthoring::OutdoorPointAddress m_WaterOutdoorChoice;
+	bool m_WaterOutdoorUsing=false,m_WaterOutdoorSuppressUntilRelease=false;
+	glm::mat4 m_WaterOutdoorViewProjection{1};glm::vec4 m_WaterOutdoorViewport{};
+	TerraEngine::Scene::WorldPosition m_WaterOutdoorCamera;
+	std::string m_WaterOutdoorStatus;
+	std::optional<TerraEngine::Editor::WaterAuthoring::Target> m_WaterEditTarget;
+	TerraEngine::Editor::WaterAuthoring::Gesture m_WaterGesture;
+	TerraEngine::Editor::WaterAuthoring::PendingEdits m_WaterPending;
+	TerraEngine::Editor::WaterAuthoring::HandleMode m_WaterHandleMode=TerraEngine::Editor::WaterAuthoring::HandleMode::Footprint;
+	bool m_WaterUsing=false,m_WaterSuppressUntilRelease=false;
+	glm::mat4 m_WaterGestureViewProjection{1};
+	glm::vec4 m_WaterGestureViewport{};
+	TerraEngine::Scene::WorldPosition m_WaterGestureCamera;
+	std::string m_WaterStatus;
 	TerraEngine::Physics::PhysicsDebugDisplaySelection m_PhysicsDebugSelection;
 	std::size_t m_PhysicsDebugPacketCount = 0U;
 	std::size_t m_PhysicsDebugPrimitiveCount = 0U;

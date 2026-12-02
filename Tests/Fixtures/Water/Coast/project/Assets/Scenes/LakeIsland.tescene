@@ -1,0 +1,491 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "Original Lake and Island (River/Ocean not authored yet)",
+  "objects": [
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "d100000000000000000000000000000a",
+          "meshId": "d1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              72,
+              0.2,
+              58
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -80,
+              -2.1,
+              40
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -80,
+                -2.1,
+                40
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              72,
+              0.2,
+              58
+            ]
+          }
+        }
+      },
+      "name": "LakeBottom",
+      "uuid": "d4000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "d100000000000000000000000000000b",
+          "meshId": "d1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              11,
+              5,
+              9
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -80.5,
+              0.5,
+              40.5
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -80.5,
+                0.5,
+                40.5
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              11,
+              5,
+              9
+            ]
+          }
+        }
+      },
+      "name": "DryIsland",
+      "uuid": "d4000000000000000000000000000002"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "d100000000000000000000000000000b",
+          "meshId": "d1000000000000000000000000000002"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -80,
+              2,
+              40
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -80,
+                2,
+                40
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "LakeShore",
+      "uuid": "d4000000000000000000000000000003"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "d100000000000000000000000000000c",
+          "meshId": "d1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.5,
+              10,
+              0.5
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -53,
+              7,
+              30
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -53,
+                7,
+                30
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.5,
+              10,
+              0.5
+            ]
+          }
+        }
+      },
+      "name": "LakeReflectionPost",
+      "uuid": "d4000000000000000000000000000004"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -28,
+              0,
+              50
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -28,
+                0,
+                50
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": true,
+          "boundary": {
+            "bottomDepthMetres": 3.0,
+            "cutouts": [],
+            "outer": [
+              [
+                -8,
+                -5
+              ],
+              [
+                8,
+                -5
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                -8,
+                5
+              ]
+            ],
+            "poolSizeMetres": [
+              16,
+              10
+            ],
+            "waterlineMetres": 1.5,
+            "yawRadians": 0.0
+          },
+          "preset": 1,
+          "priority": 10,
+          "schemaVersion": 1
+        }
+      },
+      "name": "IndependentNeighborLake",
+      "uuid": "d2000000000000000000000000000002"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -80,
+              0,
+              40
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -80,
+                0,
+                40
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": true,
+          "boundary": {
+            "bottomDepthMetres": 4.0,
+            "cutouts": [
+              [
+                [
+                  -6,
+                  -4
+                ],
+                [
+                  -6,
+                  5
+                ],
+                [
+                  5,
+                  5
+                ],
+                [
+                  5,
+                  -4
+                ]
+              ]
+            ],
+            "outer": [
+              [
+                -30,
+                -20
+              ],
+              [
+                0,
+                -24
+              ],
+              [
+                28,
+                -12
+              ],
+              [
+                32,
+                12
+              ],
+              [
+                12,
+                24
+              ],
+              [
+                -15,
+                20
+              ],
+              [
+                -32,
+                5
+              ]
+            ],
+            "poolSizeMetres": [
+              64,
+              48
+            ],
+            "waterlineMetres": 2.0,
+            "yawRadians": 0.0
+          },
+          "preset": 1,
+          "priority": 10,
+          "schemaVersion": 1
+        }
+      },
+      "name": "OriginalLakeWithIsland",
+      "uuid": "d2000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 200,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 60
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -80,
+              38,
+              104
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -80,
+                38,
+                104
+              ]
+            },
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "OriginalCoastLakeCamera",
+      "uuid": "d3000000000000000000000000000001"
+    }
+  ]
+}

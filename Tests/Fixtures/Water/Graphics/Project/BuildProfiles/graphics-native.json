@@ -1,0 +1,21 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": false,
+  "enableVulkanValidationLayers": false,
+  "id": "graphics-native",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/GraphicsDisabled.tescene",
+    "Scenes/GraphicsNoWater.tescene",
+    "Scenes/GraphicsBareHole.tescene",
+    "Scenes/GraphicsCellCarry.tescene"
+  ],
+  "name": "graphics-native",
+  "outputDirectory": "Builds/graphics-native",
+  "platform": "windows",
+  "startupScene": "Scenes/GraphicsWet.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

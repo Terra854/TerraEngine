@@ -5,10 +5,96 @@
 #include "Profiling/Profiler.h"
 #include "RenderPreparationTasks.h"
 #include "Renderer/ShadowWorkPlan.h"
+#include "Water/WaterOutdoorPreparation.h"
+#include "Water/WaterSourceRenderDemand.h"
+#include "Renderer/Frame/WaterOceanViewPreparation.h"
+#include "Renderer/Graph/PostProcessPresentationSettings.h"
+#include "Renderer/RHI/Vulkan/WaterContactRenderPreparation.h"
+
+#include <new>
 // View lowering creates immutable selector/presentation owners consumed by the sealing stage.
 #include "RenderFrameSealing.h"
 #include "Tests/Support/RendererEfficiency/Renderer/RendererEfficiencyFixtureDepthControls.h"
 #include "Profiling/ProfilerScope.h"
+#if defined(TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION)
+#include "Tests/Support/Water/WaterPoolPreviewProbe.h"
+#include "Water/WaterSystem.h"
+#endif
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/Water/WaterNativeTrace.h"
+#include "Tests/Support/Water/WaterPerformanceReadiness.h"
+#include "Water/WaterWaveField.h"
+#include <chrono>
+#endif
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+namespace
+{
+	// These are CPU function intervals, never native submission or display proof.
+	// Worker rows are emitted only after joining, outside all measured intervals.
+	struct WaterCpuPreparationInterval
+	{
+		std::chrono::steady_clock::time_point begin{},end{};
+		bool attempted=false,executed=false;
+	};
+	void EmitWaterCpuPreparation(const TerraEngine::Renderer::RenderFramePublication& publication,
+		const char* stage,const WaterCpuPreparationInterval& interval,
+		const TerraEngine::Renderer::RenderViewPresentationInput* view=nullptr,
+		glm::uvec2 requestedExtent={},
+		const TerraEngine::Renderer::Vulkan::WaterContactVisualState* priorContacts=nullptr,
+		std::optional<std::uint32_t> reusedOceanGeometries={}) noexcept
+	{
+		TerraEngine::TestSupport::WaterNativeTrace::Observe("water-performance-cpu-prepared",[&]{
+			using J=nlohmann::json;const auto u=[](std::uint64_t n){return std::to_string(n);};
+			const auto label=[](const char* name){const auto* value=std::getenv(name);return value?value:"";};
+			J row{{"receiptSchema","water-cpu-preparation-v1"},{"proofScope","CpuPreparationOnly"},{"stage",stage},
+				{"runNonce",label("TERRAENGINE_WATER_PERFORMANCE_RUN_NONCE")},{"runId",label("TERRAENGINE_WATER_PERFORMANCE_RUN_ID")},
+				{"bootId",label("TERRAENGINE_WATER_PERFORMANCE_BOOT_ID")},{"frame",u(publication.frameId)},
+				{"renderer",u(publication.rendererSessionGeneration)},{"backend",u(publication.backendResourceGeneration)},
+				{"sceneGeneration",u(publication.sceneGeneration)},{"executed",interval.attempted},
+				{"measurementStatus",interval.executed?"Measured":interval.attempted?"Incomplete":"Elided"},
+				{"durationNs",nullptr},{"beginNs",nullptr},{"endNs",nullptr},{"clock","steady_clock_nanoseconds"},
+				{"view",nullptr},{"settingsRevision",nullptr},{"sourceTarget",nullptr},
+				{"sourceTargetAvailable",false},{"sourceTargetReason","Native target is assigned after CPU sealing"},
+				{"water",nullptr},{"waves",J::array()},{"graphicsViewLifetime",nullptr},{"projectGeneration",nullptr},{"playSessionGeneration",nullptr}};
+			if(interval.executed){const auto ns=[](auto point){return std::chrono::duration_cast<std::chrono::nanoseconds>(point.time_since_epoch()).count();};
+				row["beginNs"]=std::to_string(ns(interval.begin));row["endNs"]=std::to_string(ns(interval.end));
+				row["durationNs"]=std::to_string(std::chrono::duration_cast<std::chrono::nanoseconds>(interval.end-interval.begin).count());}
+			const auto& water=publication.waterPublication.current;
+			if(water){row["water"]={{"sceneGeneration",u(water->sceneGeneration)},{"publicationRevision",u(water->publicationRevision)},
+				{"epoch",u(water->time.epoch)},{"tick",u(water->time.tick)},{"seconds",water->time.seconds}};
+				for(const auto& body:water->bodies)if(body&&body->outdoor&&body->outdoor->waveField){const auto& wave=*body->outdoor->waveField;
+					row["waves"].push_back({{"objectId",TerraEngine::ToHexString(body->identity.objectId)},
+						{"sceneGeneration",u(wave.identity.sceneGeneration)},{"objectGeneration",u(wave.identity.objectGeneration)},
+						{"authoredRevision",u(wave.identity.authoredRevision)},{"componentGeneration",u(wave.componentGeneration)},
+						{"transformRevision",u(wave.transformRevision)},{"exactBodyOwner",wave.identity==body->identity&&wave.componentGeneration==body->componentGeneration&&wave.transformRevision==body->transformRevision},
+						{"swellBands",wave.swell.size()},{"windBands",wave.wind.size()}});
+					auto& resources=row["waves"].back()["resources"];resources=J::array();for(const auto& resource:body->resources)resources.push_back({{"assetId",TerraEngine::ToHexString(resource.assetId)},{"generation",u(resource.generation)}});}}
+			if(std::string_view(stage)=="SharedContactVisual"){
+				row["actors"]=nullptr;row["priorContactVisual"]=nullptr;
+				if(const auto& actors=publication.waterPublication.actors){row["actors"]={{"inputGeneration",u(actors->inputGeneration)},
+					{"contactInputGeneration",u(actors->contactInputGeneration)},{"surfaceRevision",u(actors->surfaceRevision)},
+					{"contactOwnerPresent",bool(actors->contacts)}};
+					if(actors->contacts)row["actors"]["contacts"]={{"inputGeneration",u(actors->contacts->inputGeneration)},
+						{"exactCurrentWater",actors->contacts->surface==water},{"completedRows",actors->contacts->completed.size()},
+						{"sourceRows",actors->contacts->rows.size()}};}
+				if(priorContacts){row["priorContactVisual"]={{"events",priorContacts->events.size()},{"waterRevision",nullptr}};
+					if(priorContacts->water){row["priorContactVisual"]["waterRevision"]=u(priorContacts->water->publicationRevision);
+						row["priorContactVisual"]["epoch"]=u(priorContacts->water->time.epoch);row["priorContactVisual"]["tick"]=u(priorContacts->water->time.tick);}}
+			}
+			row["reusedOceanGeometries"]=reusedOceanGeometries?J(*reusedOceanGeometries):J(nullptr);
+			if(view){row["view"]=u(view->referenceFrame.viewId);row["outputKind"]=std::uint32_t(view->output.kind);
+				row["viewType"]=std::uint32_t(view->output.diagnosticsView);row["outputId"]=view->output.outputId;
+				row["referenceFrame"]=u(view->referenceFrame.frameId);row["poseSequence"]=u(view->poseSequence);
+				row["requestedExtent"]={requestedExtent.x,requestedExtent.y};
+				if(view->graphicsView)row["graphicsViewLifetime"]=u(view->graphicsView->lifetimeGeneration);
+				if(view->graphicsSettings){row["settingsRevision"]=u(view->graphicsSettings->revision);row["projectGeneration"]=u(view->graphicsSettings->lifecycle.projectGeneration);row["playSessionGeneration"]=u(view->graphicsSettings->lifecycle.playSessionGeneration);}}
+			// Shared contact preparation is charged once per publication, not once
+			// per camera. No view/settings/target identity is invented for that row.
+			return row;
+		});
+	}
+}
+#endif
 // Preserve typed output order and transfer existing owning arrays without a second frame copy.
 TerraEngine::Renderer::RenderViewPresentationInput RenderSystem::MakeFramePresentationInput(
 	RenderViewBuildState&& frame, const RenderOutputRequest& output)
@@ -123,22 +209,8 @@ void RenderSystem::QueueFramePreparedSubmission(const FrameVisibilityInputs& inp
 		settingsView.targetSize = prepared.output.targetSize;
 		settingsView.graphicsCamera = prepared.presentation.graphicsCamera;
 		settingsView.graphicsView = prepared.presentation.graphicsView;
-		prepared.presentation.graphicsSettings =
-			TerraEngine::Renderer::SelectGraphicsSettingsForView(
-				inputs.renderFrameSnapshot, settingsView);
-		if(settingsView.graphicsCamera && settingsView.graphicsView)
-		{
-			const auto& authoring = inputs.renderFrameSnapshot.cameraPostProcessAuthoring;
-			const auto exact = std::find_if(authoring.begin(), authoring.end(), [&](const auto& state) {
-				return state->target.camera == settingsView.graphicsCamera && state->target.view == settingsView.graphicsView
-					&& state->lifecycle == inputs.renderFrameSnapshot.graphicsSettingsLifecycle;
-			});
-			if(exact != authoring.end())
-			{
-				prepared.presentation.graphicsAuthoring = *exact;
-				prepared.presentation.graphicsSettings = (*exact)->settings;
-			}
-		}
+		TerraEngine::Renderer::BindPostProcessPresentationSettings(
+			inputs.renderFrameSnapshot,settingsView,prepared.presentation);
 		if(prepared.output.kind == RenderOutputKind::SceneView)
 		{
 			prepared.presentation.sceneAaRevision = inputs.renderFrameSnapshot.sceneAaRevision;
@@ -379,6 +451,12 @@ std::shared_ptr<TerraEngine::Renderer::RenderFramePublication> RenderSystem::Beg
 		publication->rendererSessionGeneration = publicationSessionGeneration;
 		publication->backendResourceGeneration = protectedBackendResourceGeneration;
 		publication->sceneGeneration = protectedSceneGeneration;
+		publication->waterPublication = renderFrameSnapshot.waterPublication;
+		// Start from the last accepted render root. A rejected frame cannot
+		// age or duplicate contact marks for the next candidate.
+		if (previousPublication)
+			publication->waterContactVisual = previousPublication->waterContactVisual;
+		publication->waterVisibilityIdentityTable = renderFrameSnapshot.waterVisibilityIdentityTable;
 		publication->animationPresentationGeneration = gpuPresentation != nullptr
 			? gpuPresentation->presentationGeneration : 0u;
 		publication->expectedPreviousGeneration = previousPublication != nullptr
@@ -460,8 +538,129 @@ void RenderSystem::PrepareFrameBackendWork(const std::shared_ptr<TerraEngine::Re
 // The caller owns each captured input through synchronous completion and admitted-child settlement.
 void RenderSystem::LowerFrameViewPublications(const std::shared_ptr<TerraEngine::Renderer::RenderFramePublication>& publication,
 	std::vector<PreparedRenderSubmission>& preparedRenderSubmissions,
-	const TerraEngine::Renderer::RenderFrameSnapshot& renderFrameSnapshot)
-{		for(PreparedRenderSubmission& prepared : preparedRenderSubmissions)
+	const TerraEngine::Renderer::RenderFrameSnapshot& renderFrameSnapshot,
+	std::vector<TerraEngine::Renderer::RenderPassNode>& renderGraphPasses)
+{
+		// Each Water view reads the same immutable scene publication and its own
+		// frozen camera. Expensive Ocean topology can run alongside other view
+		// preparation. The protected owner moves only complete results below.
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		const bool waterCpuTiming=TerraEngine::TestSupport::WaterPerformance::Enabled();
+		WaterCpuPreparationInterval contactCpu;
+#endif
+		const auto& water = publication->waterPublication.current;
+		const bool hasWater = water && !water->bodies.empty();
+		// A source can be visible above dry terrain. Its geometry has no
+		// Water Body patch or visibility index, but needs the same LOAD pass.
+		const bool hasSourceEffects = TerraEngine::Water::HasWaterSourceRenderDemand(publication->waterPublication);
+		const auto& actors = publication->waterPublication.actors;
+		// Age and deduplicate the bounded marks once in the captured render
+		// preparation, before independent camera jobs consume the immutable set.
+		const auto priorContactVisual = std::move(publication->waterContactVisual);
+		if (hasWater && (priorContactVisual || (actors && actors->contacts)))
+		{
+			try
+			{
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+				if(waterCpuTiming){contactCpu.begin=std::chrono::steady_clock::now();contactCpu.attempted=true;}
+#endif
+				auto prepared = TerraEngine::Renderer::Vulkan::PrepareWaterContactVisualState(water, actors, priorContactVisual);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+				if(waterCpuTiming){contactCpu.end=std::chrono::steady_clock::now();contactCpu.executed=true;}
+#endif
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+				// Report the actual detached result before a view or fence can
+				// be mistaken for evidence that an optical mark was admitted.
+				TerraEngine::TestSupport::WaterNativeTrace::Observe("water-contacts-visual-prepared", [&] {
+					std::size_t marks = 0;
+					if (actors && actors->contacts)
+						for (const auto& row : actors->contacts->rows)
+							marks += row.observedMarks.size();
+					return nlohmann::json{{"frame", publication->frameId}, {"waterRevision", water->publicationRevision},
+						{"waterEpoch", water->time.epoch}, {"waterTick", water->time.tick}, {"reason", std::uint32_t(prepared.reason)},
+						{"incomingMarks", marks}, {"events", prepared.state ? prepared.state->events.size() : 0},
+						{"unverifiedMarks", prepared.state ? prepared.state->unverifiedMarks : 0}};
+				});
+#endif
+				if (prepared.reason == TerraEngine::Renderer::Vulkan::WaterContactVisualReason::Ready)
+					publication->waterContactVisual = std::move(prepared.state);
+			}
+			catch (const std::bad_alloc&)
+			{
+				// Optional optical data can be dropped without losing the Water surface or the view.
+			}
+		}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(waterCpuTiming)EmitWaterCpuPreparation(*publication,"SharedContactVisual",contactCpu,nullptr,{},priorContactVisual.get());
+		std::vector<WaterCpuPreparationInterval> viewCpu;
+		std::vector<glm::uvec2> viewCpuExtents;
+		if(waterCpuTiming){viewCpu.resize(preparedRenderSubmissions.size());viewCpuExtents.resize(preparedRenderSubmissions.size());}
+#endif
+		const bool hasContactEffects = static_cast<bool>(publication->waterContactVisual);
+		const bool needsOceanGeometry = hasWater && std::any_of(water->bodies.begin(), water->bodies.end(),
+			[](const auto& body) { return body && body->enabled && body->outdoor && body->outdoor->ocean; });
+		// Capture the accepted immutable root on this protected boundary only
+		// when Ocean geometry needs it. Workers never read the mutable store.
+		auto previousWaterPublication=needsOceanGeometry?renderFramePublicationStore.Load():std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>{};
+		if(previousWaterPublication&&(previousWaterPublication->generation!=publication->expectedPreviousGeneration
+			||previousWaterPublication->rendererSessionGeneration!=publication->rendererSessionGeneration
+			||previousWaterPublication->backendResourceGeneration!=publication->backendResourceGeneration
+			||previousWaterPublication->sceneGeneration!=publication->sceneGeneration
+			||previousWaterPublication->frameId>=publication->frameId))previousWaterPublication.reset();
+		std::vector<TerraEngine::Renderer::WaterPreparedView> waterViews;
+		if (hasWater)
+		{
+			waterViews.resize(preparedRenderSubmissions.size());
+			const auto viewCount = preparedRenderSubmissions.size();
+			// Use the shared renderer task group to reserve completion records
+			// before enqueueing. It joins all child views before moving outputs.
+			// One view and inexpensive finite bodies stay on the current thread.
+			TerraEngine::Renderer::Frame::RunRenderChunkedWork(viewCount,
+				needsOceanGeometry ? viewCount : 1u, 2u, "Ocean view preparation",
+				[&](std::size_t begin, std::size_t end) {
+					for (auto slot = begin; slot < end; ++slot)
+					{
+						const auto& view = preparedRenderSubmissions[slot].presentation;
+						const auto request = std::find_if(renderFrameSnapshot.viewRequests.begin(),
+							renderFrameSnapshot.viewRequests.end(), [&](const auto& candidate) {
+								return candidate.outputKind == view.output.kind
+									&& candidate.viewType == view.output.diagnosticsView
+									&& candidate.referenceFrame.MatchesGeneration(view.referenceFrame);
+							});
+						if (request == renderFrameSnapshot.viewRequests.end())
+							continue;
+						std::span<const TerraEngine::Renderer::WaterViewPatch> previousPatches;
+						if(previousWaterPublication){
+							const auto prior=std::find_if(previousWaterPublication->presentationInputs.begin(),previousWaterPublication->presentationInputs.end(),[&](const auto& old){
+								const bool settingsMatch=bool(old.graphicsSettings)==bool(view.graphicsSettings)
+									&&(!view.graphicsSettings||(old.graphicsSettings->lifecycle==view.graphicsSettings->lifecycle&&old.graphicsSettings->revision==view.graphicsSettings->revision));
+								return old.output.kind==view.output.kind&&old.output.diagnosticsView==view.output.diagnosticsView
+									&&old.output.outputId==view.output.outputId&&old.output.targetSize==view.output.targetSize
+									&&old.graphicsCamera==view.graphicsCamera&&old.graphicsView==view.graphicsView&&settingsMatch
+									&&TerraEngine::Renderer::CanReuseOceanGeometryReference(view.referenceFrame,old.referenceFrame)
+									&&old.poseSequence==view.poseSequence&&old.cameraLocalPosition==view.cameraLocalPosition
+									&&old.viewMatrix==view.viewMatrix&&old.projectionMatrix==view.projectionMatrix;
+							});
+							if(prior!=previousWaterPublication->presentationInputs.end())previousPatches=prior->waterPatches;
+						}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+						if(waterCpuTiming){viewCpuExtents[slot]=request->targetSize;viewCpu[slot].begin=std::chrono::steady_clock::now();viewCpu[slot].attempted=true;}
+#endif
+						waterViews[slot] = TerraEngine::Renderer::PrepareWaterView(water, view.referenceFrame,
+							view.projectionMatrix * view.viewMatrix, view.cameraLocalPosition, request->targetSize, previousPatches);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+						if(waterCpuTiming){viewCpu[slot].end=std::chrono::steady_clock::now();viewCpu[slot].executed=true;}
+#endif
+					}
+				});
+		}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(waterCpuTiming)for(std::size_t slot=0;slot<preparedRenderSubmissions.size();++slot)
+			EmitWaterCpuPreparation(*publication,"WaterView",viewCpu[slot],&preparedRenderSubmissions[slot].presentation,viewCpuExtents[slot],nullptr,
+				viewCpu[slot].executed?std::optional<std::uint32_t>(waterViews[slot].reusedOceanGeometries):std::nullopt);
+#endif
+		std::size_t waterSlot = 0;
+		for(PreparedRenderSubmission& prepared : preparedRenderSubmissions)
 		{
 			const std::uint32_t viewIndex = static_cast<std::uint32_t>(publication->views.size());
 			std::vector<TerraEngine::Renderer::RenderSubmissionRange> ranges =
@@ -470,8 +669,34 @@ void RenderSystem::LowerFrameViewPublications(const std::shared_ptr<TerraEngine:
 			publication->submissionRanges.insert(publication->submissionRanges.end(),
 				std::make_move_iterator(ranges.begin()),
 				std::make_move_iterator(ranges.end()));
+			if (hasWater)
+			{
+				auto& preparedWater = waterViews[waterSlot++];
+				prepared.presentation.waterPatches = std::move(preparedWater.patches);
+				prepared.presentation.waterVolume = std::move(preparedWater.volume);
+			}
 			publication->views.push_back(std::move(prepared.selection));
 			publication->presentationInputs.push_back(std::move(prepared.presentation));
+		}
+		for (const auto& request : renderFrameSnapshot.viewRequests)
+		{
+			const auto settings = TerraEngine::Renderer::SelectGraphicsSettingsForView(renderFrameSnapshot, request);
+			const auto processing = settings && settings->lifecycle == renderFrameSnapshot.graphicsSettingsLifecycle
+				? TerraEngine::Renderer::BuildPostProcessGraphSettings(*settings)
+				: TerraEngine::Renderer::PostProcessGraphSettings{};
+			// Only this retained output/reference can commission a Water stage.
+			const bool cameraEffectStaging = (hasSourceEffects || hasContactEffects) &&
+				request.outputKind != RenderOutputKind::ValidationOnly &&
+				(request.viewType == RenderViewType::Game || request.viewType == RenderViewType::Scene ||
+					request.outputKind == RenderOutputKind::MainRuntimeView);
+			const bool waterRequired = (hasWater || cameraEffectStaging) &&
+				std::any_of(publication->presentationInputs.begin(), publication->presentationInputs.end(),
+					[&](const auto& view) {
+						return (view.RequiresWaterStaging() || cameraEffectStaging) && request.outputKind == view.output.kind &&
+							request.viewType == view.output.diagnosticsView &&
+							request.referenceFrame.MatchesGeneration(view.referenceFrame);
+					});
+			TerraEngine::Renderer::AppendPostProcessRenderPasses(renderGraphPasses, request, processing, waterRequired);
 		}
 		// Resource readiness crosses the backend boundary once as compact identities.
 		// Per-view ranges resolve these shared rows by stable resource UUID instead of
@@ -571,6 +796,19 @@ TerraEngine::Profiling::ProfilerFramePublicationEvidence RenderSystem::FinalizeF
 				TerraEngine::Renderer::RenderDiagnosticsRequested());
 		}
 		const auto protectedPublicationEnd = std::chrono::steady_clock::now();
+#if defined(TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION)
+		// The protected backend owner can observe retained Water after its locks
+		// are released. The renderer still emits separate admission and fence proof.
+		if (sealedRoot && publicationReceipt.IsSuccess() && sealedRoot->waterPublication.current)
+		{
+			static const auto previewProbe = [] {
+				std::string reason;
+				return TerraEngine::TestSupport::WaterPreview::CreateOwnedPreviewProbe(reason);
+			}();
+			if (previewProbe)
+				previewProbe->ObserveProtected(TerraEngine::Water::WaterSystem::Instance(), sealedRoot->frameId);
+		}
+#endif
 		// Profiler evidence is copied only while recording is active. Missing
 		// producers stay unavailable; successful and rejected publications both
 		// retain their exact generation/outcome tuple for diagnosis.
@@ -803,6 +1041,7 @@ RenderSystem::FrameViewObservations RenderSystem::ObserveFrameViewOutputs(
 					prepared.presentation.referenceFrame.residencyGeneration;
 				completedSceneCaptureIdentitySnapshot.table =
 					renderFrameSnapshot.conventionalVisibilityIdentityTable;
+				completedSceneCaptureIdentitySnapshot.waterTable = renderFrameSnapshot.waterVisibilityIdentityTable;
 				sceneCaptureProcessed = true;
 			}
 			else
@@ -822,6 +1061,7 @@ RenderSystem::FrameViewObservations RenderSystem::ObserveFrameViewOutputs(
 					prepared.presentation.referenceFrame.residencyGeneration;
 				completedGameCaptureIdentitySnapshot.table =
 					renderFrameSnapshot.conventionalVisibilityIdentityTable;
+				completedGameCaptureIdentitySnapshot.waterTable = renderFrameSnapshot.waterVisibilityIdentityTable;
 				gameCaptureProcessed = true;
 			}
 		}

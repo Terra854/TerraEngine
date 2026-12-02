@@ -26,6 +26,133 @@ remaining cases in each registry. Use the full `Testing` target for the union,
 or select a feature by its CTest labels. For individual native cases, pass a
 case-name substring through `TERRAENGINE_TEST_FILTER` to the test executable.
 
+## Water
+
+The Water CTest groups cover authored boundaries, scene mutations, wave and
+ripple sampling, preview clocks, source requests, and renderer ownership.
+The source request tests exercise the protected scene queue and distinguish
+an authored commit from an emitted parcel. The lifecycle tests exercise
+stale geometry, depth ownership, and retirement on real worker jobs.
+Build and install from an x64 Visual Studio developer shell.
+
+```powershell
+cmake --preset Testing
+cmake --build out/build/Testing --config RelWithDebInfo --target install --parallel 6
+ctest --test-dir out/build/Testing -C RelWithDebInfo -R '^(Engine|Editor)\.Water\.' --output-on-failure
+python Tests/Tools/Water/TestWaterOpticalTrace.py
+```
+
+The installed Water runner accepts a Vulkan device UUID and writes evidence
+to a fresh output directory. The Coast lane uses the original Lake, River,
+and Ocean scenes. Pass `-CoastScene river-curved` to replay only the River in
+a fresh editor. The report distinguishes an actual completed Water draw from
+the additional per-point, horizon, and wave-quality checks.
+
+```powershell
+$env:TERRAENGINE_WATER_NATIVE_ACCEPTANCE = '1'
+$install = 'out/build/Testing/Build'
+& "$install/Tests/Tools/Water/Invoke-WaterAcceptance.ps1" -InstallRoot $install -OutputDirectory 'out/validation/water/coast/run-01' -Lane Coast -AdapterUuid '<Vulkan device UUID>'
+& "$install/Tests/Tools/Water/Invoke-WaterAcceptance.ps1" -InstallRoot $install -OutputDirectory 'out/validation/water/coast-wave/run-01' -Lane CoastWave -CoastWaveScenario shore-oblique-calm -AdapterUuid '<Vulkan device UUID>'
+```
+
+The `CoastWave` replay reports the typed shore-depth import, retained
+resource generation, and exact completed camera frame separately. Managed
+Surface queries retain their own publication stamp. Image and sampling
+results can be compared when they refer to that same publication and body.
+Use `shore-oblique-breakers` to exercise the native Ocean spill shaders. Pair
+the reported spill triangle count with the completed Water frame before
+scoring visible shoreline effects.
+
+Version 1 shore-depth assets accept two optional arrays alongside `depthMetres`.
+Use `foamAttenuation` to fade visible foam and `waveAttenuation` to reduce local
+physical wave displacement. Each array uses the same row-major sample grid and
+weights from 0 to 1. A wave mask needs complete depth samples and weights of 1
+on the outer ring so height and slope join the surrounding water smoothly. The
+usual wave triangle budget also applies to mesh refinement around a mask.
+
+Use `-Lane ManagedSampling` to collect copied C# sample batches and
+`-Lane PourControl` to replay C# source start, flow changes, and stop. Run each
+with `-ManagedHost EditorGameView` and `-ManagedHost ExportedRuntime`, using a
+fresh `-OutputDirectory` each time. The export lane first imports the copied
+project using the installed editor, then exports and launches the native player.
+Check `pilot-result.json` for host and provider evidence and the separate native
+image grade. Use `-Lane InteractionTurning` with the same host options to replay
+the pinned straight, turn, brake, and rest path through queued C# kinematic
+commands. Check the native contact and impulse receipts separately from command
+admission. The focused `Engine.Water.ContactImpulse` group checks real Jolt
+next-slot adoption and the contact solver’s independent ingress budget.
+`-Lane InteractionRetirement` opens the original slow-dive scene in a fresh
+installed editor for each retirement case. It binds the requested mutation
+to a real completed candidate at the protected Water publication boundary.
+Read `retirement-summary.json` alongside each case’s arm, held receipt, and
+terminal receipt. The terminal receipt records the CPU publication outcome.
+`Engine.Water.MeshTopology` covers the original grid resolution, cutouts, and
+static topology reuse while the wake moves.
+`Engine.Water.PhysicsStep` exercises real Jolt translation against a thin CCD
+floor. `Engine.Water.OutdoorContact` covers calm finite Lake cutouts and
+sloped River surfaces. `Engine.Water.InteractionFoam` covers River current
+transport, dry bank exclusion, and rejection of stale contact sources.
+Add `-InteractionTemporalCoverage` to the turning lane to request 4× MSAA and
+half-resolution temporal upscaling from the real C# settings API before the
+route starts. Native coverage receipts belong to the completed camera frame.
+
+The dynamic dive replay uses the authored fast and slow actors, a dry control,
+and the collision floor in separate exported players. The normal Jolt update
+reports its cast-oriented start and completed translation before position
+correction. The receipt carries a provider serial for that physical sweep.
+
+```powershell
+$dive = 'out/validation/water/interaction/dynamic-01'
+& "$install/Tests/Tools/Water/Invoke-WaterDynamicReplay.ps1" -InstallRoot $install -OutputDirectory $dive -AdapterUuid '<Vulkan device UUID>'
+python "$install/Tests/Tools/Water/score_water_dynamic_replay.py" $dive
+```
+
+The score joins actual provider contact marks, next-tick accepted impulses,
+and the completed Vulkan effect draw. Displayed splash height requires a
+separate image measurement.
+
+Testing can capture the normal and current-only HDR resolves from one actual
+Water command. Set `TERRAENGINE_WATER_NATIVE_ACCEPTANCE=1`,
+`TERRAENGINE_WATER_TEMPORAL_BOUNDARY_PAIR=1`, and the inclusive Water tick
+window in `TERRAENGINE_WATER_TEMPORAL_BOUNDARY_START_TICK` and
+`TERRAENGINE_WATER_TEMPORAL_BOUNDARY_END_TICK`. Run an installed Water replay
+with temporal upscaling and a native output directory. Each accepted pair
+uses the same raster, Water publication, and completed queue fence. The
+`water-temporal-boundary-pair-completed` record identifies both float images.
+Use the composited capture for post-processing and displayed-image checks.
+
+Use `-Lane Lifecycle` to replay scene replacement and resource
+retirement. Use `-Lane Authoring -AllAuthoredScenes` to save, reopen, and compare
+typed properties in disposable project copies. Timed placement observations
+from first-time authors are recorded separately from automated persistence.
+
+Use `Tests/Tools/Water/Invoke-WaterVisibleDepthNormal.ps1` with the Testing
+install for the frozen original Plunge depth and normal comparison. It uses
+two native pixel cohorts and C# queries on the same Water publication.
+
+Run the corresponding Ocean depth and normal comparison from the repository
+root. Use a fresh output directory for `shore-oblique-windy`.
+
+```powershell
+& "$install/Tests/Tools/Water/Invoke-WaterWaveVisibleDepthNormal.ps1" -WaveCase shore-oblique-calm -InstallRoot $install -OutputDirectory 'out/validation/water/ocean-depth/calm-01' -AdapterUuid '<Vulkan device UUID>' -Execute
+```
+
+Read `statistics` in `visible-editor-run.json` for the 100 matched native
+and managed depth and normal comparisons. The `domain` rows record separate
+managed wet and dry queries at the authored exclusion boundary.
+
+Use `Tests/Tools/Water/Performance/Invoke-WaterPairedReplay.ps1` to prepare
+and run the standalone Pool and Coast pairs. Supply the prepared Pool and
+Coast plans and their SHA-256 hashes. The optional PresentMon path and hash
+enable displayed frame interval measurement. A run without display data can
+still report GPU stage receipts and the physical render state. The integrated
+`Performance` lane uses the authored oblique breaker coast. The standalone
+normal-incidence coast remains available as supporting evidence.
+
+Normal editor installs place the production Water shaders under
+`Build/Editor/Shaders/Water`. The fixture projects, replay modules, and
+validation shaders are part of the Testing install.
+
 On a machine with multiple matching Vulkan adapters, set
 `TERRAENGINE_VULKAN_REVIEW_DEVICE` to the exact Vulkan device name before
 building the `Testing` target so the GPU tests can select their adapter.

@@ -1,0 +1,20 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": true,
+  "enableRenderDebugDiagnostics": false,
+  "enableVulkanValidationLayers": false,
+  "id": "water-native",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/EarlyWater-Disabled.tescene",
+    "Scenes/OpaquePreparationOnly.tescene",
+    "Scenes/EarlyWater-CutoutWitness.tescene"
+  ],
+  "name": "water-native",
+  "outputDirectory": "Builds/water-native",
+  "platform": "windows",
+  "startupScene": "Scenes/EarlyWater.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

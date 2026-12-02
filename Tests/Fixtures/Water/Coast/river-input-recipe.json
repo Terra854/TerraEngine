@@ -1,0 +1,89 @@
+{
+  "anchor": {
+    "cell": {
+      "x": "0",
+      "y": "0",
+      "z": "0"
+    },
+    "offsetMetres": [
+      0,
+      0,
+      0
+    ]
+  },
+  "assetOrComponentCodec": "Unavailable",
+  "fixtureId": "river-curved",
+  "knots": [
+    {
+      "bottomDepthMetres": 2,
+      "downstreamSpeedMetresPerSecond": 0.7,
+      "elevationMetres": 3,
+      "positionMetres": [
+        -20,
+        70
+      ],
+      "widthMetres": 4
+    },
+    {
+      "bottomDepthMetres": 2,
+      "downstreamSpeedMetresPerSecond": 0.9,
+      "elevationMetres": 2.8,
+      "positionMetres": [
+        -10,
+        55
+      ],
+      "widthMetres": 5
+    },
+    {
+      "bottomDepthMetres": 2.5,
+      "downstreamSpeedMetresPerSecond": 1.1,
+      "elevationMetres": 2.4,
+      "positionMetres": [
+        5,
+        40
+      ],
+      "widthMetres": 6
+    },
+    {
+      "bottomDepthMetres": 2.5,
+      "downstreamSpeedMetresPerSecond": 0.8,
+      "elevationMetres": 1.7,
+      "positionMetres": [
+        18,
+        25
+      ],
+      "widthMetres": 4.5
+    },
+    {
+      "bottomDepthMetres": 3,
+      "downstreamSpeedMetresPerSecond": 1,
+      "elevationMetres": 0.8,
+      "positionMetres": [
+        28,
+        12
+      ],
+      "widthMetres": 7
+    },
+    {
+      "bottomDepthMetres": 3.5,
+      "downstreamSpeedMetresPerSecond": 1.2,
+      "elevationMetres": 0,
+      "positionMetres": [
+        35,
+        -5
+      ],
+      "widthMetres": 8
+    }
+  ],
+  "maximumMiterRatio": 4.0,
+  "renderable": false,
+  "requiredObservations": [
+    "Actual authored river codec save/reopen/export",
+    "Prepared nonfolded strip and dry banks",
+    "Actual downstream tangent*speed at each station",
+    "Invalid path candidate preserves prior roots",
+    "Path edit oneundo/redo"
+  ],
+  "schemaVersion": 1,
+  "status": "DetachedKernelInputRecipeOnly"
+}

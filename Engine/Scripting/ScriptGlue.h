@@ -1155,7 +1155,40 @@ TERRAENGINE_API void SetApplicationEditorStopPlayModeCallback(ApplicationEditorS
 // managed requests for scene metadata, prefab lifecycle, and resource release.
 TERRAENGINE_API void FlushManagedRuntimeRequests();
 
+// Water read-only ABI is independent of previously released runtime packets.
+inline constexpr std::uint32_t kNativeWaterAbiVersion=1u;
+enum class NativeWaterStatus : std::uint32_t
+{
+	Success=0,Unavailable=1,InvalidArgument=2,InvalidPosition=3,
+	StaleScene=4,StaleEpoch=5,StalePublication=6,InvalidPublication=7,VersionMismatch=8
+};
+#pragma pack(push,8)
+struct NativeWaterAbiHeader {std::uint32_t version,size;};
+struct NativeWaterPublicationStamp {std::uint64_t sceneGeneration,publicationRevision,epoch,tick;double seconds;};
+struct NativeWaterBodyIdentity
+{
+	std::uint64_t objectIdFirst,objectIdSecond,sceneGeneration,objectGeneration,componentGeneration,authoredRevision,transformRevision;
+};
+struct NativeWaterVector3d {double x,y,z;};
+struct NativeWaterPublicationSnapshot {NativeWaterAbiHeader header;NativeWaterStatus status;std::uint32_t reserved;NativeWaterPublicationStamp stamp;};
+struct NativeWaterSampleQuery {NativeWaterAbiHeader header;std::uint32_t domain,reserved;NativeWorldPosition position;NativeWaterPublicationStamp expected;};
+struct NativeWaterSample
+{
+	NativeWaterAbiHeader header;NativeWaterStatus status;std::uint32_t wet,domain,disturbanceReason;
+	NativeWaterPublicationStamp publication;NativeWaterBodyIdentity body;NativeWorldPosition surfacePosition;
+	NativeWaterVector3d normal,surfaceVelocity,meanCurrent;double bottomDepth;std::uint32_t geometryReason,worldError;
+};
+#pragma pack(pop)
+static_assert(sizeof(NativeWaterPublicationStamp)==40&&sizeof(NativeWaterBodyIdentity)==56);
+static_assert(sizeof(NativeWaterPublicationSnapshot)==56&&sizeof(NativeWaterSampleQuery)==104&&sizeof(NativeWaterSample)==256);
+static_assert(offsetof(NativeWaterSampleQuery,position)==16&&offsetof(NativeWaterSampleQuery,expected)==64);
+static_assert(offsetof(NativeWaterSample,publication)==24&&offsetof(NativeWaterSample,body)==64&&offsetof(NativeWaterSample,surfacePosition)==120);
+static_assert(offsetof(NativeWaterSample,normal)==168&&offsetof(NativeWaterSample,bottomDepth)==240&&offsetof(NativeWaterSample,geometryReason)==248);
+
 extern "C" {
+	TERRAENGINE_API std::uint32_t Native_Water_GetAbiVersion();
+	TERRAENGINE_API NativeWaterStatus Native_Water_ReadPublication(NativeWaterPublicationSnapshot*);
+	TERRAENGINE_API NativeWaterStatus Native_Water_Sample(const NativeWaterSampleQuery*,NativeWaterSample*);
 	// Logging
 	TERRAENGINE_API void Native_Log(int level, const char* message, const char* function, int line);
 

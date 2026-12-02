@@ -35,6 +35,9 @@ namespace TerraEngine::Renderer::Vulkan
 		const TemporalViewFramePlan& frame;
 		std::shared_ptr<const PostProcessMotionBuffers> motion;
 		float sharpening = 0.0f;
+		std::shared_ptr<const TemporalWaterBindings> waterBindings;
+		std::optional<WaterHistoryRecordedUse> waterHistory;
+		bool waterCurrentOnly = false;
 	};
 
 	// Borrow exact scene color/depth and the output consumed by the following

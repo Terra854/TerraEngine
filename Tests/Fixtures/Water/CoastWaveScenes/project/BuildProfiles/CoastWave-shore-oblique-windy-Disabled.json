@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "CoastWave-shore-oblique-windy-Disabled",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "CoastWave-shore-oblique-windy-Disabled",
+  "outputDirectory": "Builds/CoastWave-shore-oblique-windy-Disabled",
+  "platform": "windows",
+  "startupScene": "Scenes/CoastWave-shore-oblique-windy-Disabled.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

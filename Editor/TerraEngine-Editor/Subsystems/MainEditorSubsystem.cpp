@@ -39,6 +39,9 @@
 #include "Engine/Renderer/Terrain/TerrainRenderProxyRegistry.h"
 #include "Engine/Renderer/RHI/Vulkan/VulkanContext.h"
 #if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+#include "Tests/Support/Water/WaterNativeTrace.h"
+#endif
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
 #include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
 #endif
 #include "Engine/Scene/SceneManager.h"
@@ -78,6 +81,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string_view>
+#include <set>
 #include <unordered_map>
 #include <utility>
 #include <nlohmann/json.hpp>
@@ -1572,6 +1576,10 @@ struct MainEditorSubsystem::SceneViewTraceState
 	std::array<std::optional<Content>, 16> lastWsiContents{};
 	Event pending;
 	std::uint64_t session = 0, nextSequence = 1, dropped = 0;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	std::uint64_t archivedRows = 0, archivedBytes = 0;
+	bool archiveOverflow = false;
+#endif
 	std::size_t begin = 0, count = 0;
 	bool enabled = false, hasPending = false;
 };
@@ -3213,6 +3221,10 @@ void MainEditorSubsystem::StartSceneViewPresentationTrace()
 	trace.enabled = true;
 	trace.begin = trace.count = 0;
 	trace.dropped = 0;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	trace.archivedRows = trace.archivedBytes = 0;
+	trace.archiveOverflow = false;
+#endif
 	trace.hasPending = false;
 	trace.lastWsiContents = {};
 }
@@ -3272,6 +3284,51 @@ void MainEditorSubsystem::SettleSceneViewPresentationTrace(const TerraEngine::Re
 	trace.events[(trace.begin + trace.count) % trace.events.size()] = event;
 	++trace.count;
 	trace.hasPending = false;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	// RPC latency can exceed the ring's retention at high frame rates. Archive
+	// the actual settled row, rather than trying to reconstruct an evicted use.
+	// This explicit validation lane has bounded IO and never affects UI admission.
+	const auto* archive = std::getenv("TERRAENGINE_WATER_SCENE_AA_UI_ARCHIVE");
+	if (archive && std::string_view(archive) == "1" && TerraEngine::TestSupport::WaterNativeTrace::Enabled())
+	{
+		try
+		{
+			if (trace.archivedRows < 32768 && trace.archivedBytes < 128ULL * 1024 * 1024)
+			{
+				const auto page = ReadSceneViewPresentationTrace(event.sequence - 1, 1);
+				if (!page["events"].empty())
+				{
+					const auto& row = page["events"][0];
+					std::set<std::uint64_t> frames;
+					for (std::uint32_t i = 0; i < event.sampleCount; ++i)
+						if (event.samples[i].content && result.submissionSerial)
+							frames.insert(event.samples[i].content->frameId);
+					for (const auto frame : frames)
+					{
+						auto evidence = nlohmann::json{{"frame", std::to_string(frame)}, {"traceSession", std::to_string(trace.session)}, {"event", row}};
+						const auto bytes = evidence.dump().size();
+						if (trace.archivedRows == 32768 || trace.archivedBytes + bytes > 128ULL * 1024 * 1024)
+						{
+							trace.archivedRows = 32768;
+							break;
+						}
+						++trace.archivedRows;
+						trace.archivedBytes += bytes;
+						TerraEngine::TestSupport::WaterNativeTrace::Observe("scene-ui-presentation", [&] { return evidence; });
+					}
+				}
+			}
+			if (!trace.archiveOverflow && (trace.archivedRows == 32768 || trace.archivedBytes >= 128ULL * 1024 * 1024))
+			{
+				trace.archiveOverflow = true;
+				TerraEngine::TestSupport::WaterNativeTrace::Observe("scene-ui-archive-overflow", [&] {
+					return nlohmann::json{{"traceSession", std::to_string(trace.session)}, {"rows", trace.archivedRows}, {"bytes", trace.archivedBytes}};
+				});
+			}
+		}
+		catch (...) { /* Missing evidence remains a failed join, never a fake use. */ }
+	}
+#endif
 }
 
 nlohmann::json MainEditorSubsystem::ReadSceneViewPresentationTrace(std::uint64_t afterSequence, std::uint32_t limit) const
@@ -3936,7 +3993,7 @@ void MainEditorSubsystem::PublishCommittedEditorTransactionsToUndo()
 				// The retained batch retries a thrown consumer without another drain.
 				if(m_TerrainCopies) (void)m_TerrainCopies->HandleTransactionResult(completion.result);
 			},
-			[](const TerraEngine::Scene::EditorTransactionCompletion& completion) {
+			[this](const TerraEngine::Scene::EditorTransactionCompletion& completion) {
 				const auto& transaction = completion.transaction;
 				const auto& result = completion.result;
 				UndoRedoSystem& history = UndoRedoSystem::Instance();
@@ -3950,6 +4007,14 @@ void MainEditorSubsystem::PublishCommittedEditorTransactionsToUndo()
 					TERRAENGINE_LOG(LogLevel::Warning, "Editor transaction '" << result.transactionId
 						<< "' was rejected; no undo history entry was created.");
 				}
+				// The same terminal receipt settles Water's detached edits and
+				// selection after the history owner records the actual commit.
+				if (auto hierarchy = GetWindow<HierarchyWindow>())
+					hierarchy->ObserveWaterAuthoringCompletion(completion);
+				if (auto inspector = GetWindow<InspectorWindow>())
+					inspector->ObserveWaterAuthoringCompletion(completion);
+				if (auto scene = GetWindow<SceneViewWindow>())
+					scene->ObserveWaterAuthoringCompletion(completion);
 			});
 	} catch(const std::exception& error) {
 		TERRAENGINE_LOG(LogLevel::Error, "Editor receipts remain owned for retry: " << error.what());

@@ -1,0 +1,849 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "Original ConcaveCutout Pool Acceptance",
+  "objects": [
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000a",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              8.4,
+              0.2,
+              6.4
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              -1.6500000000000001,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                -1.6500000000000001,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              8.4,
+              0.2,
+              6.4
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutFloor",
+      "uuid": "c4000000000000000000000000000bb9"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              8.2,
+              2.0,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              -0.55,
+              -3.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                -0.55,
+                -3.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              8.2,
+              2.0,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutWall0",
+      "uuid": "c4000000000000000000000000000bba"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.0,
+              4.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              4.1,
+              -0.55,
+              -1.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                4.1,
+                -0.55,
+                -1.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.0,
+              4.2
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutWall1",
+      "uuid": "c4000000000000000000000000000bbb"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              3.2,
+              2.0,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              2.5,
+              -0.55,
+              1.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                2.5,
+                -0.55,
+                1.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              3.2,
+              2.0,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutWall2",
+      "uuid": "c4000000000000000000000000000bbc"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.0,
+              2.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              1.1,
+              -0.55,
+              2.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                1.1,
+                -0.55,
+                2.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.0,
+              2.2
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutWall3",
+      "uuid": "c4000000000000000000000000000bbd"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              5.2,
+              2.0,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -1.5,
+              -0.55,
+              3.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -1.5,
+                -0.55,
+                3.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              5.2,
+              2.0,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutWall4",
+      "uuid": "c4000000000000000000000000000bbe"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.0,
+              6.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -4.1,
+              -0.55,
+              0.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -4.1,
+                -0.55,
+                0.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.0,
+              6.2
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutWall5",
+      "uuid": "c4000000000000000000000000000bbf"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.5,
+              2.05,
+              1.5
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -1.25,
+              -0.525,
+              -0.25
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -1.25,
+                -0.525,
+                -0.25
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.5,
+              2.05,
+              1.5
+            ]
+          }
+        }
+      },
+      "name": "DryHoleIsland",
+      "uuid": "c4000000000000000000000000000bc0"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              0.6,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.55,
+              -2.4000000000000004
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.55,
+                -2.4000000000000004
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              0.6,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "OpaqueForegroundReference",
+      "uuid": "c4000000000000000000000000000bc1"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.6,
+              0.03,
+              1.5
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -2.0,
+              -1.5350000000000001,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -2.0,
+                -1.5350000000000001,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.6,
+              0.03,
+              1.5
+            ]
+          }
+        }
+      },
+      "name": "SubmergedContrast-0.25",
+      "uuid": "c4000000000000000000000000000bc2"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.6,
+              0.03,
+              1.5
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              2.0,
+              -1.5350000000000001,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                2.0,
+                -1.5350000000000001,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.6,
+              0.03,
+              1.5
+            ]
+          }
+        }
+      },
+      "name": "SubmergedContrast0.25",
+      "uuid": "c4000000000000000000000000000bc3"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.3,
+              3,
+              0.3
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              4.7,
+              1.75,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                4.7,
+                1.75,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.3,
+              3,
+              0.3
+            ]
+          }
+        }
+      },
+      "name": "ReflectionReferencePost",
+      "uuid": "c4000000000000000000000000000bc4"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 200,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 60
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              4.75,
+              8.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                4.75,
+                8.0
+              ]
+            },
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "ConcaveCutoutCamera",
+      "uuid": "c3000000000000000000000000000003"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": true,
+          "boundary": {
+            "bottomDepthMetres": 1.8,
+            "cutouts": [
+              [
+                [
+                  -2,
+                  -1
+                ],
+                [
+                  -2,
+                  0.5
+                ],
+                [
+                  -0.5,
+                  0.5
+                ],
+                [
+                  -0.5,
+                  -1
+                ]
+              ]
+            ],
+            "outer": [
+              [
+                -4,
+                -3
+              ],
+              [
+                4,
+                -3
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                3
+              ],
+              [
+                -4,
+                3
+              ]
+            ],
+            "poolSizeMetres": [
+              8.0,
+              6.0
+            ],
+            "waterlineMetres": 0.25,
+            "yawRadians": 0.0
+          },
+          "preset": 0,
+          "priority": 0,
+          "schemaVersion": 1
+        }
+      },
+      "name": "ConcaveCutoutWater",
+      "uuid": "c2000000000000000000000000000003"
+    }
+  ]
+}

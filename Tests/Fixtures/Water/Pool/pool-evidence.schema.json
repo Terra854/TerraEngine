@@ -1,0 +1,798 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pool native behavioral support evidence (not synthetic acceptance)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "fixtureFamily",
+    "fixtureId",
+    "status",
+    "runNonce",
+    "host",
+    "adapter",
+    "installation",
+    "frames",
+    "samples",
+    "events",
+    "checks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "fixtureFamily": {
+      "const": "water-pool-behavior-evidence-v1"
+    },
+    "fixtureId": {
+      "enum": [
+        "pool-plunge",
+        "pool-swimming",
+        "pool-concave-cutout",
+        "pool-underwater-exits",
+        "pool-still-reflection"
+      ]
+    },
+    "status": {
+      "enum": [
+        "Unverified",
+        "Observed",
+        "Failed"
+      ]
+    },
+    "runNonce": {
+      "type": "string",
+      "minLength": 1
+    },
+    "host": {
+      "enum": [
+        "SceneView",
+        "EditorGameView",
+        "ExportedRuntime",
+        "EditorAuthoring",
+        "CpuContract"
+      ]
+    },
+    "adapter": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "deviceUuid",
+            "vendorId",
+            "deviceId"
+          ],
+          "properties": {
+            "deviceUuid": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "vendorId": {
+              "type": "integer"
+            },
+            "deviceId": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "installation": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_./-]+$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "frameId",
+          "publicationIndex",
+          "settingsRevision",
+          "projectGeneration",
+          "playGeneration",
+          "rendererGeneration",
+          "backendGeneration",
+          "sceneGeneration",
+          "bodyObjectId",
+          "bodyObjectGeneration",
+          "bodyComponentGeneration",
+          "bodyAuthoredRevision",
+          "waterPublicationRevision",
+          "waterEpoch",
+          "waterTick",
+          "waterPhaseSeconds",
+          "cameraId",
+          "cameraObjectGeneration",
+          "cameraComponentGeneration",
+          "cameraBindingGeneration",
+          "viewLifetimeGeneration",
+          "poseSequence",
+          "viewOrigin",
+          "rasterTargetGeneration",
+          "displayTargetGeneration",
+          "processingTargetGeneration",
+          "rasterExtent",
+          "outputExtent",
+          "sampleCount",
+          "aaMode",
+          "upscalingMode",
+          "vrsEnabled",
+          "sourceCommandSerial",
+          "submissionSerial",
+          "coveringFenceEpoch",
+          "completionSerial",
+          "queueAccepted",
+          "completed",
+          "imageStage",
+          "sourceEncoding",
+          "deliveredEncoding",
+          "backendReadback",
+          "deterministicFallback",
+          "capture",
+          "effectiveControls",
+          "underwaterState",
+          "cameraPose"
+        ],
+        "properties": {
+          "frameId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "publicationIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "settingsRevision": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "projectGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "playGeneration": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "rendererGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "backendGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "sceneGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "bodyObjectId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "bodyObjectGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "bodyComponentGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "bodyAuthoredRevision": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterPublicationRevision": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterEpoch": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterTick": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "waterPhaseSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cameraId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "cameraObjectGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "cameraComponentGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "cameraBindingGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "viewLifetimeGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "poseSequence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "viewOrigin": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cell",
+              "offsetMetres"
+            ],
+            "properties": {
+              "cell": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  "y": {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  },
+                  "z": {
+                    "type": "string",
+                    "pattern": "^(0|-?[1-9][0-9]*)$"
+                  }
+                }
+              },
+              "offsetMetres": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "rasterTargetGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "displayTargetGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "processingTargetGeneration": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rasterExtent": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "outputExtent": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "sampleCount": {
+            "enum": [
+              1,
+              4
+            ]
+          },
+          "aaMode": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "upscalingMode": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "vrsEnabled": {
+            "type": "boolean"
+          },
+          "sourceCommandSerial": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "submissionSerial": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "coveringFenceEpoch": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "completionSerial": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "queueAccepted": {
+            "const": true
+          },
+          "completed": {
+            "const": true
+          },
+          "imageStage": {
+            "enum": [
+              "Raw",
+              "Processed",
+              "Composited",
+              "Legacy"
+            ]
+          },
+          "sourceEncoding": {
+            "enum": [
+              "Linear",
+              "Srgb"
+            ]
+          },
+          "deliveredEncoding": {
+            "enum": [
+              "Linear",
+              "Srgb"
+            ]
+          },
+          "backendReadback": {
+            "const": true
+          },
+          "deterministicFallback": {
+            "const": false
+          },
+          "capture": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_./-]+$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "effectiveControls": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_./-]+$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "underwaterState": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "classification",
+              "nativeEffectRecorded",
+              "nativeEffectCompleted"
+            ],
+            "properties": {
+              "classification": {
+                "enum": [
+                  "Above",
+                  "Wet",
+                  "SideDry",
+                  "BottomDry",
+                  "CutoutDry",
+                  "BoundaryBand"
+                ]
+              },
+              "nativeEffectRecorded": {
+                "type": "boolean"
+              },
+              "nativeEffectCompleted": {
+                "type": "boolean"
+              },
+              "effectOwner": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "cameraPose": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "canonicalPosition",
+              "transformRevision",
+              "viewFloat32",
+              "projectionFloat32"
+            ],
+            "properties": {
+              "canonicalPosition": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cell",
+                  "offsetMetres"
+                ],
+                "properties": {
+                  "cell": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "x",
+                      "y",
+                      "z"
+                    ],
+                    "properties": {
+                      "x": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "y": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      },
+                      "z": {
+                        "type": "string",
+                        "pattern": "^(0|-?[1-9][0-9]*)$"
+                      }
+                    }
+                  },
+                  "offsetMetres": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "transformRevision": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "viewFloat32": {
+                "type": "array",
+                "minItems": 16,
+                "maxItems": 16,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "projectionFloat32": {
+                "type": "array",
+                "minItems": 16,
+                "maxItems": 16,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sampleId",
+          "frameId",
+          "waterPublicationRevision",
+          "waterEpoch",
+          "waterTick",
+          "bodyObjectId",
+          "position",
+          "wet",
+          "querySucceeded"
+        ],
+        "properties": {
+          "sampleId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "frameId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterPublicationRevision": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterEpoch": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterTick": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "bodyObjectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "wet": {
+            "type": "boolean"
+          },
+          "querySucceeded": {
+            "const": true
+          },
+          "surfaceHeightMetres": {
+            "type": "number"
+          },
+          "normal": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "currentMetresPerSecond": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "visibleSurfaceWitness": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_./-]+$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "wet": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "surfaceHeightMetres",
+                "normal",
+                "currentMetresPerSecond"
+              ],
+              "properties": {
+                "bodyObjectId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "bodyObjectId": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "waterEpoch",
+          "waterTick",
+          "bodyObjectId",
+          "kind",
+          "nativeOwnerProof"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterEpoch": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "waterTick": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "bodyObjectId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "kind": {
+            "enum": [
+              "AppliedImpulse",
+              "OutgoingPacket",
+              "ReflectedPacket",
+              "StoppedSource",
+              "Ripple",
+              "Foam",
+              "Retired"
+            ]
+          },
+          "nativeOwnerProof": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_./-]+$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "reason",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "Unverified",
+              "Observed",
+              "Failed"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_./-]+$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

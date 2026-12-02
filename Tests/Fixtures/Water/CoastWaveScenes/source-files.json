@@ -1,0 +1,345 @@
+{
+  "files": [
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial0.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial0.tmat.meta",
+      "sha256": "002d521108154c7cbfdfdb1779b31416c8a264364dda08b8b98caf22ead47d4a"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial1.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial1.tmat.meta",
+      "sha256": "368893146c572a91a578328b6f94d1fd5bd7ac7e4cf41cee7f8e56b03edd3be0"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial2.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial2.tmat.meta",
+      "sha256": "73afe6ff5ceab05c92c44ec9dcb2bce9b53a9af393636626bc21c6afc6d09c9f"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial3.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial3.tmat.meta",
+      "sha256": "4534f15210326864a7d216ab3e66b9e725e6af08d5d03823405765c24d9371e6"
+    },
+    {
+      "bytes": 475,
+      "path": "project/Assets/CoastUnitBox.obj",
+      "sha256": "f3699d334196602dbdc87c183c15677c83af54f3b743f4a1dbba81e8aa136d77"
+    },
+    {
+      "bytes": 197,
+      "path": "project/Assets/CoastUnitBox.obj.meta",
+      "sha256": "2fdb9b4d69b202d7abe3a6aef70279b7e5eb90e983473a17283c4076d60e199f"
+    },
+    {
+      "bytes": 2008,
+      "path": "project/Assets/LakeShoreRing.obj",
+      "sha256": "c7dfd91058aa49f511fa82481d6e4e6eb46aa66f6ba08ad90d127ca7dcaf5476"
+    },
+    {
+      "bytes": 199,
+      "path": "project/Assets/LakeShoreRing.obj.meta",
+      "sha256": "32e8407a813677e981118b49373107c175728fc675371dcc9299cee44e62e1cc"
+    },
+    {
+      "bytes": 7313,
+      "path": "project/Assets/Scenes/CoastWave-ambient-still-control-Disabled.tescene",
+      "sha256": "f9d7ce9819f43df996e69e112f5c6e7b2a8283eb574671a0d17c6b500464333b"
+    },
+    {
+      "bytes": 7303,
+      "path": "project/Assets/Scenes/CoastWave-ambient-still-control.tescene",
+      "sha256": "6b6b13e73da9f60d8f489f460e668564d78d7f1315b9adf337c4b8c0a128ee69"
+    },
+    {
+      "bytes": 6344,
+      "path": "project/Assets/Scenes/CoastWave-deep-long-Disabled.tescene",
+      "sha256": "80a72767beeda0c8fe2054067ad7c855c10f499b41d56191ce27dbb1f5c047d2"
+    },
+    {
+      "bytes": 6334,
+      "path": "project/Assets/Scenes/CoastWave-deep-long.tescene",
+      "sha256": "db94d0a16dacb110e85c3d5417662e9e14dbef40ac7bbb1b02204696bcf02665"
+    },
+    {
+      "bytes": 6345,
+      "path": "project/Assets/Scenes/CoastWave-deep-short-Disabled.tescene",
+      "sha256": "399ebe2b991684f1ef33cc93cba03c9bc05bde871a26e1dbfae37f16d1c3541b"
+    },
+    {
+      "bytes": 6335,
+      "path": "project/Assets/Scenes/CoastWave-deep-short.tescene",
+      "sha256": "ec3869a398e92d06654cdd1ca3e9b3888eef3c62cacdcbc647000afd49ce7ea9"
+    },
+    {
+      "bytes": 6747,
+      "path": "project/Assets/Scenes/CoastWave-shore-normal-control-Disabled.tescene",
+      "sha256": "c262f28ed38b385e12b9acfdaeda36316fd06efbaa5d8131f15b403733a4159d"
+    },
+    {
+      "bytes": 6737,
+      "path": "project/Assets/Scenes/CoastWave-shore-normal-control.tescene",
+      "sha256": "d18748f9745f8e01bdfcaf4e78a3896f18417a85d427d11636b3863f3cc03357"
+    },
+    {
+      "bytes": 7610,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-breakers-Disabled.tescene",
+      "sha256": "885fa4c22c75d7b551269d7253a4146fd4d15405ccf6042a277d8d6950ef28ee"
+    },
+    {
+      "bytes": 7600,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-breakers.tescene",
+      "sha256": "21a766fb19260b7154c763e1c8ce7936cb7fc983195fba6fe06eec2cf99b093d"
+    },
+    {
+      "bytes": 7312,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-calm-Disabled.tescene",
+      "sha256": "52e77c5ae7a2864fd46c808b37bd8888fb311c95af848f6d99794a628dd29c53"
+    },
+    {
+      "bytes": 7291,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-calm-unlinked-Disabled.tescene",
+      "sha256": "4660aaf9ba95c805c4e9e4bf035a0e702f5a54d2685983419b02b546be17cb4b"
+    },
+    {
+      "bytes": 7281,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-calm-unlinked.tescene",
+      "sha256": "9c705787161a7041f7d8c5eca7e7b97e26459c9ce416f6a892759574a0f6899c"
+    },
+    {
+      "bytes": 7302,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-calm.tescene",
+      "sha256": "4e5cbec3a2aa9b5ed8c450d31e413112c9e1e7354ad19f87a929d096a8336aa5"
+    },
+    {
+      "bytes": 7312,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-windy-Disabled.tescene",
+      "sha256": "1a8b99994c67da29a546d99293c7a9cfba0bffe594dbd62330306d17013c52b3"
+    },
+    {
+      "bytes": 7302,
+      "path": "project/Assets/Scenes/CoastWave-shore-oblique-windy.tescene",
+      "sha256": "ba5f1719ee0086b5b67f812d65c9e3f74b20e9913116e50b2b8f48b0ddad255b"
+    },
+    {
+      "bytes": 924,
+      "path": "project/Assets/ShallowBeach.obj",
+      "sha256": "8dd1b3c46c3207c9caa0cfb4a49735595001286548963265d230ae8ec62b583d"
+    },
+    {
+      "bytes": 197,
+      "path": "project/Assets/ShallowBeach.obj.meta",
+      "sha256": "683abb50fee4e8fd7cab4de5b5d852d44658604e2ba75031106fb708cb757aa1"
+    },
+    {
+      "bytes": 534358,
+      "path": "project/Assets/ShoreCrossX.tewaterdepth",
+      "sha256": "1e0335750473339ae5865d1a1d2fe5b793b2b3dec2ed899332ea6b84f5231647"
+    },
+    {
+      "bytes": 577,
+      "path": "project/BuildProfiles/CoastWave-ambient-still-control-Disabled.json",
+      "sha256": "18c4e8543c887b27e5e7bd291df63d573cb834814983eb5d2d86ef4e8abbe918"
+    },
+    {
+      "bytes": 541,
+      "path": "project/BuildProfiles/CoastWave-ambient-still-control.json",
+      "sha256": "cf93eaa32fea7af981caf5a4867f8cc2761f1ce136c018df3ee43e23ee6aa3a9"
+    },
+    {
+      "bytes": 529,
+      "path": "project/BuildProfiles/CoastWave-deep-long-Disabled.json",
+      "sha256": "40ef6a498bca0a1856b6374997e80293ad5b8263bec34e90c7bcfa1bf4e47a83"
+    },
+    {
+      "bytes": 493,
+      "path": "project/BuildProfiles/CoastWave-deep-long.json",
+      "sha256": "ce9651b20864bb9892bf05dfb6e59e1bea87ff814e7652a4d836304529a52d07"
+    },
+    {
+      "bytes": 533,
+      "path": "project/BuildProfiles/CoastWave-deep-short-Disabled.json",
+      "sha256": "268249e6b79a9440c758accdf57618d33739d1ab5b76969cb78a4cd4c2e61a52"
+    },
+    {
+      "bytes": 497,
+      "path": "project/BuildProfiles/CoastWave-deep-short.json",
+      "sha256": "ccd589c9e43338dfad654b8fe24078ba8437f1ad36b631aa20fceed3923300dd"
+    },
+    {
+      "bytes": 573,
+      "path": "project/BuildProfiles/CoastWave-shore-normal-control-Disabled.json",
+      "sha256": "c8fd66854ad84e578fe6f2787271650b68d85b194cd7eb087757f616b0ba7637"
+    },
+    {
+      "bytes": 537,
+      "path": "project/BuildProfiles/CoastWave-shore-normal-control.json",
+      "sha256": "78c7a4c7c25cc17e3b700844241b10c1388d663174d7745d2afa1cc2bb4b0fb7"
+    },
+    {
+      "bytes": 597,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-breakers-Disabled.json",
+      "sha256": "efab7e72cc20ee1deecff7f377c238c75a6408a7ce46fc2f0563cfd66e312b39"
+    },
+    {
+      "bytes": 561,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-breakers.json",
+      "sha256": "59ab78842eacc2e53f01713f22806d8606b3de2a51e8ea4230095c54b595e20f"
+    },
+    {
+      "bytes": 565,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-calm-Disabled.json",
+      "sha256": "8bd64cc923dccd186f39542cf25e883c4cabd6ebbe36c2ce66d5bec5fd308b6d"
+    },
+    {
+      "bytes": 601,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-calm-unlinked-Disabled.json",
+      "sha256": "b4668d7fb3efe9e7866f12e86367099397da8edea1ccaf8954dfe43389549739"
+    },
+    {
+      "bytes": 565,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-calm-unlinked.json",
+      "sha256": "655699def1e3263b476397d218451f59d1b81c404724bbc21004ecafb38e50af"
+    },
+    {
+      "bytes": 529,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-calm.json",
+      "sha256": "26913bfc940a44a88e1849c52d50449d5146a3d43e3d1983a0c322ffd6bfe410"
+    },
+    {
+      "bytes": 569,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-windy-Disabled.json",
+      "sha256": "a7e5e2bf433cae0220a1575dfaa226c7ee0ef268db5e487bad1525b144822932"
+    },
+    {
+      "bytes": 533,
+      "path": "project/BuildProfiles/CoastWave-shore-oblique-windy.json",
+      "sha256": "3c2a6e020e827257db20c2fcad5796fc75332c03b87751407b104e1024d7578e"
+    },
+    {
+      "bytes": 163,
+      "path": "project/game.json",
+      "sha256": "2d8a2b9d62ab23450363da4bcca154d79d8b3f54ec60df6f219c72e9035521b1"
+    },
+    {
+      "bytes": 61,
+      "path": "project/ProjectSettings/ProjectSettings.terra",
+      "sha256": "de0d8ac06f0a90562d9cc24434dd3ddea0ace19552ed6bd3871b43ec2b5cfd48"
+    },
+    {
+      "bytes": 1195,
+      "path": "Reference/asset-link-after-import.recipe.json",
+      "sha256": "8dfbd00cc973604689c260d54bec2637cc5b7092cbddebc6e5b260f6f9ec6aad"
+    },
+    {
+      "bytes": 534358,
+      "path": "Reference/Assets/ShoreCrossX.tewaterdepth",
+      "sha256": "1e0335750473339ae5865d1a1d2fe5b793b2b3dec2ed899332ea6b84f5231647"
+    },
+    {
+      "bytes": 948,
+      "path": "Reference/breaker-controls.json",
+      "sha256": "444292dd676aaec0096b8d7ee50cfde08a035698bb5a9ec3eeebce94d2421f62"
+    },
+    {
+      "bytes": 668,
+      "path": "Reference/calm-windy-controls.json",
+      "sha256": "e793fe62aa2a3971fbf6addb2c881cd87c8b9f6209f30d79b3820f1de84a8f02"
+    },
+    {
+      "bytes": 3313,
+      "path": "Reference/camera-references.json",
+      "sha256": "b0110d48c257da6c8dbd38fa46309283ed755080fc8a80433d9199a230384c57"
+    },
+    {
+      "bytes": 1469,
+      "path": "Reference/Components/ambient-still-control.WaterBodyComponent.json",
+      "sha256": "7b2db7ca7fce161d03c96627d03940af9d7a36a871d503f4ee092955ae6a6104"
+    },
+    {
+      "bytes": 842,
+      "path": "Reference/Components/deep-long.WaterBodyComponent.json",
+      "sha256": "39096104615a238b08935fc85df9485bcdf25484346aca7b19ffe63a09d7e91f"
+    },
+    {
+      "bytes": 842,
+      "path": "Reference/Components/deep-short.WaterBodyComponent.json",
+      "sha256": "ff5e4cff391205851b54f85d35afbae4ec9cca2d3250816f0f5ab1c939c0e8d3"
+    },
+    {
+      "bytes": 1056,
+      "path": "Reference/Components/shore-normal-control.WaterBodyComponent.json",
+      "sha256": "8c06afabff49d785b1da915260a307d8cbb55fd72246aee0180b0f22e49930db"
+    },
+    {
+      "bytes": 1537,
+      "path": "Reference/Components/shore-oblique-breakers.WaterBodyComponent.json",
+      "sha256": "bb8841f3b8b413bd1c1f8eb40b69b07975ca690812bc357a89323fb23f174fdb"
+    },
+    {
+      "bytes": 1471,
+      "path": "Reference/Components/shore-oblique-calm.WaterBodyComponent.json",
+      "sha256": "02c797dbe289133ff10a58ca943879ee9fb5b7665c7eef79bd8ba58ae72bbb65"
+    },
+    {
+      "bytes": 1470,
+      "path": "Reference/Components/shore-oblique-windy.WaterBodyComponent.json",
+      "sha256": "f403a90c174e74bff1b15a187dcb50cab7402847b57a4c678f83c2bc2ffb87c6"
+    },
+    {
+      "bytes": 1512,
+      "path": "Reference/deep-isolation-controls.json",
+      "sha256": "877eebcdb8d35a5d01c252543e125512276299d30247ff498d284d9356f3ca6b"
+    },
+    {
+      "bytes": 1149,
+      "path": "Reference/depth-profile-controls.json",
+      "sha256": "ac0b579820a37cbb315a383bef70116058b519d71cde1f25fa12a9b97f2829b4"
+    },
+    {
+      "bytes": 2937,
+      "path": "Reference/five-crest-marks.json",
+      "sha256": "2ac04023329459b6d9c6b522b647d4d555152bb5695c465abd849525487dea88"
+    },
+    {
+      "bytes": 6156,
+      "path": "Reference/fixture-manifest.json",
+      "sha256": "311a8b0e41a7a08cc401d0e96d5fc375bf2f33f4bd8f1dffba0bd6677d1c6567"
+    },
+    {
+      "bytes": 5790,
+      "path": "Reference/OriginalCoastOceanScene.tescene",
+      "sha256": "bd52ecf66103bd7da091ab82b2dcd9b4deec031fd100f38ed4fea6b25c528509"
+    },
+    {
+      "bytes": 4705,
+      "path": "Reference/README.md",
+      "sha256": "426eb24d208c31eb22d71022209a8a443291f924395a7c5dc56aa951dcc64b6e"
+    },
+    {
+      "bytes": 29223,
+      "path": "scene-manifest.json",
+      "sha256": "bd09000abfc32972b7d2a9539e078632f2d231adf05abab59b8cf88e57830ca0"
+    }
+  ],
+  "schemaVersion": 1
+}

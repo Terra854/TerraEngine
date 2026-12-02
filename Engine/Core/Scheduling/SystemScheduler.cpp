@@ -220,7 +220,9 @@ namespace TerraEngine::Scheduling {
 			{ "Scripting", 40, true, false, false, true, "Gameplay script execution and managed runtime updates." },
 			{ "Locomotion", 42, true, true, false, false, "Captured character inputs, bounded worker preparation, and protected authority publication before animation." },
 			{ "Animation", 45, true, true, false, false, "Controller authority, worker evaluation planning, and protected physics handoff." },
+			{ "WaterPrepare", 47, true, true, false, false, "Protected water capture, worker boundary preparation, and generation-checked input adoption." },
 			{ "Physics", 50, true, true, false, true, "Fixed-step physics snapshot, preparation, simulation, and protected publication." },
+			{ "WaterPublication", 54, true, true, false, false, "Retained water publication following Physics output ownership." },
 			{ "AnimationPresentation", 55, true, true, false, false, "Current-step physics mapping and immutable animation presentation publication." },
 			{ "Audio", 58, true, true, false, false, "Audio authoring snapshot, worker-safe voice preparation, and protected provider commit." },
 			{ "UI", 60, true, false, false, false, "Runtime UI layout and CPU-side UI data." },
@@ -309,6 +311,16 @@ namespace TerraEngine::Scheduling {
 			{ "Audio playback bindings", "Captured scene/object/component attachment identities.", "Workers receive immutable full-width binding observations." },
 			{ "Audio pending Play reservations", "Admission-ordered engine playback identities awaiting application.", "Controls freeze their predecessor at admission and never rebind later." },
 			{ "SceneMutationQueue", "Deferred structural scene mutation requests.", "Feeds deferred entity/component mutation in Part 3." },
+			{ "WaterBodyAuthoringSnapshots", "Leased copied authored WaterBody values.", "Protected scene/scripting capture; worker-safe immutable reads." },
+			{ "WaterBodyAuthoringRequests", "Bounded copied authored body edits.", "After Scripting prepares actual managed transactions." },
+			{ "WaterBodyAuthoringReceipts", "Exact body scene transaction results.", "Committed authoring is separate from simulation." },
+			{ "WaterBodyImpulseRequests", "Bounded typed local Water impulses.", "WaterPrepare joins exact resources before Physics." },
+			{ "WaterBodyImpulseReceipts", "Actual adopted local impulse completions.", "Only accepted native roots may report Applied." },
+			{ "WaterSourceAuthoringSnapshots", "Copied, leased WaterSource authoring at protected scene and scripting boundaries.", "Managed source reads retain immutable rows." },
+			{ "WaterRuntimeReadAccess", "Protected runtime eligibility of the copied Water publication.", "Scene and Play replacement revoke managed access before the next sample." },
+			{ "WaterPreparedEffects", "Detached foam and crest preparation for exact completed water states.", "The protected Water boundary adopts a matching immutable owner." },
+			{ "WaterSourceAuthoringRequests", "Bounded copied managed WaterSource requests.", "The After Scripting boundary admits exact scene transactions." },
+			{ "WaterSourceAuthoringReceipts", "Actual scene transaction results for managed WaterSource requests.", "A committed authored value is independent of provider emission." },
 			{ "PostProcessAuthoringRequestQueue", "Exact camera authoring commands from managed code and the editor.", "Admitted on the protected render capture boundary." },
 			{ "PostProcessAuthoringSceneReceipts", "Typed scene transaction completion for profile assignments.", "Consumed before the next render capture." },
 			{ "PostProcessAuthoringPublications", "Prepared and effective post-process authoring roots per camera view.", "Updated after matching native render recording." },
@@ -357,6 +369,18 @@ namespace TerraEngine::Scheduling {
 			{ "PhysicsEventSubscriptions", "Data-only event subscription snapshot and filters.", "Snapshotted before protected event publication." },
 			{ "PhysicsEventPackets", "Immutable ordered bounded event packet history.", "Published only after participant generation revalidation." },
 			{ "PhysicsPublishedSnapshots", "Immutable body, command, event, query, debug, and diagnostic publications.", "Swapped only after sorted publication completes." },
+			{ "WaterCapture", "Copied water body identities, boundaries, and canonical poses.", "Protected capture reads the scene; workers use the copies." },
+			{ "WaterPrepared0", "Water boundary partition zero.", "Joined before input adoption." },
+			{ "WaterPrepared1", "Water boundary partition one.", "Joined before input adoption." },
+			{ "WaterPrepared2", "Water boundary partition two.", "Joined before input adoption." },
+			{ "WaterPrepared3", "Water boundary partition three.", "Joined before input adoption." },
+			{ "WaterAcceptedInput", "Complete, generation-checked surface candidate.", "Retained privately until post-Physics publication." },
+			{ "WaterPhysicsRuntimeInput", "Detached Water owner and exact tick preparation input.", "Protected Water preparation submits the immutable packet before Physics plans." },
+			{ "WaterPhysicsValidatedInput", "Water runtime input revalidated against the scene and resources.", "Protected Physics command preparation checks the retained guard before provider work." },
+			{ "WaterPhysicsCompleted", "Real provider tick completion and prepared Water root.", "Water adopts only the exact accepted root at its protected publication boundary." },
+			{ "WaterPublication", "Immutable current and previous surface states.", "Copied owners survive replacement. Scene and clock changes invalidate the previous state." },
+			{ "WaterPreviewRequests", "Bounded typed local Water preview impulses.", "Protected capture consumes copies and schedules detached preparation when needed." },
+			{ "WaterPreviewReceipts", "Copied terminal Water preview outcomes.", "Only successful surface publication proves a simulation step applied an impulse." },
 			{ "RagdollPhysicsQueue", "Typed generation-qualified animation-to-physics ragdoll requests.", "Drained only by the protected Physics command boundary; worker producers never mutate the live Jolt world." },
 			{ "RagdollPhysicsSnapshots", "Immutable current-step ragdoll pose snapshots copied from physics authority.", "Published after provider work completes and consumed by animation presentation with exact generations." },
 			{ "RagdollPhysicsResults", "Immutable accepted or rejected ragdoll command results.", "Published atomically with the protected ragdoll request batch outcome." },
@@ -1347,6 +1371,18 @@ namespace TerraEngine::Scheduling {
 				|| (physicsPublicationState.active && physicsPublicationPending);
 			workload.reads = { "SceneMutationQueue" };
 			workload.writes = { "SceneMutationQueue" };
+			if (point.name == "After Scene" || point.name == "After Scripting")
+			{
+				workload.reads.insert(workload.reads.end(), {"ObjectManager", "SceneGraph"});
+				workload.reads.push_back("WaterPublication");
+				workload.writes.insert(workload.writes.end(), {"WaterSourceAuthoringSnapshots", "WaterBodyAuthoringSnapshots", "WaterRuntimeReadAccess"});
+			}
+			if (point.name == "After Scripting")
+			{
+				workload.reads.insert(workload.reads.end(), {"WaterSourceAuthoringRequests", "WaterBodyAuthoringRequests"});
+				workload.writes.insert(workload.writes.end(), {"WaterSourceAuthoringReceipts", "WaterBodyAuthoringReceipts"});
+			}
+
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 			// Only an opted-in Testing host owns fixture input at these existing
 			// barriers. Report its actual live resources in frame diagnostics.

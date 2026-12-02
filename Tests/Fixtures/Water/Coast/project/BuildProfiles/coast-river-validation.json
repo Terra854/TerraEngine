@@ -1,0 +1,18 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "coast-river-validation",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/CurvedRiver-Disabled.tescene"
+  ],
+  "name": "coast-river-validation",
+  "outputDirectory": "Builds/coast-river-validation",
+  "platform": "windows",
+  "startupScene": "Scenes/CurvedRiver.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

@@ -7,6 +7,7 @@
 #include "VulkanContext.h"
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 #include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#include "Tests/Support/Water/WaterPerformanceReadiness.h"
 #endif
 
 #define VOLK_IMPLEMENTATION
@@ -1304,9 +1305,16 @@ void VulkanContext::BeginFrame() {
 	// Capture target completion before any subsequent reset or acquire failure
 	// can recycle a fence handle. Runtime waited all slots; editor waited one.
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// The successful wait above covers the exact runtime fences even when dry
+	// 1x rendering owns no post-process target or validation color readback.
+	if (!impl->editorMode) {
+		TerraEngine::TestSupport::WaterPerformance::Completed(impl->device, impl->inFlightFences,
+			impl->renderSessionGeneration, impl->backendResourceGeneration);
+	}
 	// The normal Game image can be captured with all post-processing disabled.
 	// Its readback owns this fence independently of any post-process target.
-	if (impl->gameViewGraphicsCapture) {
+	if (impl->gameViewGraphicsCapture || std::ranges::any_of(impl->waterTemporalBoundaryCaptures,
+		[](const auto& capture) { return bool(capture.pair); })) {
 		if (impl->editorMode) {
 			impl->CompleteGameViewGraphicsCapture(impl->currentFrame, impl->inFlightFences[impl->currentFrame]);
 		} else {

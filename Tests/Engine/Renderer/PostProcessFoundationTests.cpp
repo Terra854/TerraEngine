@@ -6,6 +6,7 @@
 #include "Renderer/GraphicsSettings/GraphicsSettingsController.h"
 #include "Renderer/Graph/RenderGraph.h"
 #include "Renderer/Graph/RenderFramePublication.h"
+#include "Renderer/Graph/PostProcessPresentationSettings.h"
 #include "Renderer/RenderSystem.h"
 #include "Renderer/RHI/Vulkan/VulkanPostProcessTargets.h"
 #include "Renderer/RHI/Vulkan/VulkanPostProcessPasses.h"
@@ -185,6 +186,31 @@ namespace TerraEngine::Tests
 			target.view = GraphicsViewIdentity{RenderViewType::Game, outputId, 8u};
 			return target;
 		}
+
+		// Model an attached Temporal profile plus a distinct accepted preview root.
+		struct PresentationSettingsFixture
+		{
+			Renderer::RenderFrameSnapshot frame;
+			Renderer::RenderFrameViewRequest view{RenderOutputKind::GameView,RenderViewType::Game,{640,360},2};
+			std::shared_ptr<GraphicsSettingsSnapshot> game=std::make_shared<GraphicsSettingsSnapshot>();
+			std::shared_ptr<GraphicsSettingsSnapshot> authored=std::make_shared<GraphicsSettingsSnapshot>();
+			std::shared_ptr<GraphicsSettingsSnapshot> preview;
+			std::shared_ptr<PostProcessAuthoringFrame> owner=std::make_shared<PostProcessAuthoringFrame>();
+			GraphicsCameraTarget camera;
+			PresentationSettingsFixture()
+			{
+				game->lifecycle={1,2,3,4};frame.graphicsSettings=game;frame.graphicsSettingsLifecycle=game->lifecycle;
+				camera.cameraId[0]=9;camera.sceneGeneration=1;camera.objectLifetimeGeneration=2;camera.componentGeneration=3;camera.bindingGeneration=4;
+				frame.graphicsCameraIdentities={camera};authored->lifecycle=game->lifecycle;
+				authored->target={GraphicsScope::Camera,camera,GraphicsViewIdentity{RenderViewType::Game,2,5,RenderOutputKind::GameView}};
+				authored->values={{GraphicsSettingId::AntiAliasingMode,std::uint32_t(0)},{GraphicsSettingId::UpscalingMode,std::uint32_t(1)},{GraphicsSettingId::InternalResolutionScale,.5f}};
+				authored->customPostProcessStages=3;owner->target=authored->target;owner->lifecycle=game->lifecycle;owner->settings=authored;
+				frame.cameraPostProcessAuthoring={owner};frame.cameraGraphicsSettings={authored};frame.publishedGraphicsCameraViews={{authored->target,640,360}};
+				preview=std::make_shared<GraphicsSettingsSnapshot>(*authored);
+				preview->values={{GraphicsSettingId::AntiAliasingMode,std::uint32_t(1)},{GraphicsSettingId::UpscalingMode,std::uint32_t(0)},{GraphicsSettingId::InternalResolutionScale,1.0f}};
+				frame.gameViewGraphicsSettings=preview;Renderer::BindGraphicsCameraViewProvenance(view,frame,camera);
+			}
+		};
 	}
 
 	void RegisterPostProcessFoundationTests(TestRegistry& registry)
@@ -1199,6 +1225,21 @@ namespace TerraEngine::Tests
 				"The fixed native-extent path must remain unavailable for an unimplemented scaling combination.");
 		});
 
+		registry.Add("Renderer.PostProcess.Foundation.IdentityProcessedImageSharesRetainedRaw", [](TestContext& context) {
+			using namespace Renderer::Vulkan;
+			// Only copied metadata/pointer identity is inspected. No fake native
+			// handle is passed to Vulkan and no GPU acceptance is inferred.
+			PostProcessTargetBundle target;
+			context.Expect(!ReadPostProcessProcessedImage(target),"Missing pass owner cannot select a processed image.");
+			target.passes=std::make_shared<PostProcessPassResources>();target.processingImageCount=2;
+			target.passes->processedUsesRaw=true;
+			context.Expect(ReadPostProcessProcessedImage(target)==&target.sceneColor,"Certified identity uses the same retained physical raw source for Processed.");
+			target.passes->processedUsesRaw=false;target.passes->finalProcessingImage=1;
+			context.Expect(ReadPostProcessProcessedImage(target)==&target.processing[1],"Actual AA/color/custom outputs keep their separate planned processed image.");
+			target.processingImageCount=1;
+			context.Expect(!ReadPostProcessProcessedImage(target),"Invalid prepared image index cannot silently fall back to Raw.");
+		});
+
 		registry.Add("Renderer.PostProcess.Foundation.CaptureStageRequiresAcceptedCurrentPublication", [](TestContext& context) {
 			using namespace Renderer::Vulkan;
 			// Opaque tokens exercise the copied metadata comparison only. This case
@@ -1418,5 +1459,67 @@ namespace TerraEngine::Tests
 				&& fixture.controller.Snapshot() == original && !fixture.controller.HasPendingWork(),
 				"An ordinary live request cannot attach new resource qualification or partially change effective settings.");
 		});
+		registry.Add("Renderer.PostProcess.Foundation.PresentationPreservesFinalPreviewOverAuthoredTemporal",[](TestContext& c){
+			PresentationSettingsFixture f;Renderer::RenderViewPresentationInput presentation;Renderer::BindPostProcessPresentationSettings(f.frame,f.view,presentation);
+			c.Expect(presentation.graphicsSettings==f.preview,"Sealed presentation must retain the exact final preview/managed AA root, including explicit upscaling Off.");
+			c.Expect(presentation.graphicsSettings==Renderer::SelectGraphicsSettingsForView(f.frame,f.view),"Graph planning and native presentation must consume the same immutable settings pointer.");
+			c.Expect(presentation.graphicsAuthoring==f.owner&&presentation.graphicsAuthoring->settings==f.authored&&presentation.graphicsSettings->customPostProcessStages==3,"Attached effect ownership survives independently from the final selected preview values.");
+		});
+		registry.Add("Renderer.PostProcess.Foundation.PresentationWithoutPreviewKeepsAuthoring",[](TestContext& c){
+			PresentationSettingsFixture f;f.frame.gameViewGraphicsSettings.reset();Renderer::RenderViewPresentationInput presentation;
+			Renderer::BindPostProcessPresentationSettings(f.frame,f.view,presentation);
+			c.Expect(presentation.graphicsSettings==f.authored&&presentation.graphicsAuthoring==f.owner,"Ordinary authored camera selection remains intact when no preview applies.");
+		});
+		registry.Add("Renderer.PostProcess.Foundation.PresentationRejectsStaleAuthoringOwner",[](TestContext& c){
+			PresentationSettingsFixture f;f.owner->lifecycle.backendResourceGeneration++;Renderer::RenderViewPresentationInput presentation;presentation.graphicsAuthoring=f.owner;
+			Renderer::BindPostProcessPresentationSettings(f.frame,f.view,presentation);
+			c.Expect(presentation.graphicsSettings==f.preview&&!presentation.graphicsAuthoring,"A stale authoring owner cannot replace final values or remain attached through cached presentation reuse.");
+		});
+		registry.Add("Renderer.PostProcess.Foundation.RuntimePresentationNeverConsumesEditorPreview",[](TestContext& c){
+			PresentationSettingsFixture f;f.view.outputKind=RenderOutputKind::MainRuntimeView;auto runtime=std::make_shared<GraphicsSettingsSnapshot>(*f.authored);
+				runtime->target.view->outputKind=RenderOutputKind::MainRuntimeView;auto owner=std::make_shared<PostProcessAuthoringFrame>(*f.owner);owner->target=runtime->target;owner->settings=runtime;
+				f.frame.cameraPostProcessAuthoring.push_back(owner);f.frame.cameraGraphicsSettings.push_back(runtime);f.frame.publishedGraphicsCameraViews.push_back({runtime->target,640,360});
+				Renderer::BindGraphicsCameraViewProvenance(f.view,f.frame,f.camera);Renderer::RenderViewPresentationInput presentation;Renderer::BindPostProcessPresentationSettings(f.frame,f.view,presentation);
+				c.Expect(presentation.graphicsSettings==runtime&&presentation.graphicsAuthoring==owner,"Standalone authored settings and effect owners remain isolated from editor preview intent.");
+		});
+		registry.Add("Renderer.PostProcess.Foundation.RuntimeStartupPendingRequiresExactPreparedOwner", [](TestContext& context) {
+			PresentationSettingsFixture fixture;
+			Renderer::RenderViewPresentationInput actual;
+			actual.output.kind = RenderOutputKind::MainRuntimeView;
+			actual.output.outputId = 2; actual.output.diagnosticsView = RenderViewType::Game;
+			fixture.authored->target.view->outputKind = RenderOutputKind::MainRuntimeView;
+			fixture.owner->target = fixture.authored->target;
+			actual.graphicsCamera = fixture.camera; actual.graphicsView = fixture.authored->target.view;
+			fixture.authored->postProcessResourceGeneration = fixture.authored->lifecycle.backendResourceGeneration;
+			context.Expect(!Renderer::HasPreparedRuntimePostProcessOwner(actual, fixture.owner, fixture.game->lifecycle),
+				"A pending first camera has no native settings or authoring owner; black present cannot admit it.");
+			actual.graphicsAuthoring = fixture.owner; actual.graphicsSettings = fixture.authored;
+			context.Expect(Renderer::HasPreparedRuntimePostProcessOwner(actual, fixture.owner, fixture.game->lifecycle),
+				"The exact revalidated prepared owner may admit the first authored camera draw.");
+			actual.graphicsSettings = std::make_shared<GraphicsSettingsSnapshot>(*fixture.authored);
+			context.Expect(!Renderer::HasPreparedRuntimePostProcessOwner(actual, fixture.owner, fixture.game->lifecycle),
+				"Equal copied values cannot substitute for the prepared immutable resource owner.");
+		});
+		registry.Add("Renderer.PostProcess.Foundation.RuntimeStartupRejectsStaleResourceAndViewOwners", [](TestContext& context) {
+			PresentationSettingsFixture fixture;
+			Renderer::RenderViewPresentationInput actual;
+			actual.output.kind = RenderOutputKind::MainRuntimeView;
+			actual.output.outputId = 2; actual.output.diagnosticsView = RenderViewType::Game;
+			fixture.authored->target.view->outputKind = RenderOutputKind::MainRuntimeView;
+			fixture.owner->target = fixture.authored->target;
+			actual.graphicsCamera = fixture.camera; actual.graphicsView = fixture.authored->target.view;
+			actual.graphicsAuthoring = fixture.owner; actual.graphicsSettings = fixture.authored;
+			context.Expect(!Renderer::HasPreparedRuntimePostProcessOwner(actual, fixture.owner, fixture.game->lifecycle),
+				"A prepared CPU profile without an actual native certificate remains pending.");
+			fixture.authored->postProcessResourceGeneration = fixture.game->lifecycle.backendResourceGeneration;
+			actual.graphicsView->lifetimeGeneration++;
+			context.Expect(!Renderer::HasPreparedRuntimePostProcessOwner(actual, fixture.owner, fixture.game->lifecycle),
+				"A replaced private viewport cannot inherit another target's prepared resource owner.");
+			actual.graphicsView = fixture.authored->target.view;
+			auto newer = fixture.game->lifecycle; newer.backendResourceGeneration++;
+			context.Expect(!Renderer::HasPreparedRuntimePostProcessOwner(actual, fixture.owner, newer),
+				"Backend replacement invalidates the old startup candidate before recording.");
+		});
+
 	}
 }

@@ -287,6 +287,56 @@ set(ENGINE_SOURCES
 	Engine/Scene/SceneManager.cpp
 	Engine/Scene/Serializer.cpp
 	Engine/Scene/PostProcessVolumeComponent.cpp
+	Engine/Components/WaterBodyComponent.cpp
+	Engine/Components/WaterInteractionComponent.cpp
+	Engine/Components/WaterSourceComponent.cpp
+	Engine/Water/WaterBoundary.cpp
+	Engine/Water/WaterDisturbance.cpp
+	Engine/Water/WaterDisturbanceMeshTopology.cpp
+	Engine/Water/WaterPoolBoundary.cpp
+	Engine/Water/WaterPoolResourcePreparation.cpp
+	Engine/Water/WaterPresets.cpp
+	Engine/Water/WaterOutdoorBoundary.cpp
+	Engine/Water/WaterOutdoorPreparation.cpp
+	Engine/Water/WaterOceanBoundary.cpp
+	Engine/Water/WaterShoreDepth.cpp
+	Engine/Water/WaterWavePreparation.cpp
+	Engine/Water/WaterWaveSampling.cpp
+	Engine/Water/WaterWaveAuthoring.cpp
+	Engine/Water/WaterWaveField.cpp
+	Engine/Water/WaterWaveMesh.cpp
+	Engine/Water/WaterShoreDepthAsset.cpp
+	Engine/Renderer/Frame/WaterOceanViewPreparation.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterOceanShape.cpp
+	Engine/Water/WaterFoam.cpp
+	Engine/Water/WaterSurfaceSampling.cpp
+	Engine/Water/WaterSystem.cpp
+	Engine/Water/WaterRuntimeOwner.cpp
+	Engine/Water/WaterActorInput.cpp
+	Engine/Water/WaterStillPoolSweep.cpp
+	Engine/Water/WaterKinematicContact.cpp
+	Engine/Water/WaterDynamicContact.cpp
+	Engine/Water/WaterPiecewiseContact.cpp
+	Engine/Water/WaterNativeContactPublication.cpp
+	Engine/Water/WaterInteraction.cpp
+	Engine/Water/WaterInteractionFoam.cpp
+	Engine/Water/WaterContactImpulse.cpp
+	Engine/Water/WaterContactSubcellIngress.cpp
+	Engine/Water/WaterFrozenPoolContact.cpp
+	Engine/Water/WaterActorForceFactory.cpp
+	Engine/Water/WaterRigidActorObserver.cpp
+	Engine/Water/WaterSource.cpp
+	Engine/Water/WaterSourceRuntime.cpp
+	Engine/Water/WaterSourceProviderQuery.cpp
+	Engine/Water/WaterSourceFrozenPool.cpp
+	Engine/Water/WaterSourceSubcellIngress.cpp
+	Engine/Water/WaterCrestFoam.cpp
+	Engine/Water/WaterBreakers.cpp
+	Engine/Water/WaterFoamLogical.cpp
+	Engine/Water/WaterWaveEffectsPublication.cpp
+	Engine/Water/WaterPhysicsStep.cpp
+	Engine/Water/WaterQuality.cpp
+	Engine/Renderer/Frame/WaterViewPreparation.cpp
 	Engine/Scene/SpatialIndex.cpp
 	Engine/Input/InputSystem.cpp
 	Engine/Input/GLFW/GlfwInputBackend.cpp
@@ -407,6 +457,19 @@ set(ENGINE_SOURCES
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessCustomImages.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessCustomView.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessPasses.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterPass.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterUpload.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterEffectPreparation.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterEffectPass.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterContactFrame.cpp
+	Engine/Renderer/RHI/Vulkan/WaterContactRenderPreparation.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterSpillPipeline.cpp
+	Engine/Renderer/RHI/Vulkan/WaterSpillGeometry.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterStaging.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterHistory.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterHistoryPlan.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanWaterHistoryIntegration.cpp
+	Engine/Renderer/RHI/Vulkan/VulkanPhysicalDeviceFacts.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessExposure.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessBloom.cpp
 	Engine/Renderer/RHI/Vulkan/VulkanPostProcessTone.cpp
@@ -439,6 +502,18 @@ set(ENGINE_SOURCES
 	Engine/DotNet/DotNetHost.cpp
 	Engine/Scripting/ScriptingSystem.cpp
 	Engine/Scripting/ScriptGlue.cpp
+	Engine/Scripting/WaterSourceManagedHost.cpp
+	Engine/Scripting/WaterSourceManagedDecode.cpp
+	Engine/Scripting/WaterSourceManagedRequests.cpp
+	Engine/Scripting/WaterSourceManagedSnapshots.cpp
+	Engine/Scripting/WaterSourceManagedStore.cpp
+	Engine/Scripting/WaterBodyImpulseShape.cpp
+	Engine/Scripting/WaterBodyManagedEdits.cpp
+	Engine/Scripting/WaterBodyManagedHost.cpp
+	Engine/Scripting/WaterBodyManagedImpulse.cpp
+	Engine/Scripting/WaterBodyManagedRuntime.cpp
+	Engine/Scripting/WaterBodyManagedSnapshots.cpp
+	Engine/Scripting/WaterBodyManagedStore.cpp
 	Engine/UI/UIStyle.cpp
 	Engine/UI/UIElement.cpp
 	Engine/UI/UIParser.cpp
@@ -739,6 +814,18 @@ target_compile_definitions(TerraEnginePhysicsJoltRuntime
 		TERRAENGINE_SHARED
 		TERRAENGINE_ENGINE_BUILD
 )
+# The optional dynamic Water observer depends on the vendored Jolt job graph.
+# If the provider changes, keep normal physics running and withhold trajectory
+# observations until its phase ordering has been checked again.
+set(terraengine_jolt_step_source "${CMAKE_CURRENT_SOURCE_DIR}/External/JoltPhysics/Jolt/Physics/PhysicsSystem.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${terraengine_jolt_step_source}")
+file(READ "${terraengine_jolt_step_source}" terraengine_jolt_step_layout)
+string(REPLACE "\r\n" "\n" terraengine_jolt_step_layout "${terraengine_jolt_step_layout}")
+string(SHA256 terraengine_jolt_step_digest "${terraengine_jolt_step_layout}")
+if(terraengine_jolt_step_digest STREQUAL "92e02351c2fa33296a00adf19216882ade439a767788badfae5afd5d20bf8b15")
+	target_compile_definitions(TerraEnginePhysicsJoltRuntime PRIVATE TERRAENGINE_JOLT_OBSERVED_STEP_JOBS)
+endif()
+unset(terraengine_jolt_step_layout)
 target_link_libraries(TerraEnginePhysicsJoltRuntime PRIVATE Jolt)
 if(MSVC)
 	target_compile_options(TerraEnginePhysicsJoltRuntime PRIVATE /FS /bigobj)
@@ -1102,6 +1189,13 @@ target_compile_definitions(TerraEngine-Engine
 
 if(BUILD_TESTING)
 	# Restrict fault controls to installed correctness-enabled engine builds.
+	# Linked Testing binaries share WaterPublication's layout. The observer
+	# code and its fault controls remain private to the Testing engine target.
+	target_compile_definitions(TerraEngine-Engine PUBLIC TERRAENGINE_TEST_WATER_PUBLICATION_LAYOUT=1)
+	# These static libraries compile into the engine and include the same Water
+	# types. They do not inherit compile definitions from their final consumer.
+	target_compile_definitions(TerraEnginePhysicsRuntime PRIVATE TERRAENGINE_TEST_WATER_PUBLICATION_LAYOUT=1)
+	target_compile_definitions(TerraEngineLocomotionRuntime PRIVATE TERRAENGINE_TEST_WATER_PUBLICATION_LAYOUT=1)
 	target_compile_definitions(TerraEngine-Engine PRIVATE
 		TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION=1
 		TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION=1)
@@ -1116,7 +1210,21 @@ if(BUILD_TESTING)
 		Tests/Support/PostProcessing/GameViewGraphicsNativeEvidence.cpp
 		Tests/Support/PostProcessing/GameViewPerformanceTelemetry.cpp
 		Tests/Support/PostProcessing/GameViewGraphicsCapture.cpp
-		Tests/Support/PostProcessing/RuntimePrecedenceEvidence.cpp)
+		Tests/Support/PostProcessing/RuntimePrecedenceEvidence.cpp
+		Tests/Support/Water/WaterEdgeWitness.cpp
+		Tests/Support/Water/WaterFineRateMask.cpp
+		Tests/Support/Water/WaterFineRateScope.cpp
+		Tests/Support/Water/WaterTemporalEventAnchor.cpp
+		Tests/Support/Water/WaterPerformanceReadiness.cpp
+		Tests/Support/Water/WaterVisibleDepthNormalWitness.cpp
+		Tests/Support/Water/WaterVisibleDepthNormalNativeStage.cpp
+		Tests/Support/Water/WaterVisibleDepthNormalScope.cpp
+		Tests/Support/Water/WaterVisibleDepthNormalResult.cpp
+		Tests/Support/Water/WaterCoastMeasurements.cpp
+		Tests/Support/Water/WaterWaveEnvelopeMeasurements.cpp
+		Tests/Support/Water/WaterEventCoverage.cpp
+		Tests/Support/Water/WaterVisibleDepthNormalProbe.cpp
+		Tests/Support/Water/WaterPoolPreviewProbe.cpp)
 	if(WIN32)
 		target_link_libraries(TerraEngine-Engine PRIVATE bcrypt)
 	endif()
@@ -1887,6 +1995,7 @@ target_include_directories(TerraEngine-ExportSupport
 target_compile_features(TerraEngine-ExportSupport PUBLIC cxx_std_20)
 target_compile_definitions(TerraEngine-ExportSupport
 	PRIVATE
+		$<$<BOOL:${BUILD_TESTING}>:TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION=1>
 		XXH_STATIC_LINKING_ONLY
 		ZSTD_STATIC_LINKING_ONLY
 )
@@ -1974,6 +2083,13 @@ add_executable(TerraEngine-Editor
 	Editor/TerraEngine-Editor/Framework/EditorWindow.cpp
 	Editor/TerraEngine-Editor/Windows/HierarchyWindow.cpp
 	Editor/TerraEngine-Editor/Windows/InspectorWindow.cpp
+	Editor/TerraEngine-Editor/Windows/WaterAuthoringHandles.cpp
+	Editor/TerraEngine-Editor/Windows/WaterAuthoringControls.cpp
+	Editor/TerraEngine-Editor/Windows/WaterOutdoorAuthoringControls.cpp
+	Editor/TerraEngine-Editor/Windows/WaterWaveAuthoringControls.cpp
+	Editor/TerraEngine-Editor/Windows/WaterQualityControls.cpp
+	Editor/TerraEngine-Editor/Windows/WaterInteractionSourceControls.cpp
+	Editor/TerraEngine-Editor/Windows/WaterOutdoorAuthoringHandles.cpp
 	Editor/TerraEngine-Editor/Windows/ProjectBrowserWindow.cpp
 	Editor/TerraEngine-Editor/Windows/GameViewWindow.cpp
 	Editor/TerraEngine-Editor/Windows/SceneViewOrientationWidget.cpp
@@ -2465,6 +2581,10 @@ file(REMOVE
 	\"\${postprocess_out_dir}/HiZMsaa4Seed.comp.spv\"
 	\"\${postprocess_out_dir}/TemporalResolve16.comp.spv\"
 	\"\${postprocess_out_dir}/TemporalResolve32.comp.spv\"
+	\"\${postprocess_out_dir}/TemporalResolveWater16.comp.spv\"
+	\"\${postprocess_out_dir}/TemporalResolveWater32.comp.spv\"
+	\"\${postprocess_out_dir}/TemporalResolveWaterCurrent16.comp.spv\"
+	\"\${postprocess_out_dir}/TemporalResolveWaterCurrent32.comp.spv\"
 	\"\${postprocess_out_dir}/LensPresentation.frag.spv\"
 	\"\${postprocess_out_dir}/VolumetricFog.frag.spv\"
 	\"\${postprocess_out_dir}/OutputDither.frag.spv\"
@@ -2767,6 +2887,10 @@ foreach(color_shader IN ITEMS
 	\"HiZMsaa4Seed|HiZMsaa4Seed|comp|cs_6_0|main|TERRAENGINE_SHADER_DEFAULT=1\"
 	\"TemporalResolve|TemporalResolve16|comp|cs_6_0|main|TERRAENGINE_SHADER_DEFAULT=1\"
 	\"TemporalResolve|TemporalResolve32|comp|cs_6_0|main|TEMPORAL_OUTPUT_RGBA32F=1\"
+	\"TemporalResolve|TemporalResolveWater16|comp|cs_6_0|main|TEMPORAL_WATER_COVERAGE=1\"
+	\"TemporalResolve|TemporalResolveWater32|comp|cs_6_0|main|TEMPORAL_OUTPUT_RGBA32F=1,TEMPORAL_WATER_COVERAGE=1\"
+	\"TemporalResolve|TemporalResolveWaterCurrent16|comp|cs_6_0|main|TEMPORAL_CURRENT_ONLY_FALLBACK=1\"
+	\"TemporalResolve|TemporalResolveWaterCurrent32|comp|cs_6_0|main|TEMPORAL_OUTPUT_RGBA32F=1,TEMPORAL_CURRENT_ONLY_FALLBACK=1\"
 	\"LensPresentation|LensPresentation|frag|ps_6_0|PSMain|TERRAENGINE_SHADER_DEFAULT=1\"
 	\"VolumetricFog|VolumetricFog|frag|ps_6_0|PSMain|TERRAENGINE_SHADER_DEFAULT=1\"
 	\"OutputDither|OutputDither|frag|ps_6_0|PSMain|TERRAENGINE_SHADER_DEFAULT=1\"
@@ -3055,6 +3179,267 @@ if(NOT compile_grid_ps EQUAL 0)
     message(FATAL_ERROR \"Failed to compile SceneViewGrid.frag.spv during install\")
 endif()
 
+# Water uses the same native mesh and fragment pipeline in the editor and
+# player. Compile both into the normal runtime shader snapshot.
+set(water_src_dir \"${CMAKE_SOURCE_DIR}/Engine/Shaders/Water\")
+set(water_out_dir \"\${shader_stage_root}/Water\")
+file(MAKE_DIRECTORY \"\${water_out_dir}\")
+foreach(water_stage IN ITEMS mesh frag)
+	if(water_stage STREQUAL \"mesh\")
+		set(water_profile ms_6_5)
+	else()
+		set(water_profile ps_6_0)
+	endif()
+	foreach(water_shader IN ITEMS WaterSurface WaterStream WaterContact)
+		execute_process(
+			COMMAND \"\${DXC_PATH}\" -T \"\${water_profile}\" -E main
+				-spirv -fspv-target-env=vulkan1.3 -I \"\${postprocess_src_dir}\"
+				-Fo \"\${water_out_dir}/\${water_shader}.\${water_stage}.spv\"
+				\"\${water_src_dir}/\${water_shader}.\${water_stage}.hlsl\"
+			RESULT_VARIABLE compile_water_shader)
+		if(NOT compile_water_shader EQUAL 0)
+			message(FATAL_ERROR \"Failed to compile \${water_shader}.\${water_stage}\")
+		endif()
+	endforeach()
+endforeach()
+
+# Spilling crests use a separate optional mesh layout. Keep its finite
+# color and motion shader variants together in every runtime installation.
+foreach(water_spill_variant IN ITEMS \"SurfaceSpill|mesh|ms_6_5\" \"SurfaceSpillOptics|frag|ps_6_0\")
+	string(REPLACE \"|\" \";\" spill_fields \"\${water_spill_variant}\")
+	list(GET spill_fields 0 spill_name)
+	list(GET spill_fields 1 spill_stage)
+	list(GET spill_fields 2 spill_profile)
+	execute_process(COMMAND \"\${DXC_PATH}\" -T \"\${spill_profile}\" -E main -spirv -fspv-target-env=vulkan1.3
+		-I \"\${postprocess_src_dir}\" -Fo \"\${water_out_dir}/Water\${spill_name}.\${spill_stage}.spv\"
+		\"\${water_src_dir}/Water\${spill_name}.\${spill_stage}.hlsl\" RESULT_VARIABLE compile_water_spill)
+	if(NOT compile_water_spill EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile Water\${spill_name}.\${spill_stage}\")
+	endif()
+endforeach()
+
+# Production transient coverage is compiled independently of Testing; only a
+# real current/prior Water obligation selects it in the native camera recorder.
+foreach(water_history_samples IN ITEMS 1 4)
+	if(water_history_samples EQUAL 4)
+		set(water_history_msaa 1)
+	else()
+		set(water_history_msaa 0)
+	endif()
+	execute_process(COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+		-I \"\${postprocess_src_dir}\" -D \"WATER_HISTORY_MSAA=\${water_history_msaa}\"
+		-Fo \"\${water_out_dir}/WaterHistoryCoverage\${water_history_samples}.frag.spv\"
+		\"\${water_src_dir}/WaterHistoryCoverage.frag.hlsl\" RESULT_VARIABLE compile_water_history)
+	if(NOT compile_water_history EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile native Water history coverage\")
+	endif()
+	execute_process(COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+		-D \"WATER_HISTORY_MSAA=\${water_history_msaa}\"
+		-Fo \"\${water_out_dir}/WaterHistoryEffects\${water_history_samples}.frag.spv\"
+		\"\${water_src_dir}/WaterHistoryEffects.frag.hlsl\" RESULT_VARIABLE compile_water_history_effects)
+	if(NOT compile_water_history_effects EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile native Water effect history coverage\")
+	endif()
+endforeach()
+execute_process(COMMAND \"\${DXC_PATH}\" -T cs_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+	-Fo \"\${water_out_dir}/WaterHistory.comp.spv\" \"\${water_src_dir}/WaterHistory.comp.hlsl\"
+	RESULT_VARIABLE compile_water_history)
+if(NOT compile_water_history EQUAL 0)
+	message(FATAL_ERROR \"Failed to compile native Water history normalization\")
+endif()
+
+# Motion keeps the camera's actual coverage. The four-sample variants write
+# sample zero so velocity matches the depth and identity resolves.
+foreach(water_motion_variant IN ITEMS \"Total|0|0\" \"TotalSampleZero|0|1\" \"Camera|1|0\" \"CameraSampleZero|1|1\")
+	string(REPLACE \"|\" \";\" water_motion_fields \"\${water_motion_variant}\")
+	list(GET water_motion_fields 0 water_motion_name)
+	list(GET water_motion_fields 1 water_camera_only)
+	list(GET water_motion_fields 2 water_sample_zero)
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\" -D WATER_MOTION_PASS=1
+			-D \"WATER_CAMERA_ONLY=\${water_camera_only}\" -D \"WATER_SAMPLE_ZERO=\${water_sample_zero}\"
+			-Fo \"\${water_out_dir}/WaterMotion\${water_motion_name}.frag.spv\"
+			\"\${water_src_dir}/WaterSurface.frag.hlsl\"
+		RESULT_VARIABLE compile_water_motion)
+	if(NOT compile_water_motion EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile WaterMotion\${water_motion_name}.frag\")
+	endif()
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\" -D \"WATER_CAMERA_ONLY=\${water_camera_only}\"
+			-D \"WATER_SAMPLE_ZERO=\${water_sample_zero}\"
+			-Fo \"\${water_out_dir}/WaterSpillMotion\${water_motion_name}.frag.spv\"
+			\"\${water_src_dir}/WaterSurfaceSpillMotion.frag.hlsl\"
+		RESULT_VARIABLE compile_water_spill_motion)
+	if(NOT compile_water_spill_motion EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile WaterSpillMotion\${water_motion_name}.frag\")
+	endif()
+endforeach()
+
+# Optical color uses immutable opaque inputs. The dedicated normal compute
+# leaves the active camera depth and original scene color intact.
+foreach(optics_variant IN ITEMS \"SurfaceOptics|frag|ps_6_0\" \"Optics|comp|cs_6_0\")
+	string(REPLACE \"|\" \";\" optics_fields \"\${optics_variant}\")
+	list(GET optics_fields 0 optics_name)
+	list(GET optics_fields 1 optics_stage)
+	list(GET optics_fields 2 optics_profile)
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T \"\${optics_profile}\" -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\" -Fo \"\${water_out_dir}/Water\${optics_name}.\${optics_stage}.spv\"
+			\"\${water_src_dir}/Water\${optics_name}.\${optics_stage}.hlsl\"
+		RESULT_VARIABLE compile_water_optics)
+	if(NOT compile_water_optics EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile Water\${optics_name}.\${optics_stage}\")
+	endif()
+endforeach()
+
+
+# The optional Ocean shader families have different native shape arithmetic.
+# The original finite family keeps its bytecode and target compatibility.
+foreach(ocean_shape IN ITEMS \"Ocean|0\" \"OceanRectangle|1\")
+	string(REPLACE \"|\" \";\" ocean_fields \"\${ocean_shape}\")
+	list(GET ocean_fields 0 ocean_name)
+	list(GET ocean_fields 1 ocean_rectangles)
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\"
+			-D TERRAENGINE_WATER_OCEAN_SHAPES=1 -D \"TERRAENGINE_WATER_OCEAN_RECTANGLES=\${ocean_rectangles}\"
+			-Fo \"\${water_out_dir}/Water\${ocean_name}Surface.frag.spv\"
+			\"\${water_src_dir}/WaterSurfaceOptics.frag.hlsl\"
+		RESULT_VARIABLE compile_water_ocean)
+	if(NOT compile_water_ocean EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile Water\${ocean_name}Surface.frag\")
+	endif()
+	# Spill normals share the mesh ABI, but optics must retain the same Ocean
+	# shape marker and exclusion arithmetic as the commissioned base surface.
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\"
+			-D TERRAENGINE_WATER_OCEAN_SHAPES=1 -D \"TERRAENGINE_WATER_OCEAN_RECTANGLES=\${ocean_rectangles}\"
+			-Fo \"\${water_out_dir}/Water\${ocean_name}SurfaceSpillOptics.frag.spv\"
+			\"\${water_src_dir}/WaterSurfaceSpillOptics.frag.hlsl\"
+		RESULT_VARIABLE compile_water_ocean_spill)
+	if(NOT compile_water_ocean_spill EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile Water\${ocean_name}SurfaceSpillOptics.frag\")
+	endif()
+	foreach(ocean_volume IN ITEMS \"1Multiply|0|0\" \"1Scatter|0|1\" \"4Multiply|1|0\" \"4Scatter|1|1\")
+		string(REPLACE \"|\" \";\" ocean_volume_fields \"\${ocean_volume}\")
+		list(GET ocean_volume_fields 0 ocean_volume_name)
+		list(GET ocean_volume_fields 1 ocean_volume_msaa)
+		list(GET ocean_volume_fields 2 ocean_volume_scatter)
+		execute_process(
+			COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+				-D TERRAENGINE_WATER_OCEAN_SHAPES=1 -D \"TERRAENGINE_WATER_OCEAN_RECTANGLES=\${ocean_rectangles}\"
+				-D \"WATER_VOLUME_MSAA=\${ocean_volume_msaa}\" -D \"WATER_VOLUME_ADD_SCATTER=\${ocean_volume_scatter}\"
+				-Fo \"\${water_out_dir}/Water\${ocean_name}Volume\${ocean_volume_name}.frag.spv\"
+				\"\${water_src_dir}/WaterVolume.frag.hlsl\"
+			RESULT_VARIABLE compile_water_ocean_volume)
+		if(NOT compile_water_ocean_volume EQUAL 0)
+			message(FATAL_ERROR \"Failed to compile Water\${ocean_name}Volume\${ocean_volume_name}.frag\")
+		endif()
+	endforeach()
+endforeach()
+
+# Underwater coverage reuses the native fullscreen mesh. Keep sample-specific
+# depth and blend variants in the same runtime closure as the Water surface.
+execute_process(
+	COMMAND \"\${DXC_PATH}\" -T ms_6_5 -E main -spirv -fspv-target-env=vulkan1.3
+		-Fo \"\${water_out_dir}/WaterVolume.mesh.spv\"
+		\"\${postprocess_src_dir}/PostProcessFullscreen.mesh.hlsl\"
+	RESULT_VARIABLE compile_water_volume_mesh)
+if(NOT compile_water_volume_mesh EQUAL 0)
+	message(FATAL_ERROR \"Failed to compile WaterVolume.mesh\")
+endif()
+foreach(volume_variant IN ITEMS \"1Multiply|0|0\" \"1Scatter|0|1\" \"4Multiply|1|0\" \"4Scatter|1|1\")
+	string(REPLACE \"|\" \";\" volume_fields \"\${volume_variant}\")
+	list(GET volume_fields 0 volume_name)
+	list(GET volume_fields 1 volume_msaa)
+	list(GET volume_fields 2 volume_scatter)
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+			-D \"WATER_VOLUME_MSAA=\${volume_msaa}\" -D \"WATER_VOLUME_ADD_SCATTER=\${volume_scatter}\"
+			-Fo \"\${water_out_dir}/WaterVolume\${volume_name}.frag.spv\"
+			\"\${water_src_dir}/WaterVolume.frag.hlsl\"
+		RESULT_VARIABLE compile_water_volume)
+	if(NOT compile_water_volume EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile WaterVolume\${volume_name}.frag\")
+	endif()
+endforeach()
+
+# A Testing-only compute observer reads the real four-sample integer target.
+# The normal AA resolve and the production Water shader set stay independent.
+if(${BUILD_TESTING})
+	file(MAKE_DIRECTORY \"\${water_out_dir}/Validation\")
+	# The observer reads the original single-sample native Water draw.
+	foreach(visible_variant IN ITEMS \"WaterVisibleDepthNormal|frag|ps_6_0\" \"WaterVisibleDepthNormalSpill|frag|ps_6_0\" \"WaterVisibleDepthNormalCollect|comp|cs_6_0\")
+		string(REPLACE \"|\" \";\" visible_fields \"\${visible_variant}\")
+		list(GET visible_fields 0 visible_name)
+		list(GET visible_fields 1 visible_stage)
+		list(GET visible_fields 2 visible_profile)
+		execute_process(COMMAND \"\${DXC_PATH}\" -T \"\${visible_profile}\" -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\" -D WATER_WITNESS_MSAA=0
+			-Fo \"\${water_out_dir}/Validation/\${visible_name}1.\${visible_stage}.spv\"
+			\"\${water_src_dir}/Validation/\${visible_name}.\${visible_stage}.hlsl\" RESULT_VARIABLE compile_water_visible)
+		if(NOT compile_water_visible EQUAL 0)
+			message(FATAL_ERROR \"Failed to compile the Water depth and normal observer\")
+		endif()
+	endforeach()
+	# Match the shader family of the retained Ocean pipeline, including its
+	# real exclusion coverage. These wrappers are absent from production builds.
+	foreach(rectangles IN ITEMS 0 1)
+		set(ocean_witness WaterVisibleDepthNormalOcean1)
+		if(rectangles)
+			set(ocean_witness WaterVisibleDepthNormalOceanRectangles1)
+		endif()
+		execute_process(COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\" -D WATER_WITNESS_MSAA=0 -D \"TERRAENGINE_WATER_OCEAN_RECTANGLES=\${rectangles}\"
+			-Fo \"\${water_out_dir}/Validation/\${ocean_witness}.frag.spv\"
+			\"\${water_src_dir}/Validation/WaterVisibleDepthNormalOcean.frag.hlsl\" RESULT_VARIABLE compile_water_visible_ocean)
+		if(NOT compile_water_visible_ocean EQUAL 0)
+			message(FATAL_ERROR \"Failed to compile the Ocean depth and normal observer\")
+		endif()
+		# Preserve the actual spill full-normal family without changing a normal draw.
+		set(ocean_spill_witness WaterVisibleDepthNormalOceanSpill1)
+		if(rectangles)
+			set(ocean_spill_witness WaterVisibleDepthNormalOceanRectanglesSpill1)
+		endif()
+		execute_process(COMMAND \"\${DXC_PATH}\" -T ps_6_0 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\" -D WATER_WITNESS_MSAA=0 -D \"TERRAENGINE_WATER_OCEAN_RECTANGLES=\${rectangles}\"
+			-Fo \"\${water_out_dir}/Validation/\${ocean_spill_witness}.frag.spv\"
+			\"\${water_src_dir}/Validation/WaterVisibleDepthNormalOceanSpill.frag.hlsl\" RESULT_VARIABLE compile_water_visible_ocean_spill)
+		if(NOT compile_water_visible_ocean_spill EQUAL 0)
+			message(FATAL_ERROR \"Failed to compile the Ocean spill depth and normal observer\")
+		endif()
+	endforeach()
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T cs_6_0 -E main -spirv -fspv-target-env=vulkan1.2
+			-Fo \"\${water_out_dir}/Validation/WaterIdentitySamples.comp.spv\"
+			\"\${water_src_dir}/Validation/WaterIdentitySamples.comp.hlsl\"
+		RESULT_VARIABLE compile_water_sample_witness)
+	if(NOT compile_water_sample_witness EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile the Water sample identity observer\")
+	endif()
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T ps_6_4 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\"
+			-Fo \"\${water_out_dir}/Validation/WaterSurfaceRateWitness.frag.spv\"
+			\"\${water_src_dir}/Validation/WaterSurfaceRateWitness.frag.hlsl\"
+		RESULT_VARIABLE compile_water_rate_witness)
+	if(NOT compile_water_rate_witness EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile the Water fragment-rate observer\")
+	endif()
+	execute_process(
+		COMMAND \"\${DXC_PATH}\" -T ps_6_4 -E main -spirv -fspv-target-env=vulkan1.3
+			-I \"\${postprocess_src_dir}\"
+			-Fo \"\${water_out_dir}/Validation/WaterSurfaceOpticsRateWitness.frag.spv\"
+			\"\${water_src_dir}/Validation/WaterSurfaceOpticsRateWitness.frag.hlsl\"
+		RESULT_VARIABLE compile_water_optics_rate_witness)
+	if(NOT compile_water_optics_rate_witness EQUAL 0)
+		message(FATAL_ERROR \"Failed to compile the Water optics fragment-rate observer\")
+	endif()
+endif()
+
 # Publish only after every compiler invocation has succeeded. file(COPY) updates
 # individual installed files without first removing the previous complete set,
 # so concurrent exports always retain every required shader path.
@@ -3099,6 +3484,15 @@ set(retired_shader_candidates
 	\"PostProcess/HiZMsaa4Seed.comp.spv\"
 	\"PostProcess/TemporalResolve16.comp.spv\"
 	\"PostProcess/TemporalResolve32.comp.spv\"
+	\"PostProcess/TemporalResolveWater16.comp.spv\"
+	\"PostProcess/TemporalResolveWater32.comp.spv\"
+	\"PostProcess/TemporalResolveWaterCurrent16.comp.spv\"
+	\"PostProcess/TemporalResolveWaterCurrent32.comp.spv\"
+	\"Water/WaterHistoryCoverage1.frag.spv\"
+	\"Water/WaterHistoryCoverage4.frag.spv\"
+	\"Water/WaterHistoryEffects1.frag.spv\"
+	\"Water/WaterHistoryEffects4.frag.spv\"
+	\"Water/WaterHistory.comp.spv\"
 	\"PostProcess/LensPresentation.frag.spv\"
 	\"PostProcess/VolumetricFog.frag.spv\"
 	\"PostProcess/OutputDither.frag.spv\"
@@ -3766,6 +4160,7 @@ endif()
 
 # Seal only after every runtime, test, shader and authored fixture install rule.
 if(BUILD_TESTING)
+	add_subdirectory(Tests/Tools/Water)
 	configure_file(cmake/WriteCorrectnessArtifactManifest.cmake.in
 		${CMAKE_CURRENT_BINARY_DIR}/WriteCorrectnessArtifactManifest.configured.cmake @ONLY)
 	file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/WriteCorrectnessArtifactManifest-$<CONFIG>.cmake

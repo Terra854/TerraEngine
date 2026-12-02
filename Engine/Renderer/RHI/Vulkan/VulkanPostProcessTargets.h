@@ -13,6 +13,10 @@
 
 namespace TerraEngine::Renderer::Vulkan
 {
+	struct WaterFrameResources;
+	struct WaterEffectFrame;
+	struct WaterVolumeFrame;
+	struct WaterHistoryFrame;
 	struct PostProcessPassResources;
 	struct CustomPostProcessImageSet;
 	// The full renderer lifetime prevents a newly opened view from reusing old
@@ -117,6 +121,18 @@ namespace TerraEngine::Renderer::Vulkan
 		VkCommandBuffer command = VK_NULL_HANDLE;
 		std::uint32_t frameSlot = 0;
 		bool submittedUnfenced = false;
+		// Typed water uploads survive accepted unfenced prefixes and exact fence epochs.
+		std::shared_ptr<const WaterFrameResources> waterFrame;
+		std::shared_ptr<const WaterVolumeFrame> waterVolume;
+		std::uint64_t waterSubmissionEpoch = 0;
+		std::shared_ptr<const WaterHistoryFrame> waterHistory;
+		// Only an actual camera writer publishes/clears current Water evidence.
+		std::uint64_t viewWriterFrameId = 0;
+		std::shared_ptr<const WaterEffectFrame> waterEffects;
+		// The same command can borrow a source stream and separate actor effects.
+		std::shared_ptr<const WaterEffectFrame> waterContacts;
+
+		[[nodiscard]] bool RetainsWaterWork() const noexcept { return waterFrame || waterVolume || waterHistory || waterEffects || waterContacts; }
 	};
 
 	struct PostProcessTargetBundle
@@ -143,6 +159,13 @@ namespace TerraEngine::Renderer::Vulkan
 		// Compatible pass owners retain framebuffers and pipelines that borrow the
 		// target views. Their destruction precedes image and descriptor teardown.
 		std::shared_ptr<PostProcessPassResources> passes;
+		// Updated only for actual successful queue admission, never record/discard.
+		std::shared_ptr<const WaterFrameResources> acceptedWaterFrame;
+		std::shared_ptr<const WaterVolumeFrame> acceptedWaterVolume;
+		std::shared_ptr<const WaterHistoryFrame> acceptedWaterHistory;
+		std::shared_ptr<const WaterEffectFrame> acceptedWaterEffects;
+		std::shared_ptr<const WaterEffectFrame> acceptedWaterContacts;
+		std::uint64_t acceptedWaterWriterFrameId = 0;
 		// Recorded and accepted unfenced scene work is retained independently of
 		// fences that may still be signaled from the previous frame-slot use.
 		std::vector<PostProcessTargetUse> pendingUses;
@@ -163,13 +186,32 @@ namespace TerraEngine::Renderer::Vulkan
 	};
 
 	inline bool RecordPostProcessTargetUse(PostProcessTargetBundle& target,
-		VkCommandBuffer command, std::uint32_t frameSlot) noexcept
+		VkCommandBuffer command, std::uint32_t frameSlot,
+		std::shared_ptr<const WaterFrameResources> waterFrame = {},
+		std::shared_ptr<const WaterVolumeFrame> waterVolume = {},
+		std::shared_ptr<const WaterHistoryFrame> waterHistory = {}, std::uint64_t viewWriterFrameId = 0,
+		std::shared_ptr<const WaterEffectFrame> waterEffects = {},
+		std::shared_ptr<const WaterEffectFrame> waterContacts = {}) noexcept
 	{
 		if (!command || frameSlot >= target.lastUseByFrame.size()) return false;
-		for (const auto& use : target.pendingUses)
-			if (use.command == command && use.frameSlot == frameSlot) return true;
+		for (auto& use : target.pendingUses)
+			if (use.command == command && use.frameSlot == frameSlot) {
+				if ((use.waterFrame && waterFrame && use.waterFrame != waterFrame) ||
+					(use.waterVolume && waterVolume && use.waterVolume != waterVolume)
+					|| (use.waterHistory && waterHistory && use.waterHistory != waterHistory)
+					|| (use.waterEffects && waterEffects && use.waterEffects != waterEffects)
+					|| (use.waterContacts && waterContacts && use.waterContacts != waterContacts)
+					|| (use.viewWriterFrameId && viewWriterFrameId && use.viewWriterFrameId != viewWriterFrameId)) return false;
+				if (!use.waterFrame) use.waterFrame = std::move(waterFrame);
+				if (!use.waterVolume) use.waterVolume = std::move(waterVolume);
+				if (!use.waterHistory) use.waterHistory = std::move(waterHistory);
+				if (!use.waterEffects) use.waterEffects = std::move(waterEffects);
+				if (!use.waterContacts) use.waterContacts = std::move(waterContacts);
+				if (!use.viewWriterFrameId) use.viewWriterFrameId = viewWriterFrameId;
+				return true;
+			}
 		try {
-			target.pendingUses.push_back({ command, frameSlot, false });
+			target.pendingUses.push_back({ command, frameSlot, false, std::move(waterFrame), std::move(waterVolume), 0, std::move(waterHistory), viewWriterFrameId, std::move(waterEffects), std::move(waterContacts) });
 			return true;
 		} catch (...) {
 			// Failure precedes native submission. The recorder must reject this

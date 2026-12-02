@@ -13,6 +13,7 @@
 #include "Renderer/Deformation/GpuDeformationPlan.h"
 #include "Core/Export.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsTypes.h"
+#include "Renderer/Frame/WaterViewPreparation.h"
 
 #include <atomic>
 #include <array>
@@ -29,6 +30,7 @@
 
 namespace TerraEngine::Renderer
 {
+	namespace Vulkan { struct WaterContactVisualState; }
 	inline constexpr std::size_t kRenderPublicationPageCapacity = 256u;
 	// Only backend compute/deformation ownership crosses the sealed publication
 	// boundary. Render-graph diagnostics, pass strings, and validation scratch stay
@@ -375,6 +377,14 @@ namespace TerraEngine::Renderer
 	{
 		RenderOutputRequest output{};
 		RenderReferenceFrame referenceFrame{};
+		// The view selects conservative indices into the sealed frame's water
+		// root. An empty selection does not require any water attachments.
+		std::vector<WaterViewPatch> waterPatches;
+		std::optional<WaterViewVolume> waterVolume;
+		[[nodiscard]] bool RequiresWaterStaging() const noexcept
+		{
+			return !waterPatches.empty() || waterVolume.has_value();
+		}
 		// Immutable authored pose and separate Scene owner revision. Neither is
 		// inferred later from matrices, statistics, or request admission.
 		std::uint64_t poseSequence = 0u;
@@ -613,6 +623,10 @@ namespace TerraEngine::Renderer
 		std::uint64_t backendResourceGeneration = 1u;
 		std::uint64_t sceneGeneration = 0u;
 		std::uint64_t animationPresentationGeneration = 0u;
+		Water::WaterPublication waterPublication;
+		// One sealed optical event set serves all cameras for this Water root.
+		std::shared_ptr<const Vulkan::WaterContactVisualState> waterContactVisual;
+		std::shared_ptr<const WaterVisibilityIdentityTable> waterVisibilityIdentityTable;
 		std::uint64_t expectedPreviousGeneration = 0u;
 		std::uint64_t generation = 0u;
 		std::shared_ptr<const RenderPersistentTopologyRoot> persistent;

@@ -52,6 +52,15 @@ namespace TerraEngine::Renderer::Vulkan
 	class TemporalViewFrameState;
 	struct TemporalViewResources;
 	struct ScaledCameraTargets;
+	struct WaterStagingResources;
+	struct WaterEffectPipeline;
+	enum class WaterEffectGeometryKind : std::uint8_t;
+	struct WaterPassPipeline;
+	struct WaterVolumePipeline;
+	struct WaterOpticsPipeline;
+	enum class OceanShapeMode : std::uint32_t;
+	struct WaterHistoryCameraCache;
+	struct MotionRasterPipeline;
 	struct ViewShadingRateResources;
 	struct PostProcessLookupImages;
 	struct PostProcessPassConfiguration;
@@ -76,6 +85,15 @@ namespace TerraEngine::Renderer::Vulkan
 		VkFormat destinationFormat = VK_FORMAT_UNDEFINED;
 		VkFormat depthFormat = VK_FORMAT_UNDEFINED;
 		bool runtimeDestination = false;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// Exact dry runtime HDR-route control, independent of Water resources.
+		bool forceHdrDiagnostic = false;
+#endif
+		// Visible water owns staging even when no post-processing setting is on.
+		bool waterStaging = false, waterMeshShaderEnabled = false, waterSampleShadingEnabled = false;
+		bool waterHistoryFragmentStoresEnabled = false;
+		std::uint64_t waterViewId = 0, waterSourceTargetGeneration = 0;
+		OceanShapeMode waterOceanFamily{};
 		bool usesVrs = false;
 		VkExtent2D vrsTexelSize{};
 		bool needsGrid = false;
@@ -223,11 +241,55 @@ namespace TerraEngine::Renderer::Vulkan
 		std::shared_ptr<TemporalViewFrameState> temporalFrameState;
 		std::shared_ptr<TemporalViewResources> temporalView;
 		std::shared_ptr<ScaledCameraTargets> scaledCamera;
+		std::shared_ptr<WaterStagingResources> waterStaging;
+		std::shared_ptr<WaterPassPipeline> waterPipeline;
+		// Optional finite spill family is cached on this exact native pass owner.
+		std::shared_ptr<WaterPassPipeline> waterSpillPipeline;
+		std::shared_ptr<MotionRasterPipeline> waterSpillMotion;
+		bool waterSpillRequested=false;
+		std::string waterSpillUnavailableReason;
+		std::shared_ptr<WaterEffectPipeline> waterEffectsPipeline;
+		bool waterEffectsRequested = false;
+		std::string waterEffectsUnavailableReason;
+		// Contacts use their own mesh shaders and lifetime, independently of streams.
+		std::shared_ptr<WaterEffectPipeline> waterContactsPipeline;
+		bool waterContactsRequested = false;
+		std::string waterContactsUnavailableReason;
+		std::shared_ptr<WaterVolumePipeline> waterVolumePipeline;
+		std::shared_ptr<WaterOpticsPipeline> waterOpticsPipeline;
+		OceanShapeMode waterOceanFamily{};
+		// Lazy native depth/pipeline cache; pristine dry views create none.
+		std::shared_ptr<WaterHistoryCameraCache> waterHistoryCache;
+		bool waterHistoryFragmentStoresEnabled = false;
+		std::uint64_t waterHistoryViewLifetime = 0;
+		std::shared_ptr<MotionRasterPipeline> waterMotion;
 		std::shared_ptr<PostProcessLookupImages> lookups;
 		std::uint32_t finalProcessingImage = 0u;
+		// Cold planning proves Raw and Processed are identical only when no
+		// stage advances the input image. Both semantic stages then retain the
+		// same immutable raw owner; no full-resolution identity copy is needed.
+		bool processedUsesRaw = false;
 		PostProcessOutputPublication output;
 		~PostProcessPassResources();
 	};
+	// All Processed consumers share this exact physical source selection.
+	// The bundle retains both sources through normal submit/readback fences.
+	inline const PostProcessTargetImage* ReadPostProcessProcessedImage(const PostProcessTargetBundle& targets) noexcept
+	{
+		if(!targets.passes) return nullptr;
+		if(targets.passes->processedUsesRaw) return &targets.sceneColor;
+		const auto index=targets.passes->finalProcessingImage;
+		return index<targets.processingImageCount&&index<targets.processing.size()?&targets.processing[index]:nullptr;
+	}
+	// Protected cold preparation adds only a private compatible pipeline; it
+	// never replaces the already-usable target or its ordinary Water history.
+	// Protected cold preparation; unsupported optional tuples never replace base Water.
+	bool PrepareWaterSpillsForPasses(PostProcessPassResources&,VkPhysicalDevice,
+		bool meshShaderEnabled,bool sampleRateShadingEnabled,std::string& reason);
+
+	bool PrepareWaterEffectsForPasses(PostProcessPassResources&, VkPhysicalDevice,
+		bool meshEnabled, bool samplesEnabled, WaterEffectGeometryKind, std::string&);
+
 
 	bool PreparePostProcessPasses(PostProcessTargetBundle& targets,
 		const PostProcessPassConfiguration& configuration, std::string& reason);

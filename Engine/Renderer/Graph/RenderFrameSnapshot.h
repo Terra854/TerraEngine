@@ -5,6 +5,7 @@
 #include "Renderer/VirtualGeometry/Selection/RenderViewSelectionData.h"
 #include "Renderer/ShadowWorkPlan.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsTypes.h"
+#include "Water/WaterTypes.h"
 
 namespace TerraEngine::Renderer
 {
@@ -87,6 +88,10 @@ namespace TerraEngine::Renderer
 	struct RenderFrameSnapshot
 	{
 		std::uint64_t frameId = 0u;
+		// Capture the entire version at a protected edge before selecting view
+		// patches. Workers keep the same current and previous states as Vulkan.
+		Water::WaterPublication waterPublication;
+		std::shared_ptr<const WaterVisibilityIdentityTable> waterVisibilityIdentityTable;
 		// This signature covers only inputs that can change the persistent renderable
 		// records below. View/camera generations are deliberately excluded. The two
 		// renderer construction buffers retain their own signature, allowing a warm

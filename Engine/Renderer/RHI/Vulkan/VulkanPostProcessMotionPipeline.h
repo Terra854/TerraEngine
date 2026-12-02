@@ -14,6 +14,9 @@ namespace TerraEngine::Renderer::Vulkan
 		// Borrow the actual global, qualified source mesh, and immutable motion
 		// layouts, in that order. Their owners must outlive this pipeline's use.
 		std::array<VkDescriptorSetLayout, 3> setLayouts{};
+		// Ordinary surface motion has three sets; dedicated Water has two
+		// immutable private sets and the same strict fragment-output contract.
+		std::uint32_t setLayoutCount = 3u;
 		std::span<const std::uint32_t> fragmentWords;
 		// Copy these values from the accepted opaque draw, including two-sided
 		// and mirrored geometry. A guessed default can lose equal-depth coverage.

@@ -37,9 +37,12 @@ namespace TerraEngine::Renderer::Vulkan {
 	struct PostProcessLookupImages; struct ScreenSpaceRasterResources; struct IndexedMsaa4CreateInfo;
 	struct PostProcessPassConfiguration;
 	struct MotionRasterTargets;
+	struct WaterImageState;
 }
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 namespace TerraEngine::TestSupport { struct GameViewGraphicsCaptureState; struct GameViewPerformanceRecording; class GameViewRateWitnessGpu; class GameViewHudRateWitness; }
+namespace TerraEngine::TestSupport::WaterEventCoverage { struct AnchoredCapture; }
+namespace TerraEngine::Renderer::Vulkan { struct TemporalBoundaryPair; struct TemporalPass; struct WaterHistoryRecordedUse; }
 #endif
 #include "Renderer/GraphicsSettings/PostProcessDiagnostics.h"
 
@@ -694,10 +697,31 @@ struct VulkanContext::Impl {
 	// facts against its own coverage and raster extent before using them.
 	TerraEngine::Renderer::GraphicsSettings::GraphicsCameraRasterCapabilities gameViewRasterCapabilities;
 	bool sampleZeroMotionFeatures = false;
+	// Actual VkDevice feature, independent of optional Testing witnesses.
+	bool waterHistoryFragmentStoresEnabled = false;
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 	bool gameViewRateWitnessDeviceEnabled = false;
 	bool gameViewMatrixSwapchainReadbackEnabled = false;
 	std::shared_ptr<TerraEngine::TestSupport::GameViewGraphicsCaptureState> gameViewGraphicsCapture;
+	// One exact normal/current-only comparison can borrow resources per native
+	// frame slot. Its lifetime is independent of the ordinary image observer.
+	struct WaterTemporalBoundaryCapture
+	{
+		std::shared_ptr<TerraEngine::Renderer::Vulkan::TemporalBoundaryPair> pair;
+		std::shared_ptr<TerraEngine::TestSupport::WaterEventCoverage::AnchoredCapture> anchor;
+		VkFence fence = VK_NULL_HANDLE;
+		std::uint64_t submissionSerial = 0;
+		bool accepted = false;
+		bool frameSequenceSampling = false, endBurstSampling = false;
+	};
+	std::array<WaterTemporalBoundaryCapture, MAX_FRAMES_IN_FLIGHT> waterTemporalBoundaryCaptures;
+	std::uint64_t waterTemporalBoundarySerial = 1;
+	std::uint64_t waterTemporalBoundaryScene = 0, waterTemporalBoundaryEpoch = 0, waterTemporalBoundaryTick = 0;
+	bool CanArmWaterTemporalBoundaryPair(const TerraEngine::Water::WaterSurfaceState&,
+		const TerraEngine::Renderer::RenderFramePublication&, const TerraEngine::Renderer::RenderViewPresentationInput&,
+		const TerraEngine::Renderer::Vulkan::WaterHistoryRecordedUse*) const noexcept;
+	void RetainWaterTemporalBoundaryPair(TerraEngine::Renderer::Vulkan::TemporalPass&, VkCommandBuffer) noexcept;
+	void CompleteWaterTemporalBoundaryPair(std::uint32_t frameSlot, VkFence) noexcept;
 	// The admitted command consumes its replay permit even if staging fails.
 	struct GameViewReplaySubmission
 	{
@@ -708,7 +732,10 @@ struct VulkanContext::Impl {
 	void RecordGameViewGraphicsCapture(VulkanContext&, VkCommandBuffer, const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>&,
 		const RecordedGraphicsView&, VkImage, VkFormat, VkImageUsageFlags, VkImageLayout,
 		std::shared_ptr<const TerraEngine::TestSupport::GameViewPerformanceRecording>,
-		std::shared_ptr<const TerraEngine::Renderer::Vulkan::MotionRasterTargets>);
+		std::shared_ptr<const TerraEngine::Renderer::Vulkan::MotionRasterTargets>,
+		std::shared_ptr<const TerraEngine::Renderer::Vulkan::WaterHistoryFrame>,
+		TerraEngine::Renderer::Vulkan::WaterImageState, std::uint64_t actualWaterTargetGeneration,
+		bool waterEdgeWitnessRecorded);
 	void SubmitGameViewGraphicsCapture(std::span<const VkCommandBuffer>, std::uint32_t frameSlot, VkFence) noexcept;
 	void DiscardGameViewGraphicsCapture(std::span<const VkCommandBuffer>) noexcept;
 	void CompleteGameViewGraphicsCapture(std::uint32_t frameSlot, VkFence) noexcept;
@@ -1487,7 +1514,12 @@ struct VulkanContext::Impl {
 	// Exposure timing uses one physical range per actual frame/snapshot owner.
 	// The pool is created on first executed effect, never on the legacy path.
 	// One aggregate interval and a separate pair for each native stage.
+// The extra Testing pair is bounded by the same actual frame/snapshot owner.
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	static constexpr std::uint32_t kPostProcessStagesPerView = 24u;
+#else
 	static constexpr std::uint32_t kPostProcessStagesPerView = 23u;
+#endif
 	static constexpr std::uint32_t kPostProcessTimingSlotCount =
 		MAX_FRAMES_IN_FLIGHT * MAX_RENDER_SNAPSHOTS_PER_FRAME * kPostProcessStagesPerView;
 	struct PostProcessTimestampSlot
@@ -1864,6 +1896,8 @@ struct VulkanContext::Impl {
 	// Both passes have a rate attachment. The first uses single-sample
 	// coverage, the second uses four-sample coverage with native resolves.
 	std::array<VkRenderPass, 2> gameViewRateRenderPasses{};
+	// Opaque four-sample STORE variants live until all targets retire.
+	std::array<VkRenderPass, 2> waterMsaaRenderPasses{};
 	std::uint64_t indexedMsaaShaderGeneration = 0u;
 	bool indexedMsaaShaderReady = false;
 	std::uint64_t lensShaderGeneration = 0u;

@@ -22,6 +22,15 @@ namespace TerraEngine.Export
 		private const string EngineDll = "TerraEngine";
 		public const int MaxExportStringBytes = 256;
 
+		// Additive Water query exports; no frozen ManagedVTable prefix changes.
+		[LibraryImport(EngineDll,EntryPoint="Native_Water_GetAbiVersion")]
+		public static partial uint GetWaterAbiVersion();
+		[LibraryImport(EngineDll,EntryPoint="Native_Water_ReadPublication")]
+		internal static partial global::TerraEngine.WaterStatus ReadWaterPublication(ref global::TerraEngine.NativeWaterPublicationSnapshot snapshot);
+		[LibraryImport(EngineDll,EntryPoint="Native_Water_Sample")]
+		internal static partial global::TerraEngine.WaterStatus SampleWater(ref global::TerraEngine.NativeWaterSampleQuery query,ref global::TerraEngine.WaterSample sample);
+
+
 		// NativeAOT uses the same fixed-width physics ABI as editor-hosted scripts.
 		// The vtable advertises this version before the protected event dispatcher
 		// is used, preventing a mixed engine/gameplay build from exchanging packets.

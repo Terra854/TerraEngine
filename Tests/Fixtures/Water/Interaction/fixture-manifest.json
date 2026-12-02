@@ -1,0 +1,73 @@
+{
+  "acceptanceGrade": "Unverified",
+  "capabilityGaps": [
+    "registered WaterInteraction codec",
+    "approved represented volume/buoyancy/drag law",
+    "PhysicsSystem exact-step Water integration",
+    "River current publishing",
+    "choppy/wave profile asset resolver",
+    "copied managed query/disturbance ABI",
+    "rendered wake/splash evidence",
+    "real contact swept coverage and hysteresis policy"
+  ],
+  "cases": [
+    "float-calm",
+    "float-swell-no-current",
+    "drift-river",
+    "sampling-calm-100",
+    "sampling-choppy-100",
+    "sampling-wet-dry-100",
+    "turning-wake-slow",
+    "turning-wake-fast",
+    "slow-dive",
+    "fast-dive",
+    "continuous-contact",
+    "retire-interactor",
+    "retire-water",
+    "retire-scene",
+    "retire-provider",
+    "disable-contact",
+    "teleport-reset"
+  ],
+  "disabledScene": "project/Assets/Scenes/InteractionPoolDisabled.tescene",
+  "fixtureFamily": "water-acceptance-v1",
+  "fixtureId": "water-interaction-original-v1",
+  "optInRequired": true,
+  "originalInteractorObjectId": "d4000000000000000000000000000001",
+  "originalWaterObjectId": "d2000000000000000000000000000001",
+  "providerSelection": "explicit actual primary + supported secondary provider; missing support Unverified",
+  "runtimeOptIn": "both authored flags Off by default; opt-in variants are recipes pending registered codec",
+  "schemaSources": [
+    {
+      "path": "Tests/Fixtures/Water/Pool/source-files.json",
+      "sha256": "b1bdfc7439c92883af5afa40f45ba926daac1ce4379e550af57b476ba73b8b75"
+    },
+    {
+      "path": "Engine/Water/WaterTypes.h",
+      "sha256": "dcbfd6992008554ee43956f33c9ce8acb81c2b863544e52e0723d036696091c2"
+    },
+    {
+      "path": "Engine/Water/WaterSurfaceSampling.h",
+      "sha256": "0a23ee2ac6110f450cbc4d9a2b48793ebb7937d0fd97ecf4039a56ce552a6317"
+    },
+    {
+      "path": "Engine/Scene/Serializer.cpp",
+      "sha256": "fabdac174ffb7859ffb721caf717bbe076d9325ecb9be9d148b662bd87dc73f8"
+    },
+    {
+      "path": "out/validation/water/sol-4-interaction-source-draft/source/Engine/Components/WaterInteractionComponent.h",
+      "sha256": "18b77898cc1bff33377c9bdc16f046954baef3e952b96ac54300d2aa57fff23b"
+    },
+    {
+      "path": "out/validation/water/sol-4-interaction-source-draft/source/Engine/Components/WaterInteractionComponent.cpp",
+      "sha256": "c76bd47377a5436adde92c6bd87e88eef67e279ce59fea09def95499f79be935"
+    },
+    {
+      "path": "out/validation/water/sol-4-provider-draft/source/Engine/Physics/Backend/IPhysicsBackend.h",
+      "sha256": "34f04728f3bddeb7424d2ad99704796e2bfdcf0a735e3e7667b07e84668421d4"
+    }
+  ],
+  "schemaVersion": 1,
+  "sourceScene": "project/Assets/Scenes/InteractionPool.tescene",
+  "status": "AuthoredScaffoldAndRecipesOnly"
+}

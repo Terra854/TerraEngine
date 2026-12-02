@@ -1,0 +1,254 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "CurvedRiver-Disabled",
+  "objects": [
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "d100000000000000000000000000000a",
+          "meshId": "d1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              74.0,
+              1.0,
+              105.0
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              8,
+              -3.0,
+              35
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                8,
+                -3.0,
+                35
+              ]
+            },
+            "rotation": [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              74.0,
+              1.0,
+              105.0
+            ]
+          }
+        }
+      },
+      "name": "OriginalRiverbed",
+      "uuid": "d4000000000000000000000000000005"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": false,
+          "boundary": {
+            "bottomDepthMetres": 3.5,
+            "cutouts": [],
+            "outer": [],
+            "poolSizeMetres": [
+              2,
+              3
+            ],
+            "waterlineMetres": 0,
+            "yawRadians": 0
+          },
+          "preset": 2,
+          "priority": 5,
+          "river": {
+            "knots": [
+              {
+                "bottomDepthMetres": 2,
+                "downstreamSpeedMetresPerSecond": 0.7,
+                "elevationMetres": 3,
+                "positionMetres": [
+                  -20,
+                  70
+                ],
+                "widthMetres": 4
+              },
+              {
+                "bottomDepthMetres": 2,
+                "downstreamSpeedMetresPerSecond": 0.9,
+                "elevationMetres": 2.8,
+                "positionMetres": [
+                  -10,
+                  55
+                ],
+                "widthMetres": 5
+              },
+              {
+                "bottomDepthMetres": 2.5,
+                "downstreamSpeedMetresPerSecond": 1.1,
+                "elevationMetres": 2.4,
+                "positionMetres": [
+                  5,
+                  40
+                ],
+                "widthMetres": 6
+              },
+              {
+                "bottomDepthMetres": 2.5,
+                "downstreamSpeedMetresPerSecond": 0.8,
+                "elevationMetres": 1.7,
+                "positionMetres": [
+                  18,
+                  25
+                ],
+                "widthMetres": 4.5
+              },
+              {
+                "bottomDepthMetres": 3,
+                "downstreamSpeedMetresPerSecond": 1,
+                "elevationMetres": 0.8,
+                "positionMetres": [
+                  28,
+                  12
+                ],
+                "widthMetres": 7
+              },
+              {
+                "bottomDepthMetres": 3.5,
+                "downstreamSpeedMetresPerSecond": 1.2,
+                "elevationMetres": 0,
+                "positionMetres": [
+                  35,
+                  -5
+                ],
+                "widthMetres": 8
+              }
+            ],
+            "maximumMiterRatio": 4.0
+          },
+          "schemaVersion": 1
+        }
+      },
+      "name": "OriginalCurvedRiver",
+      "uuid": "d2000000000000000000000000000003"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 350,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 60
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.9564228176360273,
+              -0.29198526316436324,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              8,
+              42,
+              95
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                8,
+                42,
+                95
+              ]
+            },
+            "rotation": [
+              0.9564228176360273,
+              -0.29198526316436324,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "name": "OriginalRiverCamera",
+      "uuid": "d3000000000000000000000000000002"
+    }
+  ]
+}

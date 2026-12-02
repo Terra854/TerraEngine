@@ -1,0 +1,96 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "sampling-cutout",
+  "objects": [
+    {
+      "uuid": "e3000000000000000000000000000001",
+      "name": "SamplingWater",
+      "components": {
+        "Transform": {
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "ParentRelativePose": {
+            "translationMetres": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0
+          }
+        },
+        "WaterBodyComponent": {
+          "schemaVersion": 1,
+          "active": true,
+          "preset": 0,
+          "priority": 0,
+          "localDisturbancesEnabled": true,
+          "localDisplacementEnabled": true,
+          "boundary": {
+            "poolSizeMetres": [
+              40,
+              24
+            ],
+            "yawRadians": 0,
+            "waterlineMetres": 0,
+            "bottomDepthMetres": 4,
+            "outer": [],
+            "cutouts": [
+              [
+                [
+                  -2,
+                  -2
+                ],
+                [
+                  -2,
+                  2
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  2,
+                  -2
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

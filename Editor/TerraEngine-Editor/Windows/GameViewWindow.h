@@ -163,6 +163,7 @@ namespace TerraEngine::Editor
 class GameViewWindow : public EditorWindow {
 public:
 	GameViewWindow(MainEditorSubsystem* owner);
+	bool OnCloseRequested() override;
 
 protected:
 	virtual void OnBeforeBegin() override;
@@ -179,6 +180,8 @@ private:
 	std::uint64_t m_GraphicsRequestId = 0;
 	bool m_GraphicsPopupWasOpen = false;
 	bool m_GraphicsPointerBlocked = false;
+	// Weak observation key makes immutable publication retention event-driven.
+	std::weak_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> m_GraphicsEvidenceSettings;
 #if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
 	// Test opt-in observes the same panel update; ordinary builds own no bridge.
 	std::shared_ptr<TerraEngine::TestSupport::EditorPrecedence::Bridge> m_EditorPrecedenceBridge;

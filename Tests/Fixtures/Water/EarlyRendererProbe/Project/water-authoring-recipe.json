@@ -1,0 +1,89 @@
+{
+  "authoredCodecSourcePins": [
+    {
+      "sha256": "d6721c1a55b944b8686515b62863d6138818e59fe2dfc4aff2b062d69cbe32eb",
+      "sourcePath": "C:\\Users\\benti\\Desktop\\TerraEngine\\Engine\\Components\\WaterBodyComponent.cpp"
+    },
+    {
+      "sha256": "e5a42314b277778d5f8f85079a24af4f61e2e42e72900ea3c95de54cf76a9868",
+      "sourcePath": "C:\\Users\\benti\\Desktop\\TerraEngine\\Engine\\Components\\WaterBodyComponent.h"
+    },
+    {
+      "sha256": "4366f224451494f578e18cb23f8a75b7e44b0055e14973986653bdcd18483bdb",
+      "sourcePath": "C:\\Users\\benti\\Desktop\\TerraEngine\\Engine\\Water\\WaterTypes.h"
+    }
+  ],
+  "authoredPayload": {
+    "active": true,
+    "boundary": {
+      "bottomDepthMetres": 2.0,
+      "cutouts": [
+        [
+          [
+            -0.7,
+            -0.7
+          ],
+          [
+            -0.7,
+            0.7
+          ],
+          [
+            0.7,
+            0.7
+          ],
+          [
+            0.7,
+            -0.7
+          ]
+        ]
+      ],
+      "outer": [
+        [
+          -4.0,
+          -3.0
+        ],
+        [
+          4.0,
+          -3.0
+        ],
+        [
+          4.0,
+          3.0
+        ],
+        [
+          -4.0,
+          3.0
+        ]
+      ],
+      "poolSizeMetres": [
+        8.0,
+        6.0
+      ],
+      "waterlineMetres": 0.0,
+      "yawRadians": 0.0
+    },
+    "preset": 0,
+    "priority": 0,
+    "schemaVersion": 1
+  },
+  "bodyId": "be000000000000000000000000000001",
+  "componentName": "WaterBodyComponent",
+  "controls": [
+    "Assets/Scenes/EarlyWater.tescene",
+    "Assets/Scenes/EarlyWater-Disabled.tescene",
+    "Assets/Scenes/OpaquePreparationOnly.tescene",
+    "Assets/Scenes/EarlyWater-CutoutWitness.tescene"
+  ],
+  "fillAccumulation": false,
+  "nativeCodecRoundtripVerified": false,
+  "reason": "Actual authored codec source materialized; native load/import/render evidence not run",
+  "requiredNextSteps": [
+    "Complete installed Water foundation",
+    "Import original opaque mesh/material sources using installed editor",
+    "Validate authored component through real installed scene load/save",
+    "Freeze actual camera/scene/asset hashes and pick/crop coordinates",
+    "Run normal native output and receive qualified completed Water evidence"
+  ],
+  "schemaVersion": 1,
+  "status": "Unverified"
+}

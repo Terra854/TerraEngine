@@ -23,7 +23,10 @@ namespace TerraEngine::EditorTests
 		const TerraEngine::UUID& packageGuid = TerraEngine::GenerateUUID())
 	{
 		const std::filesystem::path fixturePath = AssimpFbxFixturePath(fixtureName);
-		const std::filesystem::path tempRoot = std::filesystem::temp_directory_path() / "TerraEngineFbxImporterTests" / fixtureName;
+		// Parallel CTest groups import some of the same fixtures. Give each package
+		// its own staging paths while keeping repeated imports of that package together.
+		const std::filesystem::path tempRoot = std::filesystem::temp_directory_path() /
+			"TerraEngineFbxImporterTests" / TerraEngine::ToHexString(packageGuid) / fixtureName;
 
 		TerraEngine::AssetPipeline::FbxPackageImportOptions options{};
 		options.sourcePath = fixturePath;

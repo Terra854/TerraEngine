@@ -10,6 +10,7 @@
 #include "Core/Object/Reflection.h"
 #include "SceneGraphRuntime.h"
 #include "TransactionalMutation.h"
+#include "ManagedTransactionResultReceiver.h"
 #include "WorldCoordinate.h"
 #include "Utilities/UUID.h"
 
@@ -220,6 +221,10 @@ namespace TerraEngine::Scene {
 		void Enqueue(SceneMutationRequest request);
 		void EnqueueFromWorker(std::uint32_t workerIndex, SceneMutationRequest request);
 		void EnqueueTransaction(Transaction transaction);
+		// Bounded optional producer path. Reserve both queue and receiver storage
+		// before admission; no receiver allocation is needed after scene commit.
+		bool EnqueueManagedTransaction(Transaction,std::shared_ptr<ManagedTransactionResultReceiver>);
+
 		void EnqueuePublicationGroup(TransactionPublicationGroup group);
 		[[nodiscard]] bool EnqueueNavigationSourceMutationIntent(NavigationSourceMutationIntent intent);
 		// Protected scene bridges that derive a source receipt from a committed typed
@@ -270,6 +275,13 @@ namespace TerraEngine::Scene {
 		void RetainAutomationTransactionReceipt(const Transaction&, const TransactionResult&) noexcept;
 		std::vector<SceneMutationRequest> requests;
 		std::vector<SceneMutationWorkerBuffer> workerBuffers;
+		struct ManagedResultEntry {
+			std::string transactionId,producer;
+			std::shared_ptr<ManagedTransactionResultReceiver> receiver;
+		};
+		void RetainManagedTransactionReceipt(const Transaction&,const TransactionResult&) noexcept;
+		void CancelManagedTransactionReceipt(const Transaction&) noexcept;
+		std::vector<ManagedResultEntry> managedResults;
 		std::vector<Transaction> transactions;
 		std::vector<TransactionPublicationGroup> publicationGroups;
 		std::vector<NavigationSourceMutationIntent> navigationSourceMutationIntents;

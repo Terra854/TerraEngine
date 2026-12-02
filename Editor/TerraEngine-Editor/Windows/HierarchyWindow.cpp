@@ -4,6 +4,8 @@
 // It handles user interactions for entity selection, drag-and-drop parenting, and context menu actions.
 
 #include "HierarchyWindow.h"
+#include "WaterOutdoorAuthoringControls.h"
+#include "Scene/SceneMutationQueue.h"
 #include "../Subsystems/MainEditorSubsystem.h"
 #include "../Subsystems/UndoRedoSystem.h"
 #include "Engine/Core/Logger/Logger.h"
@@ -296,8 +298,54 @@ void HierarchyWindow::DrawVisibleRow(const VisibleHierarchyRow& row)
 }
 
 
+// The UI prepares one complete transaction; creation, default component, and
+// optional prefab parenting become visible together at the protected flush.
+void HierarchyWindow::QueueWaterPreset(TerraEngine::Water::WaterPreset preset)
+{
+	if(!m_Owner||!m_Owner->GetContext()||m_WaterCreation)return;
+	auto& objects=ObjectManager::instance();
+	TerraEngine::Editor::WaterAuthoring::CreateContext context;
+	TerraEngine::Scene::TransactionalMutationBuilder observations("pool-create-capture",TerraEngine::Scene::TransactionOrigin::Editor);
+	observations.ObserveScene(objects);
+	context.prefabEditing=m_Owner->IsPrefabEditingMode();
+	if(context.prefabEditing){
+		const auto roots=objects.getRootObjects();
+		if(roots.size()!=1){m_WaterCreationStatus="Pool requires the current single prefab root.";return;}
+		context.parent=objects.getUUID(roots.front());observations.ObserveObject(objects,*context.parent);
+	}
+	context.observations=observations.Build().readSet;
+	std::string reason;
+	auto creation=preset==TerraEngine::Water::WaterPreset::Pool
+		?TerraEngine::Editor::WaterAuthoring::BuildPoolCreation(context,"hierarchy-pool-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),reason)
+		:TerraEngine::Editor::WaterAuthoring::BuildOutdoorCreation(context,preset,"hierarchy-outdoor-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),reason);
+	if(!creation){m_WaterCreationStatus=std::move(reason);return;}
+	// Retain selection intent before publishing. Queue admission never changes
+	// selection, and allocation failure cannot strand an accepted request.
+	TerraEngine::Editor::WaterAuthoring::PendingSelection pending{creation->transaction.id,creation->localObjectId,objects.GetSceneGeneration(),m_Owner->GetContext()->scripting.selectionVersion};
+	std::string message="Water body creation pending.";
+	m_WaterCreation=std::move(pending);
+	try{TerraEngine::Scene::SceneMutationQueue::Instance().EnqueueTransaction(std::move(creation->transaction));}
+	catch(...){m_WaterCreation.reset();throw;}
+	m_WaterCreationStatus.swap(message);
+}
+void HierarchyWindow::ObserveWaterAuthoringCompletion(const TerraEngine::Scene::EditorTransactionCompletion& completion)
+{
+	if(!m_WaterCreation||completion.transaction.id!=m_WaterCreation->transactionId||completion.result.transactionId!=m_WaterCreation->transactionId
+		||completion.result.status==TerraEngine::Scene::TransactionStatus::Pending||completion.result.status==TerraEngine::Scene::TransactionStatus::PreflightAccepted)return;
+	std::string message=completion.result.status==TerraEngine::Scene::TransactionStatus::Committed?"Water body created.":completion.result.message;
+	if(m_Owner&&m_Owner->GetContext()){
+		auto& objects=ObjectManager::instance();
+		const auto selected=TerraEngine::Editor::WaterAuthoring::ResolveCreatedSelection(*m_WaterCreation,completion.result,objects.GetSceneGeneration(),m_Owner->GetContext()->scripting.selectionVersion);
+		if(selected)if(const auto object=objects.getObject(*selected))m_Owner->SetSelectedEntities({object->EntityId()});
+	}
+	// The sole receipt owner invokes this only after normal history settlement.
+	// If selection allocation throws, retained intent makes a retry safe.
+	m_WaterCreationStatus.swap(message);m_WaterCreation.reset();
+}
+
 void HierarchyWindow::OnGui() {
 	auto& objManager = ObjectManager::instance();
+	if(m_WaterCreation&&m_WaterCreation->sceneGeneration!=objManager.GetSceneGeneration()){m_WaterCreation.reset();m_WaterCreationStatus.clear();}
 
 	if (m_Owner->IsPrefabEditingMode()) {
 		ImGui::Text("Prefab: %s%s",
@@ -314,6 +362,7 @@ void HierarchyWindow::OnGui() {
 		ImGui::Separator();
 	}
 	
+	if(!m_WaterCreationStatus.empty())ImGui::TextWrapped("%s",m_WaterCreationStatus.c_str());
 	// Header: Add Button & Search
 
 	if (ImGui::Button("+")) {
@@ -322,6 +371,14 @@ void HierarchyWindow::OnGui() {
 
 	if (ImGui::BeginPopup("CreateEntityPopup")) {
 
+		if(ImGui::BeginMenu("Water")){
+			ImGui::BeginDisabled(bool(m_WaterCreation));
+			if(ImGui::MenuItem("Pool"))QueueWaterPreset(TerraEngine::Water::WaterPreset::Pool);
+			if(ImGui::MenuItem("Lake"))QueueWaterPreset(TerraEngine::Water::WaterPreset::Lake);
+			if(ImGui::MenuItem("River"))QueueWaterPreset(TerraEngine::Water::WaterPreset::River);
+			if(ImGui::MenuItem("Ocean"))QueueWaterPreset(TerraEngine::Water::WaterPreset::Ocean);
+			ImGui::EndDisabled();ImGui::EndMenu();
+		}
 		if (ImGui::MenuItem("Create Empty Object")) {
 			Object obj = objManager.createObject("Object");
 			const entt::entity objEntity = obj.EntityId();

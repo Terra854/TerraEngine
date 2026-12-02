@@ -1,0 +1,281 @@
+{
+  "acceptanceGrade": "Unverified",
+  "authoredWaterlineMetres": 1.25,
+  "coordinateInputsOnly": true,
+  "fillAccumulation": false,
+  "fiveWetMarks": [
+    {
+      "bodyObjectId": "d6000000000000000000000000000001",
+      "expectedInputDomain": "Wet",
+      "id": "wet-1",
+      "minimumBoundaryMarginMetres": 0.1,
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -4,
+          1.25,
+          -2
+        ]
+      },
+      "positionMetres": [
+        -4,
+        1.25,
+        -2
+      ],
+      "requiredObservedContactToleranceMetres": 0.05,
+      "runtimeContact": "Unverified",
+      "targetBoardObjectId": "d600000000000000000000000000001f"
+    },
+    {
+      "bodyObjectId": "d6000000000000000000000000000001",
+      "expectedInputDomain": "Wet",
+      "id": "wet-2",
+      "minimumBoundaryMarginMetres": 0.1,
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -2,
+          1.25,
+          2
+        ]
+      },
+      "positionMetres": [
+        -2,
+        1.25,
+        2
+      ],
+      "requiredObservedContactToleranceMetres": 0.05,
+      "runtimeContact": "Unverified",
+      "targetBoardObjectId": "d6000000000000000000000000000020"
+    },
+    {
+      "bodyObjectId": "d6000000000000000000000000000001",
+      "expectedInputDomain": "Wet",
+      "id": "wet-3",
+      "minimumBoundaryMarginMetres": 0.1,
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          2,
+          1.25,
+          -2
+        ]
+      },
+      "positionMetres": [
+        2,
+        1.25,
+        -2
+      ],
+      "requiredObservedContactToleranceMetres": 0.05,
+      "runtimeContact": "Unverified",
+      "targetBoardObjectId": "d6000000000000000000000000000021"
+    },
+    {
+      "bodyObjectId": "d6000000000000000000000000000001",
+      "expectedInputDomain": "Wet",
+      "id": "wet-4",
+      "minimumBoundaryMarginMetres": 0.1,
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          4,
+          1.25,
+          2
+        ]
+      },
+      "positionMetres": [
+        4,
+        1.25,
+        2
+      ],
+      "requiredObservedContactToleranceMetres": 0.05,
+      "runtimeContact": "Unverified",
+      "targetBoardObjectId": "d6000000000000000000000000000022"
+    },
+    {
+      "bodyObjectId": "d6000000000000000000000000000001",
+      "expectedInputDomain": "Wet",
+      "id": "wet-5",
+      "minimumBoundaryMarginMetres": 0.1,
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          0,
+          1.25,
+          2
+        ]
+      },
+      "positionMetres": [
+        0,
+        1.25,
+        2
+      ],
+      "requiredObservedContactToleranceMetres": 0.05,
+      "runtimeContact": "Unverified",
+      "targetBoardObjectId": "d6000000000000000000000000000023"
+    }
+  ],
+  "fixtureId": "water-pour-source-original-v1",
+  "negativeRoutes": [
+    {
+      "expectedInputDomain": "SolidBeforeWater",
+      "id": "blocked-before-water",
+      "outletPosition": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          5,
+          0
+        ]
+      },
+      "receiverPoint": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1.25,
+          0
+        ]
+      },
+      "solidEntryHeightMetres": 2.625,
+      "solidObjectId": "d6000000000000000000000000000011",
+      "waterObjectId": "d6000000000000000000000000000001",
+      "worldDirection": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "expectedInputDomain": "DryCutout",
+      "id": "cutout-miss",
+      "outletPosition": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          0,
+          5,
+          0
+        ]
+      },
+      "receiverPoint": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          0,
+          1.25,
+          0
+        ]
+      },
+      "solidObjectId": "d6000000000000000000000000000010",
+      "worldDirection": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "expectedInputDomain": "DisabledWater",
+      "id": "disabled-receiver",
+      "outletPosition": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          5,
+          0
+        ]
+      },
+      "receiverPoint": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1.25,
+          0
+        ]
+      },
+      "waterObjectId": "d6000000000000000000000000000002",
+      "worldDirection": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "expectedInputDomain": "OutsideWater",
+      "id": "dry-ground-miss",
+      "outletPosition": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -8,
+          5,
+          0
+        ]
+      },
+      "receiverPoint": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -8,
+          1.25,
+          0
+        ]
+      },
+      "solidObjectId": "d6000000000000000000000000000012",
+      "worldDirection": [
+        0,
+        -1,
+        0
+      ]
+    }
+  ],
+  "referenceModel": "Ballistic fixed/tipped routes in source-recipe.json replace archived straight-ray targets; actual visible/current-surface tolerance still .05m",
+  "schemaVersion": 1
+}

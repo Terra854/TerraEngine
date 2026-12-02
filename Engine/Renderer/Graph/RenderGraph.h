@@ -70,7 +70,8 @@ namespace TerraEngine::Renderer {
 		SpatialAA,
 		PresentationEffects,
 		OverlayComposite,
-		CustomFullscreen
+		CustomFullscreen,
+		WaterSurface
 	};
 
 	enum class RenderResourceSemantic
@@ -333,10 +334,11 @@ namespace TerraEngine::Renderer {
 	TERRAENGINE_API std::uint64_t HashPreparedDrawPacketSignature(const PreparedDrawPacketSignature& signature);
 	TERRAENGINE_API RenderGraphValidationResult ValidateRenderGraph(const std::vector<RenderPassNode>& passes);
 	TERRAENGINE_API std::vector<RenderPassNode> BuildDefaultRenderPasses(const RenderFrameSnapshot& snapshot, const BackendCapabilityProfile& capabilities);
-	// Disabled or unavailable plans are an exact no-op on the caller's existing
-	// vector, including its backing storage. Enabled plans require its draw node.
+	// A visible water draw requires staging even when camera effects are off.
+	// Without either demand this leaves the caller's graph and storage intact.
 	TERRAENGINE_API void AppendPostProcessRenderPasses(std::vector<RenderPassNode>& passes,
-		const RenderFrameViewRequest& view, const PostProcessGraphSettings& settings);
+		const RenderFrameViewRequest& view, const PostProcessGraphSettings& settings,
+		bool waterRequired = false);
 	TERRAENGINE_API std::uint64_t BuildPostProcessGraphTopologySignature(
 		const PostProcessGraphSettings& settings) noexcept;
 	TERRAENGINE_API PostProcessGraphSettings BuildPostProcessGraphSettings(

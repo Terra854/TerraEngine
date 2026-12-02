@@ -1,0 +1,38 @@
+{
+  "acceptanceGrade": "Unverified",
+  "archivePoseHashReused": false,
+  "cameraManifest": "camera-matrix.json",
+  "controlsCanonicalSha256": "33706c7303a0b21d9fcb797a1944458d33f62dbc3b031b8b8f88baf9205e43ac",
+  "controlsFile": "controls.json",
+  "fillAccumulation": false,
+  "fixtureFamily": "water-acceptance-v1",
+  "fixtureIds": [
+    "scene-aa-route-picks",
+    "camera-graphics-matrix",
+    "graphics-managed-precedence",
+    "temporal-crest",
+    "temporal-wake",
+    "temporal-pour",
+    "temporal-splash",
+    "temporal-reset"
+  ],
+  "fixtureRevision": "graphics-original-v1",
+  "geometryReadyForStaticImport": true,
+  "movingWaterReady": false,
+  "nativeExecution": "NotStarted",
+  "sceneManifest": "scene-aa.json",
+  "schemaVersion": 1,
+  "sourceAuthorityPins": [
+    {
+      "path": "Tests/Fixtures/Water/EarlyRendererProbe/Project/Assets/Scenes/EarlyWater.tescene",
+      "sha256": "6f116824f83b1d02eaf17920b7b3b50e4c5b6917b1773c89976de54208176eda"
+    },
+    {
+      "path": "Engine/File Formats/TerraEngineMaterialFile.h",
+      "sha256": "9495c9b2195a7bd9e33d01c95ae7bf7bb863b0adb46b6992bb868e0d191aba27"
+    }
+  ],
+  "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+  "sourceSceneSha256": "0cb94b22954d60337a6fabb0855210da153b2add153fa8c1dcfae64602a2b414",
+  "status": "DefinitionOnly"
+}

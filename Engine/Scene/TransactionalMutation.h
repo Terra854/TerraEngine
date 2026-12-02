@@ -21,12 +21,14 @@
 #include <glm/gtc/quaternion.hpp>
 #include <glm/vec3.hpp>
 #include <optional>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 class ObjectManager;
+struct PreparedComponentValue;
 
 namespace TerraEngine::Scene {
 	inline constexpr std::string_view kTerraSpatialTransactionFormat = "TerraSpatialTransactionV1";
@@ -166,6 +168,17 @@ namespace TerraEngine::Scene {
 		std::uint64_t parentTransformRevision = 0;
 	};
 
+	// A copied baseline is separate from the replacement authored value. It
+	// survives worker/UI preparation and is checked at both protected preflights.
+	struct TransactionAuthoredComponentObservation {
+		TerraEngine::UUID objectId = TerraEngine::EMPTY_UUID;
+		std::uint64_t sceneGeneration = 0;
+		std::uint64_t objectGeneration = 0;
+		std::uint64_t componentGeneration = 0;
+		std::string componentName;
+		std::shared_ptr<const PreparedComponentValue> expected;
+	};
+
 	struct TransactionReadSet {
 		// Scene lifetime and hierarchy are separate generations. A clear/swap can
 		// reuse hierarchy revision values, so publication packets must observe both.
@@ -175,6 +188,7 @@ namespace TerraEngine::Scene {
 		std::uint64_t spatialSnapshotGeneration = 0;
 		std::uint64_t residencyGeneration = 0;
 		std::vector<TransactionObjectObservation> objects;
+		std::vector<TransactionAuthoredComponentObservation> componentValues;
 	};
 
 	struct TransactionWriteOperation {
@@ -359,6 +373,9 @@ namespace TerraEngine::Scene {
 		TransactionalMutationBuilder& SetBudget(TransactionBudget budget);
 		TransactionalMutationBuilder& ObserveObject(ObjectManager& objects, TerraEngine::UUID objectId);
 		TransactionalMutationBuilder& ObserveScene(ObjectManager& objects);
+		// Retain the caller's original gesture baseline, not a fresh live value.
+		// The builder deep-copies it so a caller cannot mutate a queued condition.
+		TransactionalMutationBuilder& ExpectAuthoredComponentValue(TransactionAuthoredComponentObservation observation);
 		TransactionalMutationBuilder& CreateObject(std::int32_t localObjectId, std::string displayName, TransactionObjectRef parent = {});
 		TransactionalMutationBuilder& DeleteObject(TerraEngine::UUID objectId);
 		TransactionalMutationBuilder& DeleteObject(TransactionObjectRef object);

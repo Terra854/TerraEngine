@@ -1,0 +1,43 @@
+{
+  "acceptanceGrade": "Unverified",
+  "allNativeRequests": null,
+  "providerLanes": [
+    "actual primary frame",
+    "actual independently supported secondary frame"
+  ],
+  "requiredObservations": [
+    "pre sample water on every actual substep",
+    "actual provider force terms accepted once at that step",
+    "post extracted pose and velocity retained with completedTick",
+    "zero water logical advances on zero fixed steps",
+    "one shared Water timeline mapping even if multiple provider frames step",
+    "disabled opt-in performs zero Water force/contact work",
+    "dry or disabled Water produces zero accepted Water force terms",
+    "invalid sibling force term rejects entire batch before any force is accepted",
+    "failure after forcesAccepted cannot claim rollback or completed step"
+  ],
+  "runs": [
+    {
+      "actualCompletedTicks": null,
+      "id": "paused",
+      "requestedFixedSteps": 0
+    },
+    {
+      "actualCompletedTicks": null,
+      "id": "next",
+      "requestedFixedSteps": 1
+    },
+    {
+      "actualCompletedTicks": null,
+      "id": "single",
+      "requestedFixedSteps": 1
+    },
+    {
+      "actualCompletedTicks": null,
+      "id": "multiple",
+      "requestedFixedSteps": 4
+    }
+  ],
+  "schemaVersion": 1,
+  "status": "InputRecipeOnly"
+}

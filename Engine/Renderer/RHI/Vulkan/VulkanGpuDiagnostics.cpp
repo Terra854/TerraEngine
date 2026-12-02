@@ -6,6 +6,10 @@
 #include "VulkanResourceSource.h"
 #include "VulkanPostProcessPasses.h"
 #include <cmath>
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/Water/WaterPerformanceGpu.h"
+#include "Tests/Support/Water/WaterNativeTrace.h"
+#endif
 
 namespace
 {
@@ -14,6 +18,12 @@ namespace
 
 	PostProcessEffectIdentity ColorTimingEffect(const RenderViewPresentationInput& view, std::uint32_t stage)
 	{
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// Includes opaque staging, optional volume, optical preparation and the
+		// surface draw only. Motion/history and preceding Hi-Z are not included.
+		if(stage == TerraEngine::TestSupport::WaterPerformanceGpu::kSurfaceChainStage)
+			return {"water-surface-chain", PostProcessPassKind::HdrCamera};
+#endif
 		if(stage == static_cast<std::uint32_t>(Vulkan::PostProcessStage::SpatialAA))
 			return {"spatial-aa", PostProcessPassKind::SpatialAA};
 		if(stage == static_cast<std::uint32_t>(Vulkan::PostProcessStage::Presentation))
@@ -387,6 +397,32 @@ void VulkanContext::Impl::ResolvePostProcessTimestampSlot(PostProcessTimestampSl
 			}
 		}
 	}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// This callback runs only after the recorded command's own fence resolves.
+	// Emit the measured range and its owners before that fixed slot is recycled.
+	const bool aggregateControl = TerraEngine::TestSupport::WaterPerformanceGpu::Enabled()
+		&& TerraEngine::TestSupport::WaterPerformanceGpu::ReferenceUncappedRequested()
+		&& (sample.queries.firstQuery / 2u) % kPostProcessStagesPerView == 0u
+		&& sample.owner.view.outputKind == RenderOutputKind::MainRuntimeView;
+	if (sample.effect.stableId == "water-surface-chain" || aggregateControl)
+		TerraEngine::TestSupport::WaterNativeTrace::Observe("water-gpu-stage-completed", [&] {
+			return nlohmann::json{
+				{"effect", sample.effect.stableId}, {"frame", sample.owner.frameId},
+				{"stage", (sample.queries.firstQuery / 2u) % kPostProcessStagesPerView},
+				{"measurementScope", aggregateControl ? "PostProcessSourcePreserveThroughComposite" : "WaterSurfaceChain"},
+				{"renderer", sample.owner.lifecycle.rendererSessionGeneration},
+				{"backend", sample.owner.lifecycle.backendResourceGeneration},
+				{"settingsRevision", sample.owner.settingsRevision}, {"target", sample.owner.targetGeneration},
+				{"view", sample.owner.view.outputId}, {"viewLifetime", sample.owner.view.lifetimeGeneration},
+				{"outputKind", unsigned(sample.owner.view.outputKind)}, {"frameSlot", sample.owner.frameSlot},
+				{"queryPool", sample.owner.queryPoolGeneration}, {"command", sample.owner.commandSerial},
+				{"submitSerial", sample.submitSerial}, {"completionSerial", sample.completionSerial},
+				{"queryStart", sample.beginTicks}, {"queryEnd", sample.endTicks},
+				{"timestampValidBits", sample.timestampValidBits}, {"timestampPeriodNs", sample.timestampPeriodNanoseconds},
+				{"availability", unsigned(sample.availability)}, {"reason", unsigned(sample.reason)},
+				{"durationMs", sample.durationMilliseconds ? nlohmann::json(*sample.durationMilliseconds) : nlohmann::json(nullptr)}};
+		});
+#endif
 	{
 		std::lock_guard lock(statsMutex);
 		completedPostProcessTimingSamples[sample.queries.firstQuery / 2u] = std::move(sample);

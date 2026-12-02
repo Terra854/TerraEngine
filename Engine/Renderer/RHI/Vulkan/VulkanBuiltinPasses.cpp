@@ -392,7 +392,8 @@ void VulkanContext::Impl::CreateSkyBackgroundPipeline(VkRenderPass renderPass, s
 	multisampling.sampleShadingEnable = VK_FALSE;
 	// The camera's sky writes the same coverage as opaque geometry. It retains
 	// fine fragment shading even when that pass has an optional rate attachment.
-	multisampling.rasterizationSamples = (renderPass == indexedMsaaRenderPass || renderPass == gameViewRateRenderPasses[1])
+	multisampling.rasterizationSamples = (renderPass == indexedMsaaRenderPass || renderPass == gameViewRateRenderPasses[1]
+		|| renderPass == waterMsaaRenderPasses[0] || renderPass == waterMsaaRenderPasses[1])
 		? VK_SAMPLE_COUNT_4_BIT : VK_SAMPLE_COUNT_1_BIT;
 
 	VkPipelineDepthStencilStateCreateInfo depthStencil{};

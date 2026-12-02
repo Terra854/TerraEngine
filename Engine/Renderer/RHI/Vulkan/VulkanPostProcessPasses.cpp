@@ -1,10 +1,13 @@
 // VulkanPostProcessPasses.cpp - prepare and record the camera's finished image.
 #include "VulkanContextSource.h"
 #include "VulkanPostProcessPasses.h"
+#include "VulkanWaterSpillPipeline.h"
 #include "VulkanPostProcessLensPresentation.h"
 #include "VulkanPostProcessTemporalView.h"
 #include "VulkanPostProcessScaledCamera.h"
 #include "VulkanPostProcessMsaa.h"
+#include "VulkanWaterPass.h"
+#include "VulkanWaterEffects.h"
 #include "VulkanPostProcessDepthOfField.h"
 #include "VulkanPostProcessMotionBlur.h"
 #include "VulkanPostProcessScreenSpaceLighting.h"
@@ -21,6 +24,9 @@
 #include "Renderer/GraphicsSettings/PostProcessAuthoringFrame.h"
 #include "File Formats/TerraEngineTextureFile.h"
 #include <cmath>
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/Water/WaterTemporalBoundaryPair.h"
+#endif
 
 namespace TerraEngine::Renderer::Vulkan
 {
@@ -399,6 +405,15 @@ namespace TerraEngine::Renderer::Vulkan
 	{
 		// Stage pipelines and descriptors borrow the shared pass and image
 		// handles. Release those borrowers before tearing down the target.
+		waterSpillMotion.reset();
+		waterSpillPipeline.reset();
+		waterMotion.reset();
+		waterEffectsPipeline.reset();
+		waterOpticsPipeline.reset();
+		waterVolumePipeline.reset();
+		waterPipeline.reset();
+		waterStaging.reset();
+		waterHistoryCache.reset();
 		customView.reset();
 		lensPresentation.reset();
 		lensFlare.reset();
@@ -460,6 +475,96 @@ namespace TerraEngine::Renderer::Vulkan
 		return key;
 	}
 
+
+	bool PrepareWaterSpillsForPasses(PostProcessPassResources& resources,VkPhysicalDevice physical,
+		bool meshEnabled,bool samplesEnabled,std::string& reason)
+	{
+		if(resources.waterSpillPipeline){reason.clear();return true;}
+		if(resources.waterSpillRequested){reason=resources.waterSpillUnavailableReason;return false;}
+		resources.waterSpillRequested=true;
+		const auto fail=[&](const char* text){reason=text;resources.waterSpillUnavailableReason=reason;return false;};
+		if(!resources.waterStaging||!resources.waterPipeline)return fail("Spills need a complete retained base Water LOAD stage.");
+		try
+		{
+			const auto read=[](const char* path){const auto bytes=ResourceManager::Instance().ReadFileBytes(
+				ResourceManager::Instance().ResolveEngineAssetPath(path));std::vector<std::uint32_t> words;
+				if(!bytes.empty()&&bytes.size()%4u==0){words.resize(bytes.size()/4u);std::memcpy(words.data(),bytes.data(),bytes.size());}return words;};
+			const auto mesh=read("Shaders/Water/WaterSurfaceSpill.mesh.spv");
+			// Keep the exact base shape arithmetic: Ocean exclusion optics cannot
+			// borrow the finite fragment even when the spill mesh ABI is identical.
+			const auto fragment=read(resources.waterOceanFamily==OceanShapeMode::Unbounded
+				? "Shaders/Water/WaterOceanSurfaceSpillOptics.frag.spv"
+				: resources.waterOceanFamily==OceanShapeMode::RectangleUnion
+				? "Shaders/Water/WaterOceanRectangleSurfaceSpillOptics.frag.spv"
+				: "Shaders/Water/WaterSurfaceSpillOptics.frag.spv");
+			if(mesh.empty()||fragment.empty())return fail("Installed exact Water shape spill shaders are unavailable.");
+			WaterPipelineRequest request;request.physicalDevice=physical;request.device=resources.device;
+			request.target=ReadWaterRasterTarget(resources.waterStaging);request.meshShaderEnabled=meshEnabled;
+			request.sampleRateShadingEnabled=samplesEnabled;request.opticsEnabled=true;request.spillNormals=true;
+			request.oceanFamily=resources.waterOceanFamily;request.meshWords=mesh;request.fragmentWords=fragment;
+			auto pipeline=PrepareWaterPassPipeline(request,reason);if(!pipeline){resources.waterSpillUnavailableReason=reason;return false;}
+			std::shared_ptr<MotionRasterPipeline> motion;
+			if(resources.temporalView)
+			{
+				if(!resources.temporalView->motion)return fail("Spill temporal view lacks its qualified native motion owner.");
+				const bool camera=resources.temporalView->motion->usesCameraMotion;
+				const bool sampleZero=resources.temporalView->motion->samples==VK_SAMPLE_COUNT_4_BIT;
+				const auto motionFragment=read(sampleZero ? (camera ? "Shaders/Water/WaterSpillMotionCameraSampleZero.frag.spv" : "Shaders/Water/WaterSpillMotionTotalSampleZero.frag.spv")
+					: (camera ? "Shaders/Water/WaterSpillMotionCamera.frag.spv" : "Shaders/Water/WaterSpillMotionTotal.frag.spv"));
+				if(motionFragment.empty())return fail("Installed spill motion sample/camera family is unavailable.");
+				motion=PrepareWaterMotionPipeline(pipeline,resources.temporalView->motion,mesh,motionFragment,reason);
+				if(!motion){resources.waterSpillUnavailableReason=reason;return false;}
+			}
+			// Publish the complete tuple only after all required native variants
+			// qualify. Failed candidates retire locally without touching base caches.
+			resources.waterSpillPipeline=std::move(pipeline);resources.waterSpillMotion=std::move(motion);
+			resources.waterSpillUnavailableReason.clear();reason.clear();return true;
+		}
+		catch(const std::exception& error){resources.waterSpillUnavailableReason=reason=error.what();return false;}
+	}
+
+	bool PrepareWaterEffectsForPasses(PostProcessPassResources& resources, VkPhysicalDevice physical,
+		bool meshEnabled, bool samplesEnabled, WaterEffectGeometryKind kind, std::string& reason)
+	{
+		const bool contact = kind == WaterEffectGeometryKind::ContactObservation;
+		auto& pipeline = contact ? resources.waterContactsPipeline : resources.waterEffectsPipeline;
+		auto& requested = contact ? resources.waterContactsRequested : resources.waterEffectsRequested;
+		auto& unavailableReason = contact ? resources.waterContactsUnavailableReason : resources.waterEffectsUnavailableReason;
+		if (pipeline) { reason.clear(); return true; }
+		if (requested) { reason = unavailableReason; return false; }
+		requested = true;
+		reason.clear();
+		const auto fail = [&](const char* detail) { reason = detail; unavailableReason = reason; return false; };
+		if(!resources.waterStaging)return fail("Effects need an actual compatible Water LOAD stage.");
+		const auto read=[](const char*path){const auto bytes=ResourceManager::Instance().ReadFileBytes(
+			ResourceManager::Instance().ResolveEngineAssetPath(path));std::vector<std::uint32_t> words;
+			if(!bytes.empty()&&bytes.size()%4u==0){words.resize(bytes.size()/4u);std::memcpy(words.data(),bytes.data(),bytes.size());}return words;};
+		const auto mesh = read(contact ? "Shaders/Water/WaterContact.mesh.spv" : "Shaders/Water/WaterStream.mesh.spv");
+		const auto fragment = read(contact ? "Shaders/Water/WaterContact.frag.spv" : "Shaders/Water/WaterStream.frag.spv");
+		WaterEffectPipelineRequest effect;
+		effect.geometryKind = kind;
+		effect.physical = physical;
+		effect.device = resources.device;
+		effect.target=ReadWaterRasterTarget(resources.waterStaging);effect.colorAttachmentCount=2;
+		effect.meshWords=mesh;effect.fragmentWords=fragment;effect.meshShaderEnabled=meshEnabled;
+		effect.sampleRateShadingEnabled=samplesEnabled;effect.independentBlendEnabled=true;
+		// Device creation requires/enables independentBlend for the native HDR
+		// overlays against integer identity. No physical-only feature inference.
+		if(!resources.temporalReconstruction)effect.temporalRoute=WaterEffectTemporalRoute::NonTemporal;
+		else if(resources.temporalView&&resources.temporalView->resolve
+			&&PrepareTemporalWaterCurrentOnly(*resources.temporalView->resolve,reason))
+		{
+			effect.temporalRoute=WaterEffectTemporalRoute::QualifiedCurrentOnly;
+			effect.currentOnlyPreparedOwner=resources.temporalView->resolve;
+			effect.currentOnlyTargetGeneration=effect.target.targetGeneration;
+		}
+		if (reason.empty()) pipeline = PrepareWaterEffectPipeline(effect, reason);
+		unavailableReason = reason;
+		// A missing installed shader/unsupported tuple is stable for this owner;
+		// do not reread files or churn failed pipelines in the per-frame hot path.
+		return static_cast<bool>(pipeline);
+	}
+
 	bool BuildPostProcessViewRequest(const RenderViewPresentationInput& presentation,
 		const GraphicsSettings::GraphicsSettingsSnapshot& settings,
 		const PreparedPostProcessViewResources& resources, PostProcessTargetRequest& request,
@@ -472,7 +577,16 @@ namespace TerraEngine::Renderer::Vulkan
 			reason = "The settings candidate belongs to an earlier backend lifetime.";
 			return false;
 		}
-		if(!plan.HasCameraPasses() || !SupportsPostProcessPlan(plan))
+		bool hasCameraWork = plan.HasCameraPasses() || resources.passes.waterStaging;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// This opt-in control preserves the ordinary all-Off settings while
+		// measuring the same HDR preservation/composite route without Water.
+		const bool dryHdrControl = resources.passes.forceHdrDiagnostic && !hasCameraWork
+			&& resources.passes.runtimeDestination && presentation.output.kind == RenderOutputKind::MainRuntimeView
+			&& plan.antiAliasingMode == 0 && plan.internalResolutionScale == 1.0f && !plan.variableRateShading;
+		hasCameraWork = hasCameraWork || dryHdrControl;
+#endif
+		if(!hasCameraWork || !SupportsPostProcessPlan(plan))
 		{
 			reason = "The active post-processing chain requires qualified native camera attachments.";
 			return false;
@@ -518,6 +632,8 @@ namespace TerraEngine::Renderer::Vulkan
 			return false;
 		}
 		configuration = resources.passes;
+		if(configuration.waterStaging && ((aa.sampleCount != 1u && aa.sampleCount != 4u) || plan.screenSpaceLighting))
+		{ reason = "Water camera resources are not yet qualified for this combined raster/lighting configuration."; return false; }
 		// Dedicated float captures have no display quantization boundary. The
 		// editor camera composite uses the format of its eventual SDR swapchain.
 		configuration.ditherCameraOutput = plan.outputDithering && resources.passes.ditherCameraOutput
@@ -600,9 +716,13 @@ namespace TerraEngine::Renderer::Vulkan
 		// The physical Scene key stays stable so replacement retires its old owner.
 		if(presentation.graphicsView && (presentation.output.kind == RenderOutputKind::SceneView || configuration.effects.motionBlur.Active()))
 			request.passCompatibilityId ^= presentation.graphicsView->lifetimeGeneration * 0xd6e8feb86659fd93ull;
+		// The immutable Water pipeline also retains its exact native reference
+		// view token. A changed request ordinal must prepare a fresh owner.
+		if(configuration.waterStaging)
+			request.passCompatibilityId ^= configuration.waterViewId * 0x632be59bd9b4e019ull;
 		// Only structural choices rebuild the surrounding Vulkan owners. EV,
 		// adaptation rates, grade parameters and bloom thresholds are uniforms.
-		const std::uint64_t topology = (color.HasExposure() ? 1u : 0u)
+		const std::uint64_t topology = (configuration.waterStaging ? 1u << 20u : 0u) | (color.HasExposure() ? 1u : 0u)
 			| (color.exposure == GraphicsSettings::ExposureMode::Automatic ? 2u : 0u)
 			| (color.HasBloom() ? 4u : 0u) | (color.HasToneAndGrading() ? 8u : 0u)
 			| (std::uint64_t{plan.antiAliasingMode} << 4u)
@@ -615,7 +735,11 @@ namespace TerraEngine::Renderer::Vulkan
 			| (configuration.effects.reflections.Active() ? 2u : 0u) | (configuration.effects.indirect.Active() ? 4u : 0u);
 		const std::uint64_t outputTopology = (configuration.effects.atmosphere.Active() ? 1u : 0u)
 			| (configuration.ditherCameraOutput ? 2u : 0u);
-		request.passCompatibilityId ^= (topology | (lightingTopology << 14u) | (outputTopology << 17u)) * 0x94d049bb133111ebull;
+		const auto waterTopology = static_cast<std::uint64_t>(configuration.waterOceanFamily) << 21u;
+		request.passCompatibilityId ^= (topology | waterTopology | (lightingTopology << 14u) | (outputTopology << 17u)) * 0x94d049bb133111ebull;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if(dryHdrControl) request.passCompatibilityId ^= 0x4b197a96d01f385full;
+#endif
 		if(configuration.custom)
 			request.passCompatibilityId ^= configuration.custom->authoringRevision * 0x165667b19e3779f9ull;
 		if(configuration.effects.lensDirt.Active())
@@ -696,10 +820,92 @@ namespace TerraEngine::Renderer::Vulkan
 		// an eligible camera destination for this processing chain.
 		resources->overlayColorAttachmentCount = 2u;
 		resources->device = targets.device;
+		resources->waterHistoryFragmentStoresEnabled = configuration.waterHistoryFragmentStoresEnabled;
+		resources->waterHistoryViewLifetime = configuration.viewLifetimeGeneration;
 		if (configuration.prepareCameraRaster && (configuration.needsScaledCamera || configuration.cameraVariableRateShading
 			|| configuration.cameraSamples == VK_SAMPLE_COUNT_4_BIT)
 			&& !configuration.prepareCameraRaster(configuration.cameraRasterContext, targets, configuration, *resources, reason))
 			return false;
+		if(configuration.waterStaging)
+		{
+			const auto image = [](const PostProcessTargetImage& value) {
+				WaterBorrowedImage result; result.image=value.image; result.view=value.view; result.extent=value.extent;
+				result.format=value.format; result.usage=value.usage; return result;
+			};
+			WaterRasterTarget raster;
+			// Temporal upscaling rasterizes into the exact lower-resolution owner;
+			// sampling or loading the full output attachments would alias another view.
+			raster.color=image(resources->scaledCamera ? resources->scaledCamera->color : configuration.sceneColorSource);
+			raster.identity=image(resources->scaledCamera ? resources->scaledCamera->identity : configuration.sceneIdentity);
+			raster.depth=image(resources->scaledCamera ? resources->scaledCamera->depth : configuration.sceneDepth);
+			raster.owner=resources->scaledCamera;
+			if(resources->coverage)
+			{
+				// The retained opaque owner proves STORE policy and exact physical
+				// samples. Snapshot sources are its separate hardware resolves.
+				const auto borrow = [](const IndexedMsaa4BorrowedImage& value) {
+					WaterBorrowedImage result; result.image=value.image; result.view=value.view; result.extent=value.extent;
+					result.format=value.format; result.usage=value.usage; result.samples=value.samples; return result;
+				};
+				const auto& coverage=*resources->coverage; using A=IndexedMsaa4Attachments;
+				raster.color=borrow(coverage.images[A::Color]); raster.identity=borrow(coverage.images[A::Identity]);
+				raster.depth=borrow(coverage.images[A::Depth]); raster.resolvedColor=borrow(coverage.images[A::ResolvedColor]);
+				raster.resolvedDepth=borrow(coverage.images[A::ResolvedDepth]); raster.waterStaging=coverage.waterStaging;
+				raster.owner=resources->coverage;
+			}
+			raster.rendererGeneration=targets.key.rendererGeneration; raster.backendGeneration=configuration.backendResourceGeneration;
+			raster.viewId=configuration.waterViewId; raster.targetGeneration=configuration.waterSourceTargetGeneration;
+			resources->waterStaging=PrepareWaterStaging(configuration.physicalDevice,targets.device,targets.allocator,raster,reason);
+			if(!resources->waterStaging) return false;
+			const auto words = [](const char* path) {
+				auto& resources=ResourceManager::Instance(); const auto bytes=resources.ReadFileBytes(resources.ResolveEngineAssetPath(path));
+				std::vector<std::uint32_t> result; if(bytes.empty() || bytes.size()%4u) return result;
+				result.resize(bytes.size()/4u); std::memcpy(result.data(),bytes.data(),bytes.size()); return result;
+			};
+			// The selected shader must carry the matching qualified family
+			// marker. Existing finite-only views retain the exact prior shader.
+			const auto family = configuration.waterOceanFamily;
+			resources->waterOceanFamily = family;
+			const auto mesh = words("Shaders/Water/WaterSurface.mesh.spv");
+			const auto fragment = words(family == OceanShapeMode::Unbounded ? "Shaders/Water/WaterOceanSurface.frag.spv"
+				: (family == OceanShapeMode::RectangleUnion ? "Shaders/Water/WaterOceanRectangleSurface.frag.spv"
+					: "Shaders/Water/WaterSurfaceOptics.frag.spv"));
+			const auto receiverNormals = words("Shaders/Water/WaterOptics.comp.spv");
+			resources->waterOpticsPipeline = PrepareWaterOpticsPipeline(configuration.physicalDevice,
+				targets.device, receiverNormals, reason);
+			if (!resources->waterOpticsPipeline) return false;
+			WaterPipelineRequest pipeline; pipeline.physicalDevice=configuration.physicalDevice; pipeline.device=targets.device;
+			pipeline.target=ReadWaterRasterTarget(resources->waterStaging); pipeline.meshWords=mesh; pipeline.fragmentWords=fragment;
+			pipeline.meshShaderEnabled=configuration.waterMeshShaderEnabled; pipeline.sampleRateShadingEnabled=configuration.waterSampleShadingEnabled;
+			pipeline.opticsEnabled = true;
+			pipeline.oceanFamily = family;
+			resources->waterPipeline=PrepareWaterPassPipeline(pipeline,reason); if(!resources->waterPipeline) return false;
+			// Any Water camera can cross its waterline without changing the
+			// target topology. Create the compatible volume pipeline once.
+			const auto volumeMesh = words("Shaders/Water/WaterVolume.mesh.spv");
+			const bool multisample = pipeline.target.color.samples == VK_SAMPLE_COUNT_4_BIT;
+			const char* volumePrefix = family == OceanShapeMode::Unbounded ? "Shaders/Water/WaterOceanVolume"
+				: (family == OceanShapeMode::RectangleUnion ? "Shaders/Water/WaterOceanRectangleVolume" : "Shaders/Water/WaterVolume");
+			const auto prefix = std::string(volumePrefix) + (multisample ? '4' : '1');
+			const auto multiply = words((prefix + "Multiply.frag.spv").c_str());
+			const auto scatter = words((prefix + "Scatter.frag.spv").c_str());
+			WaterVolumePipelineRequest volume;
+			volume.volumeRequired = true;
+			volume.oceanFamily = family;
+			volume.meshShaderEnabled = pipeline.meshShaderEnabled;
+			volume.sampleRateShadingEnabled = pipeline.sampleRateShadingEnabled;
+			// CreateLogicalDevice requires and enables independentBlend for
+			// every usable native camera's separate visibility attachment.
+			volume.independentBlendEnabled = true;
+			volume.physicalDevice = pipeline.physicalDevice;
+			volume.device = pipeline.device;
+			volume.target = pipeline.target;
+			volume.meshWords = volumeMesh;
+			volume.multiplyWords = multiply;
+			volume.scatterWords = scatter;
+			resources->waterVolumePipeline = PrepareWaterVolumePipeline(volume, reason);
+			if (!resources->waterVolumePipeline) return false;
+		}
 		VkAttachmentDescription color{};
 		color.format = targets.processing[0].format;
 		color.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -900,6 +1106,19 @@ namespace TerraEngine::Renderer::Vulkan
 			if(!resources->temporalView) return false;
 			resources->temporalView->resolveOutput = index;
 			resources->temporalFrameState = resources->temporalView->frameState;
+			if(configuration.waterStaging)
+			{
+				const auto read=[](const char* path) { const auto bytes=ResourceManager::Instance().ReadFileBytes(
+					ResourceManager::Instance().ResolveEngineAssetPath(path)); std::vector<std::uint32_t> words;
+					if(!bytes.empty() && bytes.size()%4u==0u) { words.resize(bytes.size()/4u); std::memcpy(words.data(),bytes.data(),bytes.size()); } return words; };
+				const auto mesh=read("Shaders/Water/WaterSurface.mesh.spv");
+				const bool camera=resources->temporalView->motion->usesCameraMotion;
+				const bool sampleZero=resources->temporalView->motion->samples==VK_SAMPLE_COUNT_4_BIT;
+				const auto fragment=read(sampleZero ? (camera ? "Shaders/Water/WaterMotionCameraSampleZero.frag.spv" : "Shaders/Water/WaterMotionTotalSampleZero.frag.spv")
+					: (camera ? "Shaders/Water/WaterMotionCamera.frag.spv" : "Shaders/Water/WaterMotionTotal.frag.spv"));
+				resources->waterMotion=PrepareWaterMotionPipeline(resources->waterPipeline,resources->temporalView->motion,mesh,fragment,reason);
+				if(!resources->waterMotion) return false;
+			}
 		}
 		if(!planCustom(CustomPostProcessStage::HdrScene)) return false;
 		// The participating medium contributes before exposure and bloom. Its
@@ -1047,6 +1266,9 @@ namespace TerraEngine::Renderer::Vulkan
 			if(!resources->customView) return false;
 			resources->customConfiguration = configuration.custom;
 		}
+		// This is a topology fact, not a per-frame guessed setting. Any active
+		// color, AA, temporal or custom pass has advanced current to its output.
+		resources->processedUsesRaw = current == &targets.sceneColor;
 		targets.passes = std::move(resources);
 		return true;
 	}
@@ -1059,7 +1281,6 @@ namespace TerraEngine::Renderer::Vulkan
 		std::uint32_t presentationIndex)
 	{
 		auto& raw = targets.sceneColor;
-		auto& processed = targets.processing[0];
 		// Screen inputs are stamped from the matching native geometry pass
 		// after it has ended on this command buffer.
 		if(targets.passes->screenLighting)
@@ -1187,6 +1408,11 @@ namespace TerraEngine::Renderer::Vulkan
 			request.currentJitterUV = {jitter.x, jitter.y};
 			request.previousJitterUV = {jitter.z, jitter.w};
 			request.sharpenStrength = temporal->sharpening;
+			request.waterBindings = temporal->waterBindings;
+			request.waterHistory = temporal->waterHistory;
+			request.waterCurrentOnly = temporal->waterCurrentOnly;
+			if (request.waterCurrentOnly)
+				request.previous.reset();
 			if(!targets.passes->temporalReconstruction) request.historyWeight = 0.0f;
 			TemporalRecordedUse recorded;
 			mark(targets.passes->temporalReconstruction ? PostProcessStage::Temporal : PostProcessStage::MotionDepthHistory, true);
@@ -1197,6 +1423,13 @@ namespace TerraEngine::Renderer::Vulkan
 				return false;
 			}
 			mark(targets.passes->temporalReconstruction ? PostProcessStage::Temporal : PostProcessStage::MotionDepthHistory, false);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			// Capture a diagnostic HDR sibling from this exact immutable raster.
+			// It never enters normal history publication or presentation selection.
+			std::string pairReason;
+			(void)RecordTestingTemporalBoundaryPair(command,*view->resolve,request,recorded,
+				plan.provenance.current,targets.generation,pairReason);
+#endif
 			targets.processing[view->resolveOutput].layout = recorded.outputState.layout;
 		}
 		if(!recordCustom(CustomPostProcessStage::HdrScene, PostProcessStage::CustomHdr)) return false;
@@ -1351,24 +1584,9 @@ namespace TerraEngine::Renderer::Vulkan
 			else RecordCmaa2Pass(command, *targets.passes->cmaa2);
 			mark(PostProcessStage::SpatialAA, false);
 		}
-		if(!targets.passes->autoExposure && !targets.passes->exposurePipeline && !targets.passes->bloom
-			&& !targets.passes->tone && !targets.passes->fxaa && !targets.passes->smaa && !targets.passes->cmaa2
-			&& !targets.passes->lensPresentation && !targets.passes->temporalView
-			&& !targets.passes->depthOfField && !targets.passes->lensDirt && !targets.passes->lensFlare
-			&& !targets.passes->screenLighting && !targets.passes->atmosphere && !customFrame)
-		{
-			// Coverage alone has the same raw and processed pixels. Preserve a
-			// separate immutable processed image for the normal readback API.
-			Transition(command, raw.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-				VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-			Transition(command, processed.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-				0, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-			vkCmdCopyImage(command, raw.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, processed.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
-			Transition(command, raw.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-				VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT);
-			Transition(command, processed.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-				VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT);
-		}
+		// Identity chains deliberately keep Processed on the immutable Raw
+		// snapshot. Active stages keep their separately planned output, including
+		// temporal/AA/custom work; capture stage labels remain independent.
 		if(targets.passes->lensPresentation)
 		{
 			const auto& lens = effects.presentation;
@@ -1390,7 +1608,11 @@ namespace TerraEngine::Renderer::Vulkan
 			mark(PostProcessStage::Presentation, false);
 		}
 		if(!recordCustom(CustomPostProcessStage::BeforeUI, PostProcessStage::CustomBeforeUI)) return false;
-		targets.processing[targets.passes->finalProcessingImage].layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		if(!ReadPostProcessProcessedImage(targets)) return false;
+		// Each recorded stage ends shader-readable. Preserve the existing native
+		// output metadata update; identity instead uses raw's copy barrier above.
+		if(!targets.passes->processedUsesRaw)
+			targets.processing[targets.passes->finalProcessingImage].layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		return true;
 	}
 
@@ -1417,8 +1639,10 @@ namespace TerraEngine::Renderer::Vulkan
 		vkCmdBeginRenderPass(command, &begin, VK_SUBPASS_CONTENTS_INLINE);
 		Viewport(command, extent);
 		const auto pipeline = !rawSource && targets.passes->ditherPipeline ? targets.passes->ditherPipeline : targets.passes->compositePipeline;
+		// RecordPostProcessChain already validated the finished immutable image.
+		const auto* finished=ReadPostProcessProcessedImage(targets);
 		Fullscreen(command, *targets.passes, pipeline,
-			rawSource ? targets.sceneColor.descriptor : targets.processing[targets.passes->finalProcessingImage].descriptor, 0.0f);
+			rawSource ? targets.sceneColor.descriptor : finished->descriptor, 0.0f);
 	}
 
 	void RecordPostProcessGrid(VkCommandBuffer command, const PostProcessTargetBundle& targets,

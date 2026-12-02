@@ -1,0 +1,18 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "coast-ocean-validation",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/OceanExclusion-Disabled.tescene"
+  ],
+  "name": "coast-ocean-validation",
+  "outputDirectory": "Builds/coast-ocean-validation",
+  "platform": "windows",
+  "startupScene": "Scenes/OceanExclusion.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

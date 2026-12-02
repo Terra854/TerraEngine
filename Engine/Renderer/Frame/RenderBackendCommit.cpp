@@ -12,6 +12,8 @@
 #include "Profiling/ProfilerScope.h"
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 #include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#include "Tests/Support/Water/WaterPerformanceReadiness.h"
+#include "Scene/SceneManager.h"
 #endif
 // A protected capture borrows the same recorded rows for registration and
 // resource qualification. The backend commit keeps their storage alive.
@@ -49,6 +51,27 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 		resourceManager.PublishVisibleStreamingTouches(
 			touchSet, activeRenderFrameId, viewReason);
 	}
+	std::vector<std::uint32_t> startupHeldViews;
+	if(!editorModeEnabled)
+		if(auto* native = dynamic_cast<VulkanContext*>(rhi.get()))
+			if(const auto startupPublication = renderFramePublicationStore.Load())
+			{
+				// Prepare optional camera authoring before acquiring. Until its exact
+				// owner reaches a sealed frame, EndFrame uses its real black fallback;
+				// an empty present is never reported as an authored camera draw.
+				PreparePostProcessAuthoringViews(*startupPublication, *native, true);
+				std::lock_guard lock(graphicsSettingsState->mutex);
+				for(std::uint32_t index = 0; index < startupPublication->presentationInputs.size(); ++index)
+				{
+					const auto& actual = startupPublication->presentationInputs[index];
+					if(actual.output.kind != RenderOutputKind::MainRuntimeView) continue;
+					if(std::any_of(graphicsSettingsState->runtimeAuthoringStartup.begin(),
+						graphicsSettingsState->runtimeAuthoringStartup.end(), [&](const auto& startup) {
+							return startup.waiting && !startup.finished && startup.lifecycle == graphicsSettingsState->lifecycle
+								&& startup.target.camera == actual.graphicsCamera && startup.target.view == actual.graphicsView;
+						})) startupHeldViews.push_back(index);
+				}
+			}
 	rhi->SetGlobalTaskShaderCullingEnabled(taskShaderCullingEnabled);
 	{
 		TERRAENGINE_PROFILE_SCOPE("RenderSystem: RHI Begin Frame", TerraEngine::Profiling::ProfilerModuleId::CpuEngine);
@@ -68,6 +91,16 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 		sealedPublication = renderFramePublicationStore.Load();
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 	bool replayHeldNormalView = false;
+	// Copy readiness at the protected render-system boundary. Native fence
+	// completion never takes a live scene or resource manager lock.
+	if (backendAccepted && sealedPublication && TerraEngine::TestSupport::WaterPerformance::Enabled())
+	{
+		const auto request = resourceManager.GetRequestDiagnostics();
+		const auto& sceneManager = SceneManager::Instance();
+		TerraEngine::TestSupport::WaterPerformance::SetProtectedInputs(sealedPublication,
+			sceneManager.GetActiveScene(), sceneManager.GetSceneRoot(),
+			{true, request.admitting, request.epoch, request.pending, request.physicalTasks});
+	}
 #endif
 	for(std::uint32_t publicationViewIndex = 0u;
 		backendAccepted && sealedPublication != nullptr
@@ -84,6 +117,8 @@ std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> RenderSyste
 			continue;
 		}
 #endif
+		if(std::find(startupHeldViews.begin(), startupHeldViews.end(), publicationViewIndex) != startupHeldViews.end())
+			continue;
 		rhi->RenderFrame(sealedPublication, publicationViewIndex);
 	}
 	// Capture target generations are backend-owned and become authoritative only

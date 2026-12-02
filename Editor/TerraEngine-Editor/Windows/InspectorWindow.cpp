@@ -1,9 +1,15 @@
-// InspectorWindow.cpp — Object Inspector Window Implementation
+// InspectorWindow.cpp â€” Object Inspector Window Implementation
 //
 // Implements the property editing interface, rendering specialized ImGui widgets for different data types.
 // It synchronizes changes made in the UI back to the underlying engine objects, ensuring real-time feedback in the scene.
 
 #include "InspectorWindow.h"
+#include "WaterAuthoringControls.h"
+#include "WaterInteractionSourceControls.h"
+#include "WaterQualityControls.h"
+#include "WaterOutdoorAuthoringControls.h"
+#include "WaterWaveAuthoringControls.h"
+#include "Water/WaterSystem.h"
 #include "../Assets/ShaderSourceTemplates.h"
 #include "Engine/Utilities/AtomicFileWrite.h"
 #if defined(TERRAENGINE_EDITOR_TESTS)
@@ -89,6 +95,43 @@ namespace TerraEngine::EditorTests {
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+template<class T>struct WaterControlDraftState
+{
+	std::optional<TerraEngine::Editor::WaterControlAuthoring::Snapshot<T>> source;
+	std::optional<T> draft;bool valid=true;std::string validation;
+};
+struct WaterControlInspectorState
+{
+	WaterControlDraftState<WaterInteractionComponent> interaction;
+	WaterControlDraftState<WaterSourceComponent> source;
+	TerraEngine::Editor::WaterControlAuthoring::Pending pending;
+	std::optional<TerraEngine::Editor::WaterControlAuthoring::Target> membershipTarget;
+	std::string membershipValidation;
+};
+
+struct WaterInspectorState
+{
+	std::optional<TerraEngine::Editor::WaterAuthoring::Snapshot> source;
+	std::optional<WaterBodyComponent> draft;
+	bool draftValid=true;
+	TerraEngine::Editor::WaterAuthoring::PendingEdits pending;
+	std::string validation;
+	// Preview requests are transient simulation commands, never authored edits.
+	std::optional<TerraEngine::Editor::WaterAuthoring::Target> rippleTarget;
+	TerraEngine::Water::WaterBodyIdentity rippleBody{};
+	std::uint64_t rippleEpoch=0,rippleRequestId=0;
+	bool ripplePending=false;
+	std::string rippleStatus;
+	std::optional<TerraEngine::Editor::WaterAuthoring::Target> validationTarget;
+	void BindValidationTarget(const TerraEngine::Editor::WaterAuthoring::Target& target)
+	{
+		// Diagnostics belong to one canonical object attachment, just like pending
+		// requests. A different Pool must not inherit the previous Pool's error.
+		if(!validationTarget||!TerraEngine::Editor::WaterAuthoring::SameAttachment(*validationTarget,target)) validation.clear();
+		validationTarget=target;
+	}
+};
 
 // Inspector drafts are UI-owned copies. They never retain live component pointers.
 struct PostProcessInspectorState
@@ -1910,6 +1953,249 @@ void InspectorWindow::DrawPostProcessProfileBinding(const std::string& component
 		ImGui::EndPopup();
 	}
 	if (!state.message.empty()) ImGui::TextWrapped("%s", state.message.c_str());
+}
+
+// Pool controls edit a copied complete value. Apply publishes one durable
+// transaction; a terminal receipt, not a widget change, confirms success.
+void InspectorWindow::QueueWaterControlMembership(entt::entity entity,TerraEngine::Editor::WaterControlAuthoring::Kind kind,bool add)
+{
+	namespace Controls=TerraEngine::Editor::WaterControlAuthoring;
+	if(!m_WaterControlInspector)m_WaterControlInspector=std::make_unique<WaterControlInspectorState>();auto& state=*m_WaterControlInspector;
+	auto& objects=ObjectManager::instance();const auto object=objects.getObject(entity);if(!object||m_Owner->GetSelectedEntities().size()!=1)return;
+	state.pending.RetireScene(objects.GetSceneGeneration());Controls::Target target{objects.getUUID(*object),objects.GetSceneGeneration(),objects.getObjectLifetimeGeneration(*object),objects.getObjectComponentGeneration(*object),kind};
+	state.membershipTarget=target;state.membershipValidation.clear();std::string reason;
+	auto edit=Controls::BuildMembership(objects,target.objectId,kind,add,"water-control-membership-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),reason);
+	if(!edit||!state.pending.Enqueue(std::move(*edit),TerraEngine::Scene::SceneMutationQueue::Instance(),reason))state.membershipValidation=reason;
+}
+void InspectorWindow::DrawWaterInteractionInspector(entt::entity entity)
+{
+	namespace Controls=TerraEngine::Editor::WaterControlAuthoring;
+	if(!m_WaterControlInspector)m_WaterControlInspector=std::make_unique<WaterControlInspectorState>();auto& all=*m_WaterControlInspector;auto& state=all.interaction;
+	auto& objects=ObjectManager::instance();const auto object=objects.getObject(entity);std::string reason;const auto source=object?Controls::CaptureInteraction(objects,objects.getUUID(*object),reason):std::nullopt;
+	if(!source){ImGui::TextWrapped("%s",reason.c_str());return;}all.pending.RetireScene(objects.GetSceneGeneration());const bool pending=all.pending.IsPending(source->target);
+	const bool hasDraftChanges=state.source&&state.draft&&!WaterInteractionComponent::MatchesAuthoredValues(state.source->authored,*state.draft);
+	if(!state.source||state.source->target!=source->target||(!pending&&(!hasDraftChanges||!WaterInteractionComponent::MatchesAuthoredValues(state.source->authored,source->authored)))){state.source=*source;state.draft=source->authored;state.validation.clear();state.valid=true;}
+	const bool nativeGuard=Controls::HasExactNativeGuard(Controls::Kind::Interaction);if(!nativeGuard)ImGui::TextWrapped("Unavailable: native interaction authoring registration/exact read guard is not installed.");
+	ImGui::BeginDisabled(pending||!nativeGuard);if(Controls::DrawFields(*state.draft)){state.valid=WaterInteractionComponent::ValidateCompleteAuthored(*state.draft,reason);state.validation=state.valid?std::string{}:reason;all.pending.ClearMessage(source->target);}
+	const bool dirty=!WaterInteractionComponent::MatchesAuthoredValues(state.source->authored,*state.draft);ImGui::BeginDisabled(!dirty||!state.valid);
+	if(ImGui::Button("Apply Interaction changes")){auto edit=Controls::BuildEdit(*state.source,*state.draft,"inspector-water-interaction-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),reason);if(!edit||!all.pending.Enqueue(std::move(*edit),TerraEngine::Scene::SceneMutationQueue::Instance(),reason))state.validation=reason;}ImGui::EndDisabled();
+	ImGui::SameLine();ImGui::BeginDisabled(!dirty);if(ImGui::Button("Cancel Interaction changes")){state.source=*source;state.draft=source->authored;state.validation.clear();state.valid=true;}ImGui::EndDisabled();ImGui::EndDisabled();
+	if(!state.validation.empty())ImGui::TextWrapped("%s",state.validation.c_str());if(const auto* message=all.pending.Message(source->target))ImGui::TextWrapped("%s",message->c_str());
+	// Runtime text uses accepted component values, never uncommitted widgets.
+	ImGui::TextWrapped("%s",Controls::RuntimeStatus(source->authored,objects.GetComponent<RigidBodyComponent>(*object)!=nullptr));
+}
+void InspectorWindow::DrawWaterSourceInspector(entt::entity entity)
+{
+	namespace Controls=TerraEngine::Editor::WaterControlAuthoring;
+	if(!m_WaterControlInspector)m_WaterControlInspector=std::make_unique<WaterControlInspectorState>();auto& all=*m_WaterControlInspector;auto& state=all.source;
+	auto& objects=ObjectManager::instance();const auto object=objects.getObject(entity);std::string reason;const auto source=object?Controls::CaptureSource(objects,objects.getUUID(*object),reason):std::nullopt;
+	if(!source){ImGui::TextWrapped("%s",reason.c_str());return;}all.pending.RetireScene(objects.GetSceneGeneration());const bool pending=all.pending.IsPending(source->target);
+	const bool hasDraftChanges=state.source&&state.draft&&!WaterSourceComponent::MatchesAuthoredValues(state.source->authored,*state.draft);
+	if(!state.source||state.source->target!=source->target||(!pending&&(!hasDraftChanges||!WaterSourceComponent::MatchesAuthoredValues(state.source->authored,source->authored)))){state.source=*source;state.draft=source->authored;state.validation.clear();state.valid=true;}
+	const bool nativeGuard=Controls::HasExactNativeGuard(Controls::Kind::Source);if(!nativeGuard)ImGui::TextWrapped("Unavailable: native source authoring registration/exact read guard is not installed.");
+	ImGui::BeginDisabled(pending||!nativeGuard);if(Controls::DrawFields(*state.draft)){state.valid=WaterSourceComponent::ValidateCompleteAuthored(*state.draft,reason);state.validation=state.valid?std::string{}:reason;all.pending.ClearMessage(source->target);}
+	const bool dirty=!WaterSourceComponent::MatchesAuthoredValues(state.source->authored,*state.draft);ImGui::BeginDisabled(!dirty||!state.valid);
+	if(ImGui::Button("Apply Source changes")){auto edit=Controls::BuildEdit(*state.source,*state.draft,"inspector-water-source-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),reason);if(!edit||!all.pending.Enqueue(std::move(*edit),TerraEngine::Scene::SceneMutationQueue::Instance(),reason))state.validation=reason;}ImGui::EndDisabled();
+	ImGui::SameLine();ImGui::BeginDisabled(!dirty);if(ImGui::Button("Cancel Source changes")){state.source=*source;state.draft=source->authored;state.validation.clear();state.valid=true;}ImGui::EndDisabled();ImGui::EndDisabled();
+	if(!state.validation.empty())ImGui::TextWrapped("%s",state.validation.c_str());if(const auto* message=all.pending.Message(source->target))ImGui::TextWrapped("%s",message->c_str());
+	ImGui::TextWrapped("%s",Controls::RuntimeStatus(source->authored,objects.GetComponent<RigidBodyComponent>(*object)!=nullptr));
+	if(source->pose){const auto outlet=TerraEngine::Water::ResolveWaterSourceOutlet(source->authored,*source->pose);if(outlet.reason!=TerraEngine::Water::WaterSourceOutletReason::Ready)ImGui::TextWrapped("Authored outlet transform is unsupported or unavailable. This is not a provider/tick or wet-hit observation.");}
+}
+
+void InspectorWindow::QueueWaterMembership(entt::entity entity,bool add)
+{
+	namespace WaterUI=TerraEngine::Editor::WaterAuthoring;
+	if(!m_WaterInspector)m_WaterInspector=std::make_unique<WaterInspectorState>();
+	auto& state=*m_WaterInspector;auto& objects=ObjectManager::instance();state.pending.RetireScene(objects.GetSceneGeneration());
+	if(!m_Owner||m_Owner->GetSelectedEntities().size()!=1){state.validation="Select one object for Water membership changes.";return;}
+	const auto object=objects.getObject(entity);if(!object){state.validation="Water target is no longer available.";return;}
+	const auto id=objects.getUUID(*object);std::string reason;WaterUI::Target target;
+	target.identity={id,objects.GetSceneGeneration(),objects.getObjectLifetimeGeneration(*object),objects.GetComponentValueMutationRevision(WaterBodyComponent::kComponentName)};
+	target.componentGeneration=objects.getObjectComponentGeneration(*object);
+	state.BindValidationTarget(target);
+	TerraEngine::Scene::TransactionalMutationBuilder builder("inspector-water-membership-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),TerraEngine::Scene::TransactionOrigin::Editor,"InspectorWaterMembership");
+	builder.ObserveScene(objects).ObserveObject(objects,id).SetUndoGroup(add?"Add Water Body":"Remove Water Body");
+	if(add)builder.AddComponent(id,std::string(WaterBodyComponent::kComponentName));
+	else {
+		const auto source=WaterUI::Capture(objects,id,reason);if(!source){state.validation=reason;return;}
+		builder.ExpectAuthoredComponentValue({id,source->target.identity.sceneGeneration,source->target.identity.objectGeneration,source->target.componentGeneration,std::string(WaterBodyComponent::kComponentName),std::make_shared<TypedPreparedComponentValue<WaterBodyComponent>>(source->authored)})
+			.RemoveComponent(id,std::string(WaterBodyComponent::kComponentName));
+	}
+	if(!state.pending.EnqueueStructure(builder.Build(),target,TerraEngine::Scene::SceneMutationQueue::Instance(),reason))state.validation=reason;
+}
+
+void InspectorWindow::ObserveWaterAuthoringCompletion(const TerraEngine::Scene::EditorTransactionCompletion& completion)
+{
+	if(m_WaterControlInspector){
+		auto& state=*m_WaterControlInspector;const auto target=state.pending.Observe(completion);
+		if(target){const auto reset=[&](auto& slot){if(slot.source&&slot.source->target==*target){slot.source.reset();slot.draft.reset();slot.validation.clear();slot.valid=true;}};reset(state.interaction);reset(state.source);}
+	}
+
+	if(!m_WaterInspector) return;
+	const auto target=m_WaterInspector->pending.Observe(completion);
+	if(target&&m_WaterInspector->source&&TerraEngine::Editor::WaterAuthoring::SameAttachment(*target,m_WaterInspector->source->target)) {
+		m_WaterInspector->source.reset();m_WaterInspector->draft.reset();
+	}
+}
+
+void InspectorWindow::DrawWaterBodyInspector(entt::entity entity)
+{
+	namespace WaterUI=TerraEngine::Editor::WaterAuthoring;
+	if(!m_WaterInspector) m_WaterInspector=std::make_unique<WaterInspectorState>();
+	auto& state=*m_WaterInspector;auto& objects=ObjectManager::instance();state.pending.RetireScene(objects.GetSceneGeneration());
+	if(!m_Owner||m_Owner->GetSelectedEntities().size()!=1) {ImGui::TextWrapped("Select one Water body to edit its settings.");return;}
+	const auto object=objects.getObject(entity);std::string reason;
+	const auto source=object?WaterUI::Capture(objects,objects.getUUID(*object),reason):std::nullopt;
+	if(!source) {ImGui::TextWrapped("Water settings are unavailable for this object.");return;}
+	state.BindValidationTarget(source->target);
+	const bool pending=state.pending.IsPendingFor(source->target);
+	if(!state.source||!WaterUI::SameAttachment(state.source->target,source->target)
+		|| (!pending&&(!WaterBodyComponent::MatchesAuthoredValues(state.source->authored,source->authored)
+			|| state.source->target.pose.transformRevision!=source->target.pose.transformRevision))) {
+		state.source=*source;state.draft=source->authored;state.draftValid=true;state.validation.clear();
+	}
+	if(!state.draft) state.draft=source->authored;
+	auto candidate=*state.draft;bool changed=false;
+	ImGui::BeginDisabled(pending);
+	changed|=ImGui::Checkbox("Enabled",&candidate.active);
+	if(candidate.preset==TerraEngine::Water::WaterPreset::Pool){
+	changed|=ImGui::InputDouble("Width (m)",&candidate.boundary.poolSizeMetres.x,.1,1,"%.3f");
+	changed|=ImGui::InputDouble("Length (m)",&candidate.boundary.poolSizeMetres.y,.1,1,"%.3f");
+	}
+	changed|=ImGui::InputDouble("Waterline (m)",&candidate.boundary.waterlineMetres,.1,1,"%.3f");
+	changed|=ImGui::InputDouble("Bottom depth (m)",&candidate.boundary.bottomDepthMetres,.1,1,"%.3f");
+	changed|=ImGui::InputDouble("Yaw (radians)",&candidate.boundary.yawRadians,.01,.1,"%.4f");
+	changed|=ImGui::InputInt("Priority",&candidate.priority);
+	changed|=WaterUI::DrawWaterWaveAuthoringControls(candidate);
+	if(candidate.preset!=TerraEngine::Water::WaterPreset::Pool)changed|=WaterUI::DrawOutdoorFields(candidate);
+	if(candidate.preset==TerraEngine::Water::WaterPreset::Pool&&!candidate.boundary.outer.vertices.empty()) ImGui::TextWrapped("The retained custom footprint defines this Pool's boundary. Width and length are its fallback dimensions.");
+	if(ImGui::CollapsingHeader("Appearance",ImGuiTreeNodeFlags_DefaultOpen)) {
+		// Values use the exact linear/metric native schema. The complete native
+		// candidate validator remains authoritative for finite values and bounds.
+		changed|=ImGui::ColorEdit3("Surface color (linear RGB)",&candidate.appearance.surfaceColorLinear.x,ImGuiColorEditFlags_Float);
+		changed|=ImGui::InputFloat("Surface opacity",&candidate.appearance.surfaceOpacity,.01f,.1f,"%.3f");
+		changed|=ImGui::InputFloat3("Absorption (per metre)",&candidate.appearance.absorptionPerMetre.x,"%.3f");
+		changed|=ImGui::InputFloat("Index of refraction",&candidate.appearance.indexOfRefraction,.01f,.1f,"%.3f");
+		changed|=ImGui::InputFloat("Smoothness",&candidate.appearance.smoothness,.01f,.1f,"%.3f");
+		changed|=TerraEngine::Editor::WaterAuthoring::DrawWaterQualityFields(candidate.quality);
+		TerraEngine::Editor::WaterAuthoring::DrawWaterAuthoringDiagnostics(*source, candidate);
+		changed|=ImGui::InputFloat("Reflection strength",&candidate.appearance.reflectionStrength,.01f,.1f,"%.3f");
+		changed|=ImGui::InputFloat("Refraction strength",&candidate.appearance.refractionStrength,.01f,.1f,"%.3f");
+		changed|=ImGui::InputFloat("Caustics strength",&candidate.appearance.causticsStrength,.01f,.1f,"%.3f");
+		changed|=ImGui::ColorEdit3("Underwater color (linear RGB)",&candidate.appearance.underwaterColorLinear.x,ImGuiColorEditFlags_Float);
+		changed|=ImGui::InputFloat("Visibility (m)",&candidate.appearance.visibilityMetres,.1f,1,"%.3f");
+	}
+	if(changed&&candidate.preset!=TerraEngine::Water::WaterPreset::Pool) {
+		// Point-list edits can temporarily cross a bank or leave an incomplete
+		// contour. Keep that bounded draft editable; only one valid Apply queues.
+		state.draft=std::move(candidate);state.pending.ClearMessageFor(source->target);
+		state.draftValid=WaterBodyComponent::ValidateCompleteAuthored(*state.draft,reason);
+		if(state.draftValid)state.validation.clear();else state.validation=reason;
+	}
+	else if(changed) {
+		if(WaterBodyComponent::ValidateCompleteAuthored(candidate,reason)) {state.draft=std::move(candidate);state.validation.clear();state.pending.ClearMessageFor(source->target);}
+		else {state.source=*source;state.draft=source->authored;state.draftValid=true;state.validation=reason;}
+	}
+	const bool dirty=!WaterBodyComponent::MatchesAuthoredValues(state.source->authored,*state.draft);
+	const bool validDraft=state.draftValid;
+	ImGui::BeginDisabled(!dirty||!validDraft);
+	if(ImGui::Button("Apply Water changes")) {
+		auto edit=state.source->authored.preset==TerraEngine::Water::WaterPreset::Pool
+			?WaterUI::BuildPoolEdit(*state.source,*state.draft,"inspector-pool-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),"Edit Water Pool",reason)
+			:WaterUI::BuildOutdoorEdit(*state.source,*state.draft,"inspector-outdoor-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),std::string("Edit Water ")+WaterUI::PresetLabel(state.source->authored.preset),reason);
+		if(!edit||!state.pending.Enqueue(std::move(*edit),TerraEngine::Scene::SceneMutationQueue::Instance(),reason)) state.validation=reason;
+	}
+	ImGui::EndDisabled();
+	ImGui::BeginDisabled(!dirty);
+	ImGui::SameLine();if(ImGui::Button("Cancel Water changes")) {state.source=*source;state.draft=source->authored;state.draftValid=true;state.validation.clear();}
+	ImGui::EndDisabled();ImGui::EndDisabled();
+	if(pending) ImGui::TextDisabled("Water changes pending.");
+	if(!state.validation.empty()) ImGui::TextWrapped("%s",state.validation.c_str());
+	if(const auto* message=state.pending.MessageFor(source->target)) ImGui::TextWrapped("%s",message->c_str());
+	if(source->authored.preset==TerraEngine::Water::WaterPreset::Pool){
+	ImGui::Separator();
+	ImGui::TextUnformatted("Ripple preview (Edit Mode)");
+	if(!state.rippleTarget||!WaterUI::SameAttachment(*state.rippleTarget,source->target)) {
+		state.rippleTarget=source->target;state.rippleRequestId=0;state.ripplePending=false;state.rippleStatus.clear();
+	}
+	auto& water=TerraEngine::Water::WaterSystem::Instance();
+	const auto publication=water.AcquirePublication();
+	std::shared_ptr<const TerraEngine::Water::WaterPreparedBody> previewBody;
+	// A retained old surface is still renderable but cannot authorize a new
+	// impulse after authoring, replacement or pose changes. Wait for the exact
+	// normal publication; do not prepare geometry or touch simulation here.
+	if(publication.current&&publication.current->sceneGeneration==source->target.identity.sceneGeneration
+		&&publication.current->authoredValueMutationRevision==objects.GetComponentValueMutationRevision(WaterBodyComponent::kComponentName)) {
+		for(const auto& body:publication.current->bodies) {
+			if(body&&body->enabled&&body->boundary&&body->identity.objectId==source->target.identity.objectId
+				&&body->identity.sceneGeneration==source->target.identity.sceneGeneration&&body->identity.objectGeneration==source->target.identity.objectGeneration
+				&&body->componentGeneration==source->target.componentGeneration&&body->transformRevision==source->target.pose.transformRevision) {previewBody=body;break;}
+		}
+	}
+	if(state.rippleRequestId) {
+		if(const auto receipt=water.ReadPreviewImpulse(state.rippleRequestId)) {
+			state.ripplePending=receipt->status==TerraEngine::Water::WaterPreviewImpulseStatus::Pending;
+			switch(receipt->status) {
+			case TerraEngine::Water::WaterPreviewImpulseStatus::Pending:state.rippleStatus="Pending: waiting for a protected water tick and prepared resources.";break;
+			case TerraEngine::Water::WaterPreviewImpulseStatus::Applied:state.rippleStatus="Applied at water epoch "+std::to_string(receipt->appliedAt.epoch)+", tick "+std::to_string(receipt->appliedAt.tick)+". Render visibility follows normal publication.";break;
+			case TerraEngine::Water::WaterPreviewImpulseStatus::Dry:state.rippleStatus="Dry: the request did not affect a participating wet surface.";break;
+			case TerraEngine::Water::WaterPreviewImpulseStatus::Stale:state.rippleStatus="Stale: the retained body or water epoch changed.";break;
+			case TerraEngine::Water::WaterPreviewImpulseStatus::Invalid:state.rippleStatus="Rejected: this Pool or impulse is not eligible for preview.";break;
+			case TerraEngine::Water::WaterPreviewImpulseStatus::PreparationFailed:state.rippleStatus="Rejected: native disturbance resources could not be prepared.";break;
+			}
+		} else {state.ripplePending=false;state.rippleStatus="Unavailable: the request receipt is no longer retained.";}
+		if(publication.current&&(state.rippleEpoch!=publication.current->time.epoch||(previewBody&&state.rippleBody!=previewBody->identity))) {
+			state.ripplePending=false;state.rippleStatus="Stale: this request belongs to an earlier retained body or water epoch.";
+		}
+	}
+	const bool canPreview=!ScriptingSystem::Instance().IsRunning()&&!pending&&!dirty&&!state.ripplePending
+		&&source->authored.active&&source->authored.localDisturbancesEnabled&&source->authored.localDisplacementEnabled&&bool(previewBody)&&publication.current->time.epoch!=0;
+	ImGui::BeginDisabled(!canPreview);
+	if(ImGui::Button("Preview ripple")) {
+		// Classify the canonical origin first. A Pool with a central cutout uses
+		// a verified retained triangle centroid instead; no dry-center assumption
+		// and no conversion through camera-relative float positions is allowed.
+		std::optional<TerraEngine::Scene::WorldPosition> wetPosition;
+		const auto& boundary=*previewBody->boundary;
+		const auto center=TerraEngine::Water::ClassifyWaterFootprint(boundary,boundary.waterlineOrigin);
+		if(center.Succeeded()&&center.wet)wetPosition=boundary.waterlineOrigin;
+		else {
+			double bestArea=-1;
+			for(const auto& triangle:boundary.triangles) {
+				const auto a=triangle[1]-triangle[0],b=triangle[2]-triangle[0];const double area=std::abs(a.x*b.y-a.y*b.x);
+				if(!std::isfinite(area)||area<=bestArea)continue;
+				const auto centroid=(triangle[0]+triangle[1]+triangle[2])/3.0;
+				TerraEngine::Scene::WorldDelta delta;delta.offsetMetres={centroid.x,0,centroid.y};
+				const auto position=TerraEngine::Scene::ApplyWorldDelta(boundary.waterlineOrigin,delta);if(!position.Succeeded())continue;
+				const auto footprint=TerraEngine::Water::ClassifyWaterFootprint(boundary,position.position);
+				if(footprint.Succeeded()&&footprint.wet){wetPosition=position.position;bestArea=area;}
+			}
+		}
+		if(!wetPosition){state.rippleRequestId=0;state.ripplePending=false;state.rippleStatus="Dry: no verified wet preview position is available.";}
+		else {
+			TerraEngine::Water::WaterPreviewImpulse impulse;impulse.body=previewBody->identity;impulse.componentGeneration=previewBody->componentGeneration;
+			impulse.transformRevision=previewBody->transformRevision;impulse.epoch=publication.current->time.epoch;impulse.position=*wetPosition;
+			// The API defaults bound this single user event. Native resource/grid
+			// preparation can still reject it; a wet position is not an Applied proof.
+			const auto id=water.QueuePreviewImpulse(impulse);
+			state.rippleRequestId=id;state.ripplePending=id!=0;state.rippleBody=previewBody->identity;state.rippleEpoch=impulse.epoch;
+			state.rippleStatus=id?"Pending: impulse queued for the protected water boundary.":"Rejected: the preview queue could not admit this request.";
+		}
+	}
+	ImGui::EndDisabled();
+	if(!canPreview&&!state.ripplePending)ImGui::TextDisabled("Requires an active, published Pool in Edit Mode with local disturbances and displacement enabled, and no unapplied changes.");
+	if(!state.rippleStatus.empty())ImGui::TextWrapped("%s",state.rippleStatus.c_str());
+	}
+	if(source->authored.preset==TerraEngine::Water::WaterPreset::Pool)	if(auto scene=m_Owner->GetWindow<SceneViewWindow>()) {
+		ImGui::BeginDisabled(pending||dirty);
+		if(ImGui::Button("Edit size in Scene View")) scene->BeginWaterShapeEdit(entity,WaterUI::HandleMode::Footprint);
+		if(ImGui::Button("Edit waterline in Scene View")) scene->BeginWaterShapeEdit(entity,WaterUI::HandleMode::Waterline);
+		if(ImGui::Button("Edit depth in Scene View")) scene->BeginWaterShapeEdit(entity,WaterUI::HandleMode::Depth);
+		if(ImGui::Button("Edit yaw in Scene View")) scene->BeginWaterShapeEdit(entity,WaterUI::HandleMode::Yaw);
+		ImGui::EndDisabled();
+		if(ImGui::Button("Finish Scene View shape editing")) scene->EndWaterShapeEdit();
+		if(!scene->WaterShapeEditStatus().empty()) ImGui::TextWrapped("%s",scene->WaterShapeEditStatus().c_str());
+	}
 }
 
 void InspectorWindow::DrawPostProcessVolumeInspector(entt::entity entity)
@@ -4902,8 +5188,8 @@ void InspectorWindow::DrawCharacterLocomotionInspector(const std::vector<entt::e
 		if (changed) submit(std::string("Edit Locomotion ") + label, [member, value](auto& candidate) { candidate.*member = value; });
 	};
 	drawDouble("Maximum Speed (m/s)", &CharacterLocomotionComponent::maximumSpeed, 0.0, 100.0, "Movement speed limit in metres per second. Start here when tuning how fast this character moves.");
-	drawDouble("Acceleration (m/s²)", &CharacterLocomotionComponent::acceleration, 0.001, 1000.0, "How quickly velocity-driven movement gains speed, in metres per second squared. Higher values feel more responsive.");
-	drawDouble("Braking (m/s²)", &CharacterLocomotionComponent::braking, 0.001, 1000.0, "How quickly velocity-driven movement slows down, in metres per second squared. Higher values produce shorter stops.");
+	drawDouble("Acceleration (m/sÂ²)", &CharacterLocomotionComponent::acceleration, 0.001, 1000.0, "How quickly velocity-driven movement gains speed, in metres per second squared. Higher values feel more responsive.");
+	drawDouble("Braking (m/sÂ²)", &CharacterLocomotionComponent::braking, 0.001, 1000.0, "How quickly velocity-driven movement slows down, in metres per second squared. Higher values produce shorter stops.");
 	const char* facingNames[] = {"Keep Current Direction", "Face Movement"};
 	int facing = static_cast<int>(initial.facing);
 	DrawMovementLabel("Facing", "Choose whether locomotion turns the character toward movement.");
@@ -5690,7 +5976,15 @@ void InspectorWindow::OnGui() {
 
 				bool isOpen = ImGui::GetStateStorage()->GetInt(ImGui::GetID("IsOpen"), 1) != 0;
 				ImVec2 p = ImGui::GetCursorScreenPos();
-				float availWidth = ImGui::GetContentRegionAvail().x;
+				// An Add request has no component panel until it commits. Keep its exact
+			// target-scoped pending/rejection feedback visible beside Add Component.
+			if(m_WaterControlInspector){auto& state=*m_WaterControlInspector;auto& objects=ObjectManager::instance();state.pending.RetireScene(objects.GetSceneGeneration());const auto object=objects.getObject(obj);
+				if(object)for(const auto kind:{TerraEngine::Editor::WaterControlAuthoring::Kind::Interaction,TerraEngine::Editor::WaterControlAuthoring::Kind::Source}){
+					const bool exists=kind==TerraEngine::Editor::WaterControlAuthoring::Kind::Interaction?objects.GetComponent<WaterInteractionComponent>(*object)!=nullptr:objects.GetComponent<WaterSourceComponent>(*object)!=nullptr;if(exists)continue;
+					const TerraEngine::Editor::WaterControlAuthoring::Target target{objects.getUUID(*object),objects.GetSceneGeneration(),objects.getObjectLifetimeGeneration(*object),objects.getObjectComponentGeneration(*object),kind};
+					if(state.membershipTarget&&*state.membershipTarget==target&&!state.membershipValidation.empty())ImGui::TextWrapped("%s",state.membershipValidation.c_str());if(const auto* message=state.pending.Message(target))ImGui::TextWrapped("%s",message->c_str());
+				}}
+			float availWidth = ImGui::GetContentRegionAvail().x;
 				float lineHeight = ImGui::GetFrameHeight();
 
 				ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + availWidth, p.y + lineHeight), ImGui::GetColorU32(ImGuiCol_Header));
@@ -5710,12 +6004,16 @@ void InspectorWindow::OnGui() {
 					if (compName != "Transform") {
 						if (ImGui::MenuItem("Remove Component")) {
 							// Use the same protected mutation and revision publication as redo.
+							if(compName==WaterBodyComponent::kComponentName) QueueWaterMembership(obj,false);
+							else if(compName==WaterInteractionComponent::kComponentName||compName==WaterSourceComponent::kComponentName)QueueWaterControlMembership(obj,compName==WaterInteractionComponent::kComponentName?TerraEngine::Editor::WaterControlAuthoring::Kind::Interaction:TerraEngine::Editor::WaterControlAuthoring::Kind::Source,false);
+							else {
 							auto command = std::make_unique<RemoveComponentCommand>(obj, compName);
 							command->Redo();
 							UndoRedoSystem::Instance().PushCommand(std::move(command));
+							}
 						}
 					}
-					if (ImGui::MenuItem("Reset Component To Prefab Defaults")) {
+					if (compName!=WaterBodyComponent::kComponentName && compName!=WaterInteractionComponent::kComponentName && compName!=WaterSourceComponent::kComponentName && ImGui::MenuItem("Reset Component To Prefab Defaults")) {
 						ResetPrefabOverride(obj, compName, "");
 					}
 					ImGui::EndPopup();
@@ -5803,6 +6101,15 @@ void InspectorWindow::OnGui() {
 							(void)SubmitLocomotionBatch(candidates, "Set Character Locomotion Active", &m_LocomotionValidationMessage);
 						}
 					}
+					else if (compName == "WaterInteractionComponent" || compName == "WaterSourceComponent") {
+						ImGui::BeginDisabled();ImGui::Checkbox("##compActive",&compActive);ImGui::EndDisabled();
+						if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))ImGui::SetTooltip("Use the validated Water control settings below.");
+					}
+					else if (compName == "WaterBodyComponent") {
+						// Whole Pool edits use the durable settings panel below.
+						ImGui::BeginDisabled();ImGui::Checkbox("##compActive",&compActive);ImGui::EndDisabled();
+						if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Edit Enabled in Water settings below.");
+					}
 					else if (compName == "PostProcessVolumeComponent") {
 						if (ImGui::Checkbox("##compActive", &compActive))
 							QueuePostProcessProperty(obj, compName, "active", ReflectionVariant{compActive});
@@ -5838,6 +6145,12 @@ void InspectorWindow::OnGui() {
 						// Developers author the familiar Transform surface regardless of
 						// how far from the origin the object is stored internally.
 						DrawTransformInspector(*object);
+					}
+					else if (compName == "WaterInteractionComponent") {DrawWaterInteractionInspector(obj);}
+					else if (compName == "WaterSourceComponent") {DrawWaterSourceInspector(obj);}
+					else if (compName == "WaterBodyComponent")
+					{
+						DrawWaterBodyInspector(obj);
 					}
 					else if (compName == "PostProcessVolumeComponent")
 					{
@@ -6089,6 +6402,20 @@ void InspectorWindow::OnGui() {
 			DrawScriptDropTarget(obj);
 			ImGui::Spacing();
 
+			// Add has no Water panel until it really commits. Render its pending or
+			// rejected receipt beside the membership action, scoped to this exact
+			// live attachment so UUID reuse/selection changes cannot leak status.
+			if(m_WaterInspector&&!ObjectManager::instance().getRegistry().all_of<WaterBodyComponent>(obj)) {
+				auto& objects=ObjectManager::instance();const auto object=objects.getObject(obj);
+				if(object) {
+					TerraEngine::Editor::WaterAuthoring::Target target;
+					target.identity={objects.getUUID(*object),objects.GetSceneGeneration(),objects.getObjectLifetimeGeneration(*object),objects.GetComponentValueMutationRevision(WaterBodyComponent::kComponentName)};
+					target.componentGeneration=objects.getObjectComponentGeneration(*object);
+					auto& state=*m_WaterInspector;state.pending.RetireScene(objects.GetSceneGeneration());state.BindValidationTarget(target);
+					if(!state.validation.empty()) ImGui::TextWrapped("%s",state.validation.c_str());
+					if(const auto* message=state.pending.MessageFor(target)) ImGui::TextWrapped("%s",message->c_str());
+				}
+			}
 			float availWidth = ImGui::GetContentRegionAvail().x;
 
 			if (ImGui::Button("Add Component", ImVec2(availWidth, 0))) {
@@ -6136,9 +6463,13 @@ void InspectorWindow::OnGui() {
 
 					if (ImGui::Selectable(displayName.c_str())) {
 						// Initial edits and history replay must invalidate identical caches.
+						if(compName==WaterBodyComponent::kComponentName) QueueWaterMembership(obj,true);
+						else if(compName==WaterInteractionComponent::kComponentName||compName==WaterSourceComponent::kComponentName)QueueWaterControlMembership(obj,compName==WaterInteractionComponent::kComponentName?TerraEngine::Editor::WaterControlAuthoring::Kind::Interaction:TerraEngine::Editor::WaterControlAuthoring::Kind::Source,true);
+						else {
 						auto command = std::make_unique<AddComponentCommand>(obj, compName);
 						command->Redo();
 						UndoRedoSystem::Instance().PushCommand(std::move(command));
+						}
 						ImGui::CloseCurrentPopup();
 					}
 					ImGui::PopID();

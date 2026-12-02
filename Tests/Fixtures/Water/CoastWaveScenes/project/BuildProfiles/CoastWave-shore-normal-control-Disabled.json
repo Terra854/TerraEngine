@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "CoastWave-shore-normal-control-Disabled",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "CoastWave-shore-normal-control-Disabled",
+  "outputDirectory": "Builds/CoastWave-shore-normal-control-Disabled",
+  "platform": "windows",
+  "startupScene": "Scenes/CoastWave-shore-normal-control-Disabled.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

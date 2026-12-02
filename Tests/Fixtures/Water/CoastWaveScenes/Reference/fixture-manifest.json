@@ -1,0 +1,249 @@
+{
+  "acceptanceGrade": "Unverified",
+  "asset": {
+    "id": "e5100000000000000000000000000001",
+    "path": "Assets/ShoreCrossX.tewaterdepth",
+    "registeredGeneration": null
+  },
+  "codecPromotion": "Pending parent integration; no scene registration/export proof",
+  "depthImporter": "Pending real typed importer; no fake meta or content-cache entry",
+  "fixtureId": "coast-wave-depth-original-v1",
+  "runtimeObservationsGenerated": false,
+  "scenarios": [
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyCanonicalPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bodyId": "e5200000000000000000000000000001",
+      "componentPayload": "Components/deep-long.WaterBodyComponent.json",
+      "id": "deep-long",
+      "runtimeGeneration": null,
+      "runtimeReadback": null
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyCanonicalPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bodyId": "e5200000000000000000000000000001",
+      "componentPayload": "Components/deep-short.WaterBodyComponent.json",
+      "id": "deep-short",
+      "runtimeGeneration": null,
+      "runtimeReadback": null
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyCanonicalPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bodyId": "e5200000000000000000000000000001",
+      "componentPayload": "Components/shore-oblique-calm.WaterBodyComponent.json",
+      "id": "shore-oblique-calm",
+      "runtimeGeneration": null,
+      "runtimeReadback": null
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyCanonicalPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bodyId": "e5200000000000000000000000000001",
+      "componentPayload": "Components/shore-oblique-windy.WaterBodyComponent.json",
+      "id": "shore-oblique-windy",
+      "runtimeGeneration": null,
+      "runtimeReadback": null
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyCanonicalPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bodyId": "e5200000000000000000000000000001",
+      "componentPayload": "Components/shore-normal-control.WaterBodyComponent.json",
+      "id": "shore-normal-control",
+      "runtimeGeneration": null,
+      "runtimeReadback": null
+    },
+    {
+      "acceptanceGrade": "Unverified",
+      "bodyCanonicalPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bodyId": "e5200000000000000000000000000001",
+      "componentPayload": "Components/ambient-still-control.WaterBodyComponent.json",
+      "id": "ambient-still-control",
+      "runtimeGeneration": null,
+      "runtimeReadback": null
+    }
+  ],
+  "schemaVersion": 1,
+  "sourcePins": [
+    {
+      "path": "out/validation/water/coast/outdoor-core/Engine/Water/WaterShoreDepthAsset.cpp",
+      "sha256": "560f0b1e21b9c2b527736af3f71792177b00be17b23a655a47e619e24f865dc1"
+    },
+    {
+      "path": "out/validation/water/coast/outdoor-core/Engine/Water/WaterShoreDepthAsset.h",
+      "sha256": "e915a21d2a01bed2240a4e91ca4356320827f2c50b955ef7404808460566ebbe"
+    },
+    {
+      "path": "out/validation/water/sol-6-water-wave-authored-draft/source/Engine/Water/WaterWaveAuthoring.cpp",
+      "sha256": "24073b6d83841e0c9e22aa7b04b7cb6af04ed667dd66c622012f2a83f8e91eb7"
+    },
+    {
+      "path": "out/validation/water/sol-6-water-wave-authored-draft/source/Engine/Water/WaterWaveAuthoring.h",
+      "sha256": "09185f3c1fe48e919d6dc5f29dba3f2fa9b46a79cdb1548bb1c1f687cef6ef19"
+    },
+    {
+      "path": "out/validation/water/sol-6-water-wave-authored-draft/source/Engine/Components/WaterBodyComponent.cpp",
+      "sha256": "92213d6f7dd72e21d1697faedb184a46d0d5f9c7d9a6a1ff805399f8e76b9fcb"
+    },
+    {
+      "path": "Engine/Water/WaterShoreDepth.h",
+      "sha256": "3c50b2e013dd21c3d753411956b5e647f1134d1a6b8f8e6c7b956d6f97ae5b77"
+    },
+    {
+      "path": "Engine/Water/WaterWavePreparation.cpp",
+      "sha256": "4bbcece7920dd1d13d082b578b31ea5a2b9b8cd1146afd172d0710d2af1be59b"
+    },
+    {
+      "path": "Engine/Water/WaterWaveSampling.cpp",
+      "sha256": "c022f0b9fc51fa356a6940a7a9a95194f0ea359291bb6a84e4df4fa57e2c0b99"
+    }
+  ],
+  "status": "AuthoredAssetAndPendingCodecPayloadsOnly",
+  "waveCodecRootField": "waves"
+}

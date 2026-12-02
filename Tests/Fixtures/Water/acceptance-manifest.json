@@ -1,0 +1,1511 @@
+{
+	"schemaVersion": 1,
+	"fixtureFamily": "water-acceptance-v1",
+	"revision": 1,
+	"status": "DefinitionOnly",
+	"scope": {
+		"originalFixturesOnly": true,
+		"authoredWaterlines": true,
+		"fillAccumulation": false,
+		"productionRasterRoute": "mesh-only",
+		"noThirdPartyDemoAssets": true
+	},
+	"adapterSelection": {
+		"nativeOptInEnvironment": "TERRAENGINE_WATER_NATIVE_ACCEPTANCE",
+		"nativeOptInValue": "1",
+		"plannedRunnerArgument": "AdapterUuid",
+		"format": "32 lowercase hexadecimal Vulkan deviceUUID digits",
+		"selection": "Require exact UUID plus recorded vendorId/deviceId; fail requested-device mismatch. Never silently choose another adapter. CPU-only schema/contracts need no GPU opt-in.",
+		"capabilityPolicy": "Qualify actual view, formats/usages, sample counts, mesh/compute and queried fragment-rate/sample pairs. An adapter name is not support proof. Retain first-device outcome and collect missing required rows on an explicitly selected qualifying device.",
+		"missingEvidenceStatus": "Unverified"
+	},
+	"earlyProbeIds": [
+		"native-export-aa-off",
+		"scene-msaa4-foreground-picking",
+		"camera-msaa4-temporal-vrs",
+		"no-water-elision",
+		"independent-retirement"
+	],
+	"graphicsMatrix": {
+		"hosts": [
+			"EditorGameView",
+			"ExportedRuntime"
+		],
+		"aa": [
+			"Off",
+			"FXAA",
+			"SMAA",
+			"CMAA2",
+			"MSAA4",
+			"TAA"
+		],
+		"upscaling": [
+			"Off",
+			"Temporal"
+		],
+		"vrs": [
+			false,
+			true
+		],
+		"rowsPerHost": 24,
+		"sceneView": "Every advertised AA mode; no inferred unsupported Scene configuration",
+		"routeSeconds": 30,
+		"pickPointsPerSceneMode": 20,
+		"internalDimensionRule": "Off: output; Temporal: max(1,floor(outputDimension/2)) per axis",
+		"rowIdPattern": "<host-lowercase>/<aa-lowercase>/<off|temporal>/<vrs-off|vrs-on>"
+	},
+	"fixtures": [
+		{
+			"id": "native-export-aa-off",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Ordinary installed editor export and real standalone player",
+				"Visible water stages immutable opaque color/depth even with AA Off",
+				"Real completed Vulkan color and water identity",
+				"Authored dependencies and installed shader closure"
+			],
+			"host": "ExportedRuntime",
+			"configuration": {
+				"aa": "Off",
+				"upscaling": "Off",
+				"vrs": false
+			}
+		},
+		{
+			"id": "scene-msaa4-foreground-picking",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Actual four-sample color/depth/identity attachments",
+				"Average final color resolve and coherent ordered sample-zero depth/identity/motion",
+				"Foreground wins; dry cutouts, spray, and streams do not produce Water picks",
+				"Opaque-only Hi-Z and lighting depth remain independent"
+			],
+			"host": "SceneView",
+			"configuration": {
+				"aa": "MSAA4",
+				"upscaling": "Off",
+				"vrs": false
+			}
+		},
+		{
+			"id": "camera-msaa4-temporal-vrs",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Qualified actual four-sample temporal reconstruction",
+				"Phase-matched current/previous water depth and motion",
+				"Observed coarse fragments on eligible scene geometry; sensitive water/motion work fine",
+				"History invalidation and usable rejected/fallback output"
+			],
+			"hosts": [
+				"EditorGameView",
+				"ExportedRuntime"
+			],
+			"configuration": {
+				"aa": "MSAA4",
+				"upscaling": "Temporal",
+				"vrs": true
+			}
+		},
+		{
+			"id": "no-water-elision",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Disable Water at authored feature boundary",
+				"No water passes, intermediate targets or interactions",
+				"Unchanged dry camera output relative to paired dry control"
+			]
+		},
+		{
+			"id": "independent-retirement",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Actual submitted frames and editor texture/readback readers retain old owners",
+				"Resize, mode change and scene close retire only after every borrower completes",
+				"Stale generation cannot become current"
+			]
+		},
+		{
+			"id": "pool-plunge",
+			"group": "pool",
+			"delivery": "Planned",
+			"checks": [
+				"Author visible 2 x 3 metre pool",
+				"Height/footprint fit, numeric edit, save/reopen/export",
+				"Five first-time authors, at least four complete within 120 seconds"
+			],
+			"dimensionsMetres": [
+				2,
+				3
+			]
+		},
+		{
+			"id": "pool-swimming",
+			"group": "pool",
+			"delivery": "Planned",
+			"checks": [
+				"Author 25 x 10 metre pool",
+				"Dimension/elevation edit and undo/redo",
+				"Save/reopen/export"
+			],
+			"dimensionsMetres": [
+				25,
+				10
+			]
+		},
+		{
+			"id": "pool-concave-cutout",
+			"group": "pool",
+			"delivery": "Planned",
+			"checks": [
+				"Concave footprint with dry hole",
+				"Shared render/query/underwater boundary",
+				"Zero leaked ripples at dry marks"
+			]
+		},
+		{
+			"id": "pool-underwater-exits",
+			"group": "pool",
+			"delivery": "Planned",
+			"checks": [
+				"Above/below waterline and exit through side/bottom",
+				"No unintended transitions when skimming",
+				"Actual scene-depth bounded optics"
+			]
+		},
+		{
+			"id": "pool-still-reflection",
+			"group": "pool",
+			"delivery": "Planned",
+			"checks": [
+				"Thirty-second stillness within 1 mm of authored level",
+				"Zero ambient ripple/foam events",
+				"Controlled outgoing and wall-reflected ripple",
+				"After stop return within 1 mm by predeclared fixture settlingTimeSeconds"
+			]
+		},
+		{
+			"id": "lake-island",
+			"group": "coast",
+			"delivery": "Planned",
+			"checks": [
+				"Editable bounded lake with dry island",
+				"Save/reopen/export",
+				"Overlap priority and stable body-ID ties match query and view"
+			]
+		},
+		{
+			"id": "river-curved",
+			"group": "coast",
+			"delivery": "Planned",
+			"checks": [
+				"Editable curved strip with varying width/elevation",
+				"Mean current follows downstream tangent",
+				"Bank dry marks and invalid path rollback"
+			]
+		},
+		{
+			"id": "ocean-horizon-exclusion",
+			"group": "coast",
+			"delivery": "Planned",
+			"checks": [
+				"Stitched horizon coverage while camera moves/rebases",
+				"Authored inland exclusion stays dry",
+				"Neighbor body property independence"
+			]
+		},
+		{
+			"id": "swell-deep-dispersion",
+			"group": "coast",
+			"delivery": "Planned",
+			"checks": [
+				"Two isolated wave groups: longer wave travels faster",
+				"Wind direction/strength independent from authored swell",
+				"No-current flotation follows height/slope without current-driven drift"
+			]
+		},
+		{
+			"id": "shore-oblique-breakers",
+			"group": "coast",
+			"delivery": "Planned",
+			"checks": [
+				"At least 4 of 5 tracked crests slow, shorten, steepen and turn at fixed depth stations",
+				"Animated surface with foam, whitecaps, and separate crest ribbons disabled",
+				"Missing depth fallback and diagnostic"
+			]
+		},
+		{
+			"id": "scene-aa-route-picks",
+			"group": "graphics",
+			"delivery": "Planned",
+			"checks": [
+				"Thirty-second above/below route for each advertised Scene AA mode",
+				"Twenty picks per mode, every intended body/foreground result exact",
+				"Width/elevation/shore/path undo and redo",
+				"No missing surface or unintended underwater transition"
+			]
+		},
+		{
+			"id": "camera-graphics-matrix",
+			"group": "graphics",
+			"delivery": "Planned",
+			"checks": [
+				"All 24 requested tuples separately in GameView and standalone export",
+				"Actual path/extent/sample proof; unsupported reason plus usable output",
+				"Paired native spatial AA Off edge comparison",
+				"Observed eligible coarse fragments for supported VRS On"
+			]
+		},
+		{
+			"id": "graphics-managed-precedence",
+			"group": "graphics",
+			"delivery": "Planned",
+			"checks": [
+				"Authored Temporal with explicit preview upscaling Off",
+				"Accepted C# receipt joins exact effective frame and first panel update with source",
+				"Untouched compatible overrides survive; pending/rejected preserve accepted values",
+				"Independent Scene raster and saved authored export startup",
+				"AA/upscaling/VRS toggles preserve water properties/phase/interaction state"
+			]
+		},
+		{
+			"id": "temporal-crest",
+			"group": "replay",
+			"delivery": "Planned",
+			"checks": [
+				"Fixed and moving cameras; current and vacated crest coverage",
+				"Current-only revealed-pixel reference and same-mode settled reference",
+				"Within 10 percent settled luminance within 3 frames"
+			]
+		},
+		{
+			"id": "temporal-wake",
+			"group": "replay",
+			"delivery": "Planned",
+			"checks": [
+				"Genuine object-generated wake with current and vacated coverage",
+				"Matching current-only and settled reference; within 10 percent within 3 frames"
+			]
+		},
+		{
+			"id": "temporal-pour",
+			"group": "replay",
+			"delivery": "Planned",
+			"checks": [
+				"Genuine emitted stream/impact with current and vacated coverage",
+				"Matching current-only and settled reference; within 10 percent within 3 frames"
+			]
+		},
+		{
+			"id": "temporal-splash",
+			"group": "replay",
+			"delivery": "Planned",
+			"checks": [
+				"Genuine contact splash with current and vacated coverage",
+				"Matching current-only and settled reference; within 10 percent within 3 frames"
+			]
+		},
+		{
+			"id": "temporal-reset",
+			"group": "replay",
+			"delivery": "Planned",
+			"checks": [
+				"Camera cut and odd-sized resize",
+				"First resolved frame matches fresh same-phase/pose reference",
+				"Max normalized linear BT709 luminance difference <=1/255",
+				"Quality changes preserve simulation phase and interactions"
+			]
+		},
+		{
+			"id": "samples-calm-choppy",
+			"group": "interaction",
+			"delivery": "Planned",
+			"checks": [
+				"All wet/dry marks >=0.10metre from boundary classify correctly",
+				"At least 95 of 100 aligned samples per calm/choppy fixture within 0.05 metre and 10 degrees",
+				"Connected displayed surface excludes detached spray"
+			]
+		},
+		{
+			"id": "float-drift",
+			"group": "interaction",
+			"delivery": "Planned",
+			"checks": [
+				"Thirty-second flotation follows wave height/slope",
+				"Downstream drift with current; zero dry forces",
+				"Opt-in surface response independent from force enablement"
+			]
+		},
+		{
+			"id": "wake-turn-stop",
+			"group": "interaction",
+			"delivery": "Planned",
+			"checks": [
+				"Straight/turn/rest path, stronger wake at higher relative speed",
+				"Zero new wake at rest; existing wake decays",
+				"Zero disturbance at dry marks"
+			]
+		},
+		{
+			"id": "dive-slow-fast",
+			"group": "interaction",
+			"delivery": "Planned",
+			"checks": [
+				"Exactly one disturbance per deliberate entry/exit; fast swept crossing detected",
+				"Faster same-object entry gives higher peak splash",
+				"Submerged drag/buoyancy; zero forces after exit",
+				"Continuous skimming has zero extra entry/exit"
+			]
+		},
+		{
+			"id": "pour-five-marks",
+			"group": "pour",
+			"delivery": "Planned",
+			"checks": [
+				"Five marked wet contacts within 0.05 metre of first splash/ripple",
+				"C# start/stop/flow and moving/tipped outlet",
+				"Trailing emitted water may land after stop; then zero new pour events",
+				"Return to authored waterline; source/body values survive save/reopen/export"
+			]
+		},
+		{
+			"id": "pour-dry-blocked-disabled",
+			"group": "pour",
+			"delivery": "Planned",
+			"checks": [
+				"Dry miss, cutout, solid blocker and disabled receiver produce zero water disturbance",
+				"Earliest valid solid/wet hit and source-collider exclusion",
+				"Unresolved/truncated queries explicit; stale sources cannot emit"
+			]
+		},
+		{
+			"id": "threaded-lifecycle",
+			"group": "lifecycle",
+			"delivery": "Planned",
+			"checks": [
+				"Zero/one/multiple Physics substeps, pause and explicit step",
+				"Primary and secondary frames share exact logical water tick",
+				"Worker preparation, late asset completion, partial residency and saturation",
+				"Rejected batches atomic; protected visibility; rebase/scene/device retirement"
+			]
+		},
+		{
+			"id": "pool-performance-route",
+			"group": "performance",
+			"delivery": "Planned",
+			"checks": [
+				"Default pool enabled/disabled paired native 1080p route",
+				"Median of three enabled-minus-disabled p95 pairs <= 1 ms"
+			],
+			"sceneFixture": "pool-plunge"
+		},
+		{
+			"id": "coast-performance-route",
+			"group": "performance",
+			"delivery": "Planned",
+			"checks": [
+				"Default coastal enabled/disabled paired native 1080p route",
+				"Median of three enabled-minus-disabled p95 pairs <= 3 ms"
+			],
+			"sceneFixture": "shore-oblique-breakers"
+		}
+	],
+	"performanceReference": {
+		"profileId": "water-native-paired-performance-v1",
+		"hardware": {
+			"cpu": "Intel Core i9-14900HX",
+			"gpu": "NVIDIA GeForce RTX 4080 Laptop GPU",
+			"installedMemoryGiB": 32,
+			"planningDriverObservation": "595.97",
+			"driverPolicy": "Record actual driver; hold unchanged within all comparisons, planning observation is not a required installed version."
+		},
+		"host": "ExportedRuntime",
+		"foreground": true,
+		"pluggedIn": true,
+		"powerProfile": "fixed-performance",
+		"gpuMode": "fixed and recorded",
+		"driverOverrides": "fixed and recorded",
+		"outputExtent": [
+			1920,
+			1080
+		],
+		"aa": "Off",
+		"upscaling": "Off",
+		"vrs": false,
+		"frameCap": "Uncapped",
+		"waterQuality": "stock defaults, exact serialized values and hash recorded",
+		"simulationHz": 60,
+		"warmupSeconds": 30,
+		"captureSeconds": 60,
+		"pairs": 3,
+		"orders": [
+			[
+				"Enabled",
+				"Disabled"
+			],
+			[
+				"Disabled",
+				"Enabled"
+			],
+			[
+				"Enabled",
+				"Disabled"
+			]
+		],
+		"warmupBeginsAfter": "Complete asset and pipeline residency check for each run",
+		"resetBetweenRuns": "Same initial state, camera route, water tick phase, deterministic event seed and lighting/optics; complete residency then warmup on each run",
+		"disableBoundary": "Authored Water enabled boundary only; retain other project work, pose, lighting and settings",
+		"requiredFrozenHashes": [
+			"sceneSha256",
+			"cameraRouteSha256",
+			"qualitySha256",
+			"lightingOpticsSha256",
+			"initialWaterStateSha256",
+			"eventScriptSha256",
+			"installationManifestSha256"
+		],
+		"measurements": [
+			"p95PresentedFrameIntervalMilliseconds",
+			"cpuWaterPreparationMilliseconds",
+			"cpuCommandRecordingMilliseconds",
+			"gpuWaterStageTimings",
+			"disabledWaterPassAndTargetCounters"
+		],
+		"pairDelta": "enabled p95 presented interval minus disabled p95 presented interval; do not pool frames across pairs",
+		"grade": "Median of all three pair deltas; report every pair and raw presented intervals",
+		"fixtures": [
+			{
+				"fixtureId": "pool-performance-route",
+				"maxMedianDeltaMilliseconds": 1
+			},
+			{
+				"fixtureId": "coast-performance-route",
+				"maxMedianDeltaMilliseconds": 3
+			}
+		],
+		"configurationDrift": "Invalidate pair; preserve evidence and rerun under a new runNonce"
+	},
+	"qualityRules": {
+		"missingNativeProof": "Unverified, never Passed or Unsupported by omission",
+		"unsupported": "Exact native capability/request reason AND correlated usable retained or qualified fallback output required",
+		"vrsOn": "Supported row requires observedCoarseFragments > 0 among eligible actual fragments; rate tiles/CPU flags alone insufficient; sensitive water boundaries/motion/HUD request 1 x 1",
+		"msaa4": "Actual 4 sample attachments/resolve evidence; final average color and ordered sample-zero depth/motion/identity; transient masks combine all contributing samples",
+		"spatialAA": "Same pose/history/tick/settings paired AA Off output; at least one qualifying edge changes by one quantized output code",
+		"temporalVacated": "Every scored pixel of predeclared nonzero-luminance eroded revealed ROI is within 10 percent of matching same-mode settled reference within 3 frames; separately compare current-only reference",
+		"resetMaxLinearLuminanceDelta": 0.00392156862745098,
+		"temporalReference": "Exact phase/pose/extent and immutable water/event owner; fixed and moving cameras, cuts and odd-sized resizes",
+		"settling": "Predeclare positive settlingTimeSeconds in authored fixture metadata before capture; absent metadata is Unverified",
+		"stateContinuity": "Graphics quality changes retain authored properties, expected wave phase and active interactions"
+	},
+	"evidenceProtocol": {
+		"summaryFile": "summary.json",
+		"root": "out/validation/water/<runNonce>/<lane>/",
+		"baselineSummary": "out/validation/water/baseline/summary.json",
+		"foundationSummary": "out/validation/water/foundation/summary.json",
+		"finalFiles": [
+			"graphics.json",
+			"performance.json",
+			"authoring.json",
+			"summary.json"
+		],
+		"uint64Encoding": "Decimal string without leading zeros; never JSON floating-point identity",
+		"artifactPaths": "Forward-slash relative paths strictly below evidence lane; no traversal, absolute path, symlink escape or external artifact dependency",
+		"completion": "Only actual accepted queue submission and caller-proven completion admit frame/capture/timing evidence; requested/recorded-only frames do not qualify",
+		"identityJoin": "Exact run/host/adapter/install, camera/view/lifecycle, frame/publication, settings, body/generation, tick/phase, origin, target and readback completion. No nearest-time/statistical identity inference.",
+		"unavailableFields": "Omit unavailable optional proof or leave frames empty and mark required check Unverified. Never fabricate zero identities, images, timing, receipts, panel/display or coverage.",
+		"humanEvidence": "First-time authoring requires anonymized participant, timing and saved project artifact; no native automation substitute",
+		"schema": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"title": "Water native acceptance evidence",
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"schemaVersion",
+				"fixtureFamily",
+				"runNonce",
+				"host",
+				"adapter",
+				"installation",
+				"results"
+			],
+			"properties": {
+				"schemaVersion": {
+					"const": 1
+				},
+				"fixtureFamily": {
+					"const": "water-acceptance-v1"
+				},
+				"runNonce": {
+					"type": "string",
+					"minLength": 1
+				},
+				"host": {
+					"enum": [
+						"SceneView",
+						"EditorGameView",
+						"ExportedRuntime",
+						"EditorAuthoring",
+						"CpuContract"
+					]
+				},
+				"adapter": {
+					"anyOf": [
+						{
+							"type": "null"
+						},
+						{
+							"$ref": "#/$defs/adapter"
+						}
+					]
+				},
+				"installation": {
+					"type": "object",
+					"required": [
+						"manifestSha256",
+						"editorSha256",
+						"engineSha256",
+						"shaderManifestSha256"
+					],
+					"properties": {
+						"manifestSha256": {
+							"$ref": "#/$defs/hash"
+						},
+						"editorSha256": {
+							"$ref": "#/$defs/hash"
+						},
+						"engineSha256": {
+							"$ref": "#/$defs/hash"
+						},
+						"shaderManifestSha256": {
+							"$ref": "#/$defs/hash"
+						}
+					},
+					"additionalProperties": false
+				},
+				"results": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/result"
+					}
+				}
+			},
+			"$defs": {
+				"u64": {
+					"type": "string",
+					"pattern": "^(0|[1-9][0-9]*)$"
+				},
+				"hash": {
+					"type": "string",
+					"pattern": "^[a-f0-9]{64}$"
+				},
+				"artifact": {
+					"type": "object",
+					"required": [
+						"path",
+						"sha256",
+						"bytes"
+					],
+					"properties": {
+						"path": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?![/\\\\])(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*[:\\\\]).+$"
+						},
+						"sha256": {
+							"$ref": "#/$defs/hash"
+						},
+						"bytes": {
+							"$ref": "#/$defs/u64"
+						}
+					},
+					"additionalProperties": false
+				},
+				"adapter": {
+					"type": "object",
+					"required": [
+						"deviceUuid",
+						"vendorId",
+						"deviceId",
+						"name",
+						"driverVersion",
+						"apiVersion",
+						"osBuild",
+						"deviceType",
+						"capabilities"
+					],
+					"properties": {
+						"deviceUuid": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{32}$"
+						},
+						"vendorId": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"deviceId": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"name": {
+							"type": "string"
+						},
+						"driverVersion": {
+							"type": "string"
+						},
+						"apiVersion": {
+							"type": "string"
+						},
+						"osBuild": {
+							"type": "string"
+						},
+						"deviceType": {
+							"type": "string"
+						},
+						"capabilities": {
+							"type": "object",
+							"required": [
+								"queriedRateSamplePairs",
+								"targetFormats",
+								"validationEnabled",
+								"validationMessages"
+							],
+							"properties": {
+								"queriedRateSamplePairs": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"required": [
+											"width",
+											"height",
+											"samples"
+										],
+										"properties": {
+											"width": {
+												"type": "integer",
+												"minimum": 1
+											},
+											"height": {
+												"type": "integer",
+												"minimum": 1
+											},
+											"samples": {
+												"type": "integer",
+												"minimum": 1
+											}
+										},
+										"additionalProperties": false
+									}
+								},
+								"targetFormats": {
+									"type": "array",
+									"items": {
+										"type": "string"
+									}
+								},
+								"validationEnabled": {
+									"type": "boolean"
+								},
+								"validationMessages": {
+									"type": "array",
+									"items": {
+										"$ref": "#/$defs/artifact"
+									}
+								}
+							},
+							"additionalProperties": false
+						}
+					},
+					"additionalProperties": false
+				},
+				"frame": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"frameId",
+						"publicationIndex",
+						"submissionSerial",
+						"completionSerial",
+						"projectGeneration",
+						"playSessionGeneration",
+						"rendererSessionGeneration",
+						"backendGeneration",
+						"cameraId",
+						"cameraLifetime",
+						"viewLifetime",
+						"targetGeneration",
+						"settingsRevision",
+						"waterTick",
+						"waterPublicationRevision",
+						"bodyId",
+						"bodyGeneration",
+						"viewOrigin",
+						"requested",
+						"effective",
+						"imageStage",
+						"readbackCompletionSerial",
+						"capture",
+						"cameraSceneGeneration",
+						"cameraComponentGeneration",
+						"cameraBindingGeneration",
+						"outputId",
+						"viewInstanceIndex",
+						"outputKind",
+						"viewType",
+						"waterTimeSeconds",
+						"capturedFormat",
+						"capturedTransfer"
+					],
+					"properties": {
+						"frameId": {
+							"$ref": "#/$defs/u64"
+						},
+						"publicationIndex": {
+							"$ref": "#/$defs/u64"
+						},
+						"submissionSerial": {
+							"$ref": "#/$defs/u64"
+						},
+						"completionSerial": {
+							"$ref": "#/$defs/u64"
+						},
+						"projectGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"playSessionGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"rendererSessionGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"backendGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"cameraLifetime": {
+							"$ref": "#/$defs/u64"
+						},
+						"viewLifetime": {
+							"$ref": "#/$defs/u64"
+						},
+						"targetGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"settingsRevision": {
+							"$ref": "#/$defs/u64"
+						},
+						"waterTick": {
+							"$ref": "#/$defs/nullableU64"
+						},
+						"waterPublicationRevision": {
+							"$ref": "#/$defs/nullableU64"
+						},
+						"bodyGeneration": {
+							"$ref": "#/$defs/nullableU64"
+						},
+						"readbackCompletionSerial": {
+							"$ref": "#/$defs/u64"
+						},
+						"cameraId": {
+							"type": "string",
+							"minLength": 1
+						},
+						"bodyId": {
+							"anyOf": [
+								{
+									"type": "string",
+									"minLength": 1
+								},
+								{
+									"type": "null"
+								}
+							]
+						},
+						"viewOrigin": {
+							"type": "object",
+							"required": [
+								"cell",
+								"offsetMetres"
+							],
+							"properties": {
+								"cell": {
+									"type": "array",
+									"minItems": 3,
+									"maxItems": 3,
+									"items": {
+										"type": "string",
+										"pattern": "^-?(0|[1-9][0-9]*)$"
+									}
+								},
+								"offsetMetres": {
+									"type": "array",
+									"minItems": 3,
+									"maxItems": 3,
+									"items": {
+										"type": "number"
+									}
+								}
+							},
+							"additionalProperties": false
+						},
+						"requested": {
+							"$ref": "#/$defs/tuple"
+						},
+						"effective": {
+							"$ref": "#/$defs/effective"
+						},
+						"imageStage": {
+							"enum": [
+								"Raw",
+								"Processed",
+								"Composited",
+								"Legacy"
+							]
+						},
+						"capture": {
+							"$ref": "#/$defs/artifact"
+						},
+						"eventIds": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/u64"
+							}
+						},
+						"surfaceId": {
+							"type": "string"
+						},
+						"requestId": {
+							"$ref": "#/$defs/u64"
+						},
+						"waterTargetGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"postProcessTargetGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"cameraSceneGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"cameraComponentGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"cameraBindingGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"outputId": {
+							"$ref": "#/$defs/u64"
+						},
+						"viewInstanceIndex": {
+							"$ref": "#/$defs/u64"
+						},
+						"outputKind": {
+							"enum": [
+								"SceneView",
+								"GameView",
+								"MainRuntimeView"
+							]
+						},
+						"viewType": {
+							"enum": [
+								"Scene",
+								"Game"
+							]
+						},
+						"waterTimeSeconds": {
+							"anyOf": [
+								{
+									"type": "number",
+									"minimum": 0
+								},
+								{
+									"type": "null"
+								}
+							]
+						},
+						"capturedFormat": {
+							"type": "string",
+							"minLength": 1
+						},
+						"capturedTransfer": {
+							"type": "string",
+							"minLength": 1
+						},
+						"previousWaterTick": {
+							"$ref": "#/$defs/u64"
+						},
+						"previousWaterPublicationRevision": {
+							"$ref": "#/$defs/u64"
+						},
+						"timings": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/timing"
+							}
+						},
+						"coverageProof": {
+							"$ref": "#/$defs/coverageProof"
+						}
+					}
+				},
+				"tuple": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"aa",
+						"upscaling",
+						"vrs"
+					],
+					"properties": {
+						"aa": {
+							"enum": [
+								"Off",
+								"FXAA",
+								"SMAA",
+								"CMAA2",
+								"MSAA4",
+								"TAA"
+							]
+						},
+						"upscaling": {
+							"enum": [
+								"Off",
+								"Temporal"
+							]
+						},
+						"vrs": {
+							"type": "boolean"
+						}
+					}
+				},
+				"effective": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"aa",
+						"upscaling",
+						"vrs",
+						"samples",
+						"rasterExtent",
+						"outputExtent",
+						"filterPath",
+						"resolvePath"
+					],
+					"properties": {
+						"aa": {
+							"enum": [
+								"Off",
+								"FXAA",
+								"SMAA",
+								"CMAA2",
+								"MSAA4",
+								"TAA"
+							]
+						},
+						"upscaling": {
+							"enum": [
+								"Off",
+								"Temporal"
+							]
+						},
+						"vrs": {
+							"type": "boolean"
+						},
+						"samples": {
+							"enum": [
+								1,
+								4
+							]
+						},
+						"rasterExtent": {
+							"$ref": "#/$defs/extent"
+						},
+						"outputExtent": {
+							"$ref": "#/$defs/extent"
+						},
+						"filterPath": {
+							"type": "string"
+						},
+						"resolvePath": {
+							"type": "string"
+						}
+					}
+				},
+				"extent": {
+					"type": "array",
+					"minItems": 2,
+					"maxItems": 2,
+					"items": {
+						"type": "integer",
+						"minimum": 1
+					}
+				},
+				"result": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"fixtureId",
+						"caseId",
+						"status",
+						"reason",
+						"checks",
+						"frames",
+						"artifacts"
+					],
+					"properties": {
+						"fixtureId": {
+							"enum": [
+								"native-export-aa-off",
+								"scene-msaa4-foreground-picking",
+								"camera-msaa4-temporal-vrs",
+								"no-water-elision",
+								"independent-retirement",
+								"pool-plunge",
+								"pool-swimming",
+								"pool-concave-cutout",
+								"pool-underwater-exits",
+								"pool-still-reflection",
+								"lake-island",
+								"river-curved",
+								"ocean-horizon-exclusion",
+								"swell-deep-dispersion",
+								"shore-oblique-breakers",
+								"scene-aa-route-picks",
+								"camera-graphics-matrix",
+								"graphics-managed-precedence",
+								"temporal-crest",
+								"temporal-wake",
+								"temporal-pour",
+								"temporal-splash",
+								"temporal-reset",
+								"samples-calm-choppy",
+								"float-drift",
+								"wake-turn-stop",
+								"dive-slow-fast",
+								"pour-five-marks",
+								"pour-dry-blocked-disabled",
+								"threaded-lifecycle",
+								"pool-performance-route",
+								"coast-performance-route"
+							]
+						},
+						"status": {
+							"enum": [
+								"Passed",
+								"Failed",
+								"Unsupported",
+								"Unverified"
+							]
+						},
+						"reason": {
+							"type": "string"
+						},
+						"checks": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"required": [
+									"name",
+									"status",
+									"detail",
+									"artifacts"
+								],
+								"properties": {
+									"name": {
+										"type": "string",
+										"minLength": 1
+									},
+									"status": {
+										"enum": [
+											"Passed",
+											"Failed",
+											"Unsupported",
+											"Unverified"
+										]
+									},
+									"detail": {
+										"type": "string"
+									},
+									"artifacts": {
+										"type": "array",
+										"items": {
+											"$ref": "#/$defs/artifact"
+										}
+									}
+								},
+								"additionalProperties": false
+							}
+						},
+						"frames": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/frame"
+							}
+						},
+						"artifacts": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/artifact"
+							}
+						},
+						"measurements": {
+							"type": "object"
+						},
+						"capabilityReason": {
+							"type": "string"
+						},
+						"retainedOrFallbackFrame": {
+							"$ref": "#/$defs/frame"
+						},
+						"performance": {
+							"$ref": "#/$defs/performance"
+						},
+						"managedReceiptArtifact": {
+							"$ref": "#/$defs/artifact"
+						},
+						"firstPanelUpdateArtifact": {
+							"$ref": "#/$defs/artifact"
+						},
+						"caseId": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"allOf": [
+						{
+							"if": {
+								"properties": {
+									"status": {
+										"const": "Unsupported"
+									}
+								},
+								"required": [
+									"status"
+								]
+							},
+							"then": {
+								"required": [
+									"capabilityReason",
+									"retainedOrFallbackFrame"
+								],
+								"properties": {
+									"capabilityReason": {
+										"type": "string",
+										"minLength": 1
+									}
+								}
+							}
+						},
+						{
+							"if": {
+								"properties": {
+									"status": {
+										"const": "Passed"
+									}
+								},
+								"required": [
+									"status"
+								]
+							},
+							"then": {
+								"properties": {
+									"checks": {
+										"minItems": 1,
+										"items": {
+											"properties": {
+												"status": {
+													"enum": [
+														"Passed",
+														"Unsupported"
+													]
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					]
+				},
+				"nullableU64": {
+					"anyOf": [
+						{
+							"$ref": "#/$defs/u64"
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"timing": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"name",
+						"kind",
+						"frameId",
+						"targetGeneration",
+						"durationMilliseconds",
+						"artifact"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"minLength": 1
+						},
+						"kind": {
+							"enum": [
+								"CpuPreparation",
+								"CpuCommandRecording",
+								"GpuStage"
+							]
+						},
+						"frameId": {
+							"$ref": "#/$defs/u64"
+						},
+						"targetGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"durationMilliseconds": {
+							"type": "number",
+							"minimum": 0
+						},
+						"artifact": {
+							"$ref": "#/$defs/artifact"
+						}
+					}
+				},
+				"coverageProof": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"frameId",
+						"targetGeneration",
+						"observedEligibleFragments",
+						"observedCoarseFragments",
+						"observedSensitiveCoarseFragments",
+						"artifact"
+					],
+					"properties": {
+						"frameId": {
+							"$ref": "#/$defs/u64"
+						},
+						"targetGeneration": {
+							"$ref": "#/$defs/u64"
+						},
+						"observedEligibleFragments": {
+							"$ref": "#/$defs/u64"
+						},
+						"observedCoarseFragments": {
+							"$ref": "#/$defs/u64"
+						},
+						"observedSensitiveCoarseFragments": {
+							"$ref": "#/$defs/u64"
+						},
+						"artifact": {
+							"$ref": "#/$defs/artifact"
+						}
+					}
+				},
+				"performanceMember": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"waterEnabled",
+						"runNonce",
+						"configurationSha256",
+						"residencyArtifact",
+						"foregroundProof",
+						"presentedIntervals",
+						"p95PresentedFrameIntervalMilliseconds",
+						"timings",
+						"waterCounters"
+					],
+					"properties": {
+						"waterEnabled": {
+							"type": "boolean"
+						},
+						"runNonce": {
+							"type": "string",
+							"minLength": 1
+						},
+						"configurationSha256": {
+							"$ref": "#/$defs/hash"
+						},
+						"residencyArtifact": {
+							"$ref": "#/$defs/artifact"
+						},
+						"foregroundProof": {
+							"$ref": "#/$defs/artifact"
+						},
+						"presentedIntervals": {
+							"$ref": "#/$defs/artifact"
+						},
+						"p95PresentedFrameIntervalMilliseconds": {
+							"type": "number",
+							"minimum": 0
+						},
+						"timings": {
+							"type": "array",
+							"items": {
+								"$ref": "#/$defs/timing"
+							}
+						},
+						"waterCounters": {
+							"$ref": "#/$defs/artifact"
+						}
+					}
+				},
+				"performancePair": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"pairIndex",
+						"order",
+						"enabled",
+						"disabled",
+						"enabledMinusDisabledP95Milliseconds"
+					],
+					"properties": {
+						"pairIndex": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"order": {
+							"enum": [
+								"EnabledThenDisabled",
+								"DisabledThenEnabled"
+							]
+						},
+						"enabled": {
+							"$ref": "#/$defs/performanceMember"
+						},
+						"disabled": {
+							"$ref": "#/$defs/performanceMember"
+						},
+						"enabledMinusDisabledP95Milliseconds": {
+							"type": "number"
+						}
+					}
+				},
+				"performance": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"profileId",
+						"configurationArtifact",
+						"pairs",
+						"medianPairDeltaMilliseconds",
+						"limitMilliseconds"
+					],
+					"properties": {
+						"profileId": {
+							"const": "water-native-paired-performance-v1"
+						},
+						"configurationArtifact": {
+							"$ref": "#/$defs/artifact"
+						},
+						"pairs": {
+							"type": "array",
+							"minItems": 3,
+							"maxItems": 3,
+							"items": {
+								"$ref": "#/$defs/performancePair"
+							}
+						},
+						"medianPairDeltaMilliseconds": {
+							"type": "number"
+						},
+						"limitMilliseconds": {
+							"enum": [
+								1,
+								3
+							]
+						}
+					}
+				}
+			},
+			"allOf": [
+				{
+					"if": {
+						"properties": {
+							"host": {
+								"enum": [
+									"SceneView",
+									"EditorGameView",
+									"ExportedRuntime"
+								]
+							}
+						},
+						"required": [
+							"host"
+						]
+					},
+					"then": {
+						"properties": {
+							"results": {
+								"items": {
+									"if": {
+										"properties": {
+											"status": {
+												"const": "Passed"
+											}
+										},
+										"required": [
+											"status"
+										]
+									},
+									"then": {
+										"properties": {
+											"frames": {
+												"minItems": 1
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				{
+					"if": {
+						"properties": {
+							"host": {
+								"enum": [
+									"SceneView",
+									"EditorGameView",
+									"ExportedRuntime"
+								]
+							},
+							"results": {
+								"contains": {
+									"properties": {
+										"status": {
+											"const": "Passed"
+										}
+									},
+									"required": [
+										"status"
+									]
+								}
+							}
+						},
+						"required": [
+							"host",
+							"results"
+						]
+					},
+					"then": {
+						"properties": {
+							"adapter": {
+								"$ref": "#/$defs/adapter"
+							}
+						}
+					}
+				}
+			]
+		}
+	}
+}

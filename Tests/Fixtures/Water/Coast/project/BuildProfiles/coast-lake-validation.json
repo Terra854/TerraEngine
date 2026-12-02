@@ -1,0 +1,18 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "coast-lake-validation",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/LakeIsland-Disabled.tescene"
+  ],
+  "name": "coast-lake-validation",
+  "outputDirectory": "Builds/coast-lake-validation",
+  "platform": "windows",
+  "startupScene": "Scenes/LakeIsland.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

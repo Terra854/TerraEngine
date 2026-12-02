@@ -1,0 +1,102 @@
+{
+	"schemaVersion": 1,
+	"fixtureFamily": "water-acceptance-v1",
+	"fixtureId": "water-early-renderer-probe-v1",
+	"status": "DefinitionOnly",
+	"acceptanceManifest": "../acceptance-manifest.json",
+	"originalAssetsOnly": true,
+	"missingEvidenceStatus": "Unverified",
+	"nativeRunOptIn": {
+		"nativeOptInEnvironment": "TERRAENGINE_WATER_NATIVE_ACCEPTANCE",
+		"nativeOptInValue": "1",
+		"plannedRunnerArgument": "AdapterUuid",
+		"format": "32 lowercase hexadecimal Vulkan deviceUUID digits",
+		"selection": "Require exact UUID plus recorded vendorId/deviceId; fail requested-device mismatch. Never silently choose another adapter. CPU-only schema/contracts need no GPU opt-in.",
+		"capabilityPolicy": "Qualify actual view, formats/usages, sample counts, mesh/compute and queried fragment-rate/sample pairs. An adapter name is not support proof. Retain first-device outcome and collect missing required rows on an explicitly selected qualifying device.",
+		"missingEvidenceStatus": "Unverified"
+	},
+	"probes": [
+		{
+			"id": "native-export-aa-off",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Ordinary installed editor export and real standalone player",
+				"Visible water stages immutable opaque color/depth even with AA Off",
+				"Real completed Vulkan color and water identity",
+				"Authored dependencies and installed shader closure"
+			],
+			"host": "ExportedRuntime",
+			"configuration": {
+				"aa": "Off",
+				"upscaling": "Off",
+				"vrs": false
+			}
+		},
+		{
+			"id": "scene-msaa4-foreground-picking",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Actual four-sample color/depth/identity attachments",
+				"Average final color resolve and coherent ordered sample-zero depth/identity/motion",
+				"Foreground wins; dry cutouts unselectable; foam/spray/streams not water picks",
+				"Opaque-only Hi-Z and lighting depth remain independent"
+			],
+			"host": "SceneView",
+			"configuration": {
+				"aa": "MSAA4",
+				"upscaling": "Off",
+				"vrs": false
+			}
+		},
+		{
+			"id": "camera-msaa4-temporal-vrs",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Qualified actual four-sample temporal reconstruction",
+				"Phase-matched current/previous water depth and motion",
+				"Observed coarse fragments on eligible scene geometry; sensitive water/motion work fine",
+				"History invalidation and usable rejected/fallback output"
+			],
+			"hosts": [
+				"EditorGameView",
+				"ExportedRuntime"
+			],
+			"configuration": {
+				"aa": "MSAA4",
+				"upscaling": "Temporal",
+				"vrs": true
+			}
+		},
+		{
+			"id": "no-water-elision",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Disable Water at authored feature boundary",
+				"No water passes, intermediate targets or interactions",
+				"Unchanged dry camera output relative to paired dry control"
+			]
+		},
+		{
+			"id": "independent-retirement",
+			"group": "foundation",
+			"delivery": "Planned",
+			"checks": [
+				"Actual submitted frames and editor texture/readback readers retain old owners",
+				"Resize, mode change and scene close retire only after every borrower completes",
+				"Stale generation cannot become current"
+			]
+		}
+	],
+	"preconditions": [
+		"T003 installed Testing layout and exact adapter UUID selection",
+		"Normal installed editor export and real player; no substitute dedicated-texture host claim",
+		"Authored visible basic pool, dry cutout, foreground object and eligible opaque coarse-rate witness",
+		"Completed command submission/fence and exact frame/view/target generation, water tick and publication revision",
+		"Native sample-count and attachment resolve proof; CPU flags do not qualify picking or VRS",
+		"No capability or Passed result inferred from this definition-only manifest"
+	]
+}

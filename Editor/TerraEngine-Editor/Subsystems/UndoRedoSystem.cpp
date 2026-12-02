@@ -7,6 +7,7 @@
 #include "Engine/Scene/SceneManager.h"
 #include "Engine/Core/Object/ObjectManager.h"
 #include "Engine/Components/Transform.h"
+#include "Engine/Components/WaterBodyComponent.h"
 #include "Engine/Core/Object/Component.h"
 #include "Engine/Scene/Serializer.h"
 #include "Engine/Scene/SceneMutationQueue.h"
@@ -111,10 +112,31 @@ private:
 				observations.ObserveObject(objects, id);
 			}
 		};
+		std::unordered_set<TerraEngine::UUID> observedWaterValues;
 		for (const TerraEngine::Scene::TransactionWriteOperation& operation : operations)
 		{
 			observeHierarchy(operation.target.objectId);
 			observeHierarchy(operation.parent.objectId);
+			// A queued replay can race a same-body Water property edit without
+			// changing the object or component attachment. Observe the durable
+			// value at the time this replay is requested, just like its hierarchy.
+			using TerraEngine::Scene::TransactionWriteKind;
+			const bool writesWater = operation.componentName == WaterBodyComponent::kComponentName
+				|| operation.kind == TransactionWriteKind::DeleteObject;
+			if (writesWater && observedWaterValues.insert(operation.target.objectId).second)
+			{
+				if (const auto target = objects.getObject(operation.target.objectId))
+				{
+					const auto* body = objects.getRegistry().try_get<WaterBodyComponent>(target->EntityId());
+					if (body)
+						observations.ExpectAuthoredComponentValue({
+							operation.target.objectId, objects.GetSceneGeneration(),
+							objects.getObjectLifetimeGeneration(*target),
+							objects.getObjectComponentGeneration(*target),
+							std::string(WaterBodyComponent::kComponentName),
+							std::make_shared<TypedPreparedComponentValue<WaterBodyComponent>>(*body)});
+				}
+			}
 			// A typed batch has no scalar target; each member needs the same
 			// protected replay conflict checks as an individual Inspector edit.
 			for (const auto& update : operation.transformUpdates) observeHierarchy(update.objectId);

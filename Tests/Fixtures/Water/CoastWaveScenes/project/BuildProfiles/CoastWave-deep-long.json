@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "CoastWave-deep-long",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "CoastWave-deep-long",
+  "outputDirectory": "Builds/CoastWave-deep-long",
+  "platform": "windows",
+  "startupScene": "Scenes/CoastWave-deep-long.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

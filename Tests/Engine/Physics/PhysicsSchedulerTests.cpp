@@ -343,6 +343,61 @@ namespace TerraEngine::Tests {
 				"A later declared scene reader must request After Physics transform visibility.");
 		});
 
+		registry.Add("Physics.Scheduler.KinematicTargetsKeepTheirFixedTicksDuringCatchUp", [](TestContext& context) {
+			using namespace TerraEngine::Physics;
+			ScheduledPhysicsRuntimeGuard runtimeGuard;
+			ComponentRegistry::RegisterAllComponents();
+			auto& objects=ObjectManager::instance();
+			objects.clear();
+			TerraEngine::Scene::SceneMutationQueue::Instance().Clear();
+			const Object actor=objects.createObject("Fixed-tick kinematic actor");
+			const auto* transform=objects.AddComponent<Transform>(actor);
+			auto* colliders=objects.AddComponent<ColliderSetComponent>(actor);
+			auto* body=objects.AddComponent<RigidBodyComponent>(actor);
+			context.Expect(transform&&colliders&&body,"The kinematic regression requires a live collider-backed actor.");
+			if(!transform||!colliders||!body)return;
+			colliders->Add();
+			body->SetMotionTypeValue(static_cast<std::uint32_t>(PhysicsMotionType::Kinematic));
+
+			auto& physics=PhysicsSystem::Instance();
+			physics.Shutdown();
+			physics.SetEditorLifecycleControlled(true);
+			physics.Initialize();
+			context.Expect(physics.StartWorld(),"The regression requires the actual fixed-step provider.");
+			const float delta=physics.FixedTimeStep();
+			physics.Update(delta);
+			const auto published=physics.LatestBodySnapshot();
+			context.Expect(published&&published->bodies&&published->bodies->size()==1,"Wait for the canonical kinematic participant.");
+			if(!published||!published->bodies||published->bodies->size()!=1)return;
+			const auto& state=published->bodies->front();
+			const PhysicsBodyCommandTarget target{published->world,state.objectId,state.objectGeneration,state.componentGeneration};
+			std::array<PhysicsCommandReceipt,3> commands{};
+			for(std::size_t index=0;index<commands.size();++index) {
+				PhysicsCommandMetadata metadata;
+				metadata.effectiveTick=published->tick+index+1;
+				metadata.producerId=1;
+				metadata.producerSequence=index+1;
+				PhysicsPose desired;
+				desired.position.x=float(index+1)*.125f;
+				commands[index]=physics.SubmitCommand(PhysicsCommand::MakeKinematicTarget(target,desired,delta,metadata));
+				context.Expect(commands[index].accepted,"Each future fixed-tick target must enter the normal queue.");
+			}
+
+			// One update executes all three Jolt steps. Each target must take effect
+			// at its own step even though Commit can already see the whole batch.
+			physics.Update(delta*3);
+			const auto results=physics.LatestCommandResults();
+			context.Expect(results&&results->results,"The catch-up update must publish its applied target receipts.");
+			if(!results||!results->results)return;
+			for(const auto& command:commands) {
+				const auto applied=std::find_if(results->results->begin(),results->results->end(),[&](const auto& row){
+					return row.commandId==command.commandId&&row.status==PhysicsResultStatus::Success;
+				});
+				context.Expect(applied!=results->results->end()&&applied->effectiveTick==command.effectiveTick,
+					"A target must apply at its own fixed tick during catch-up.");
+			}
+		});
+
 		registry.Add("Physics.Scheduler.ExtractionRetainsProviderEventsInImmutableHistory", [](TestContext& context) {
 			using namespace TerraEngine::Physics;
 			ScheduledPhysicsRuntimeGuard runtimeGuard;

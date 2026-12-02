@@ -11,6 +11,7 @@
 #include "Core/Object/ObjectManager.h"
 #include <cstdint>
 #include <atomic>
+#include <array>
 #include <cstddef>
 #include <deque>
 #include <filesystem>
@@ -34,6 +35,7 @@
 #include "Renderer/Graph/RenderFramePublication.h"
 #include "Renderer/Graph/RenderFrameSnapshot.h"
 #include "Renderer/GraphicsSettings/GraphicsSettingsTypes.h"
+#include "Renderer/Frame/GraphicsViewPublicationEvidence.h"
 #include "Renderer/GraphicsSettings/GameViewGraphicsSettings.h"
 #include "Renderer/RenderTypes.h"
 #include "Renderer/RendererRecoveryPolicy.h"
@@ -376,7 +378,7 @@ public:
 	TerraEngine::Renderer::GraphicsSettings::PostProcessAuthoringAdmission SubmitPostProcessAuthoring(
 		const TerraEngine::Scripting::PostProcessAuthoringWire::Request& request);
 	void SettlePostProcessAuthoringSceneWrites(std::uint64_t frameId);
-	void PreparePostProcessAuthoringViews(const TerraEngine::Renderer::RenderFramePublication& publication, VulkanContext& native);
+	void PreparePostProcessAuthoringViews(const TerraEngine::Renderer::RenderFramePublication& publication, VulkanContext& native, bool runtimeStartup = false);
 	RenderSettings GetRuntimeRenderSettingsSnapshot() const;
 	QualityPreset GetRuntimeQualityPresetSnapshot() const;
 	std::uint64_t GetRuntimeRenderSettingsGeneration() const;
@@ -405,6 +407,13 @@ public:
 		TerraEngine::Renderer::GraphicsSettings::GraphicsRequestId requestId) const;
 	std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> GetGraphicsSettingsSnapshot(
 		const TerraEngine::Renderer::GraphicsSettings::GraphicsTarget& target = {}) const;
+	// UI subscriptions retain at most four exact sealed roots, only on settings
+	// owner changes. These CPU associations never certify GPU completion.
+	void RequestGraphicsViewPublicationEvidence(
+		std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> snapshot);
+	std::optional<TerraEngine::Renderer::GraphicsViewPublicationEvidence> FindGraphicsViewPublicationEvidence(
+		const std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot>& snapshot,
+		const std::optional<TerraEngine::Renderer::GraphicsSettings::GraphicsTarget>& target = {}) const;
 	// The editor viewport has its own transient owner. Its lifecycle token
 	// cannot authorize a Game or Camera request through the managed facade.
 	struct SceneViewGraphicsSettingsState
@@ -749,6 +758,10 @@ private:
 	// Published by the protected renderer boundary and read by editor viewport UI.
 	std::atomic<std::uint8_t> initialSceneHiddenViews{0U};
 	mutable std::mutex statsMutex;
+	// Weak subscription avoids owning a prospective candidate. Only an actual
+	// sealed view with this exact effective root can enter the bounded cache.
+	std::weak_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> graphicsPublicationEvidenceRequested;
+	std::array<std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>, 4> graphicsPublicationEvidenceRoots{};
 	TerraEngine::Scene::SpatialIndex spatialIndex;
 	RenderStatsSnapshot latestGameStats{};
 	RenderStatsSnapshot latestSceneStats{};
@@ -830,13 +843,14 @@ private:
 		std::uint64_t residencyGeneration = 0u;
 		std::uint32_t outputId = 0u;
 		std::vector<TerraEngine::Renderer::ConventionalVisibilityIdentityRecord> table;
+		std::shared_ptr<const TerraEngine::Renderer::WaterVisibilityIdentityTable> waterTable;
 
 		[[nodiscard]] bool IsUsable() const noexcept
 		{
 			return frameId != 0u && rendererGeneration != 0u
 				&& targetGeneration != 0u && originGeneration != 0U
 				&& spatialGeneration != 0U && residencyGeneration != 0U
-				&& !table.empty();
+				&& (!table.empty() || (waterTable && !waterTable->empty()));
 		}
 	};
 	CaptureConventionalVisibilityIdentitySnapshot latestGameCaptureIdentitySnapshot;
@@ -1256,7 +1270,8 @@ void PrepareFrameBackendWork(const std::shared_ptr<TerraEngine::Renderer::Render
 	TerraEngine::Renderer::DeformationBackendWorkPlan& selectedDeformation);
 void LowerFrameViewPublications(const std::shared_ptr<TerraEngine::Renderer::RenderFramePublication>& publication,
 	std::vector<PreparedRenderSubmission>& preparedRenderSubmissions,
-	const TerraEngine::Renderer::RenderFrameSnapshot& renderFrameSnapshot);
+	const TerraEngine::Renderer::RenderFrameSnapshot& renderFrameSnapshot,
+	std::vector<TerraEngine::Renderer::RenderPassNode>& renderGraphPasses);
 TerraEngine::Profiling::ProfilerFramePublicationEvidence FinalizeFramePublication(
 	std::shared_ptr<TerraEngine::Renderer::RenderFramePublication> publication,
 	TerraEngine::Renderer::Vulkan::VulkanRendererPreparationSummary& rendererPreparationSummary,

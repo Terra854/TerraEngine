@@ -7,10 +7,16 @@
 #include <chrono>
 #include <future>
 #include <limits>
+#include <optional>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 namespace TerraEngine::Physics::Backend {
+	void PhysicsJobAdapter::SetStepObserver(std::shared_ptr<PhysicsJobStepObserver> observer) noexcept {
+		stepObserver.store(std::move(observer),std::memory_order_release);
+	}
+
 	PhysicsJobAdapter::PhysicsJobAdapter(ThreadPool& sharedPool, PhysicsJobAdapterConfig configuration)
 		: JPH::JobSystemWithBarrier(configuration.maxBarriers),
 		sharedPool(sharedPool),
@@ -74,7 +80,20 @@ namespace TerraEngine::Physics::Backend {
 
 		Job* job = nullptr;
 		try {
-			job = new Job(name, color, this, function, dependencyCount);
+			const std::string_view label(name);
+			std::optional<PhysicsJobStepBoundary> boundary;
+			if(label=="PreIntegrateVelocity")boundary=PhysicsJobStepBoundary::BeforeIntegration;
+			else if(label=="PostIntegrateVelocity")boundary=PhysicsJobStepBoundary::AfterIntegration;
+			else if(label=="SolvePositionConstraints")boundary=PhysicsJobStepBoundary::BeforePositionCorrection;
+			const auto observer=boundary?stepObserver.load(std::memory_order_acquire):nullptr;
+			if(observer) {
+				job = new Job(name,color,this,[observer,phase=*boundary,function] {
+					observer->Observe(phase);
+					function();
+				},dependencyCount);
+			} else {
+				job = new Job(name, color, this, function, dependencyCount);
+			}
 		} catch(...) {
 			liveJobs.fetch_sub(1U, std::memory_order_acq_rel);
 			throw;

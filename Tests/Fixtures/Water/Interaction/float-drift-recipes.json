@@ -1,0 +1,108 @@
+{
+  "acceptanceGrade": "Unverified",
+  "dryControl": "same exact source scene with Water active false; same body mass/shape/gravity/provider and fixed schedule; compare native force terms, not generic visual fall",
+  "scenarios": [
+    {
+      "checks": [
+        "freely afloat 30 seconds from actual provider pre/post poses",
+        "water forces at actual substeps",
+        "no repeated entry/exit for stable contact"
+      ],
+      "durationSeconds": 30,
+      "id": "float-calm",
+      "initialPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0,
+            1.1,
+            0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meanCurrentIntentMetresPerSecond": [
+        0,
+        0,
+        0
+      ],
+      "prescribedPoseAfterRelease": false,
+      "scene": "project/Assets/Scenes/InteractionPool.tescene",
+      "waterPresetIntent": "Pool",
+      "waveProfile": null
+    },
+    {
+      "checks": [
+        "height and slope follow visible same-time surface",
+        "no sustained mean-current drift from crest phase velocity"
+      ],
+      "durationSeconds": 30,
+      "id": "float-swell-no-current",
+      "meanCurrentIntentMetresPerSecond": [
+        0,
+        0,
+        0
+      ],
+      "sceneRecipe": "same pool scaffold plus separately qualified controlled swell owner",
+      "waveProfile": null
+    },
+    {
+      "checks": [
+        "actual sampled mean current distinct from wave surface velocity",
+        "wet prop drifts downstream",
+        "matched dry prop receives zero Water forces"
+      ],
+      "durationSeconds": 30,
+      "id": "drift-river",
+      "meanCurrentIntentMetresPerSecond": [
+        1,
+        0,
+        0
+      ],
+      "riverIntent": {
+        "knots": [
+          {
+            "bottomDepthMetres": 2,
+            "downstreamSpeedMetresPerSecond": 1,
+            "elevationMetres": 0,
+            "positionMetres": [
+              -10,
+              0
+            ],
+            "widthMetres": 6
+          },
+          {
+            "bottomDepthMetres": 2,
+            "downstreamSpeedMetresPerSecond": 1,
+            "elevationMetres": 0,
+            "positionMetres": [
+              10,
+              0
+            ],
+            "widthMetres": 6
+          }
+        ],
+        "maximumMiterRatio": 4
+      },
+      "runtimeCodecAndCurrentProof": null,
+      "sceneRecipe": "replace receiver through approved River codec only; keep prop and dry-control physics byte-equivalent",
+      "waterPresetIntent": "River"
+    }
+  ],
+  "schemaVersion": 1,
+  "status": "ScenarioRecipeOnly"
+}

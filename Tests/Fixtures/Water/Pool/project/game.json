@@ -1,0 +1,6 @@
+{
+  "gameId": "water-pool-acceptance-v1",
+  "name": "WaterPoolAcceptance",
+  "startupScene": "Scenes/Plunge.tescene",
+  "version": "1.0.0"
+}

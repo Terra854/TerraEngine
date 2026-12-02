@@ -688,6 +688,53 @@ static bool CopyRuntimeShaderTree(const std::filesystem::path& shadersSrc, const
 		return false;
 	}
 
+	// A Water body may appear in the startup scene or a later scene. Native
+	// export uses these modules in both cases, including cameras with AA Off.
+	for (const char* shader : {
+		"Water/WaterSurface.mesh.spv", "Water/WaterSurface.frag.spv",
+		"Water/WaterStream.mesh.spv", "Water/WaterStream.frag.spv",
+		"Water/WaterSurfaceSpill.mesh.spv",
+		"Water/WaterSurfaceSpillOptics.frag.spv",
+		"Water/WaterOceanSurfaceSpillOptics.frag.spv",
+		"Water/WaterOceanRectangleSurfaceSpillOptics.frag.spv",
+		"Water/WaterSpillMotionCamera.frag.spv",
+		"Water/WaterSpillMotionCameraSampleZero.frag.spv",
+		"Water/WaterSpillMotionTotal.frag.spv",
+		"Water/WaterSpillMotionTotalSampleZero.frag.spv",
+		"Water/WaterSurfaceOptics.frag.spv", "Water/WaterOptics.comp.spv",
+		"Water/WaterMotionTotal.frag.spv", "Water/WaterMotionTotalSampleZero.frag.spv",
+		"Water/WaterMotionCamera.frag.spv", "Water/WaterMotionCameraSampleZero.frag.spv",
+		"Water/WaterVolume.mesh.spv",
+		"Water/WaterVolume1Multiply.frag.spv", "Water/WaterVolume1Scatter.frag.spv",
+		"Water/WaterVolume4Multiply.frag.spv", "Water/WaterVolume4Scatter.frag.spv",
+		"Water/WaterOceanSurface.frag.spv",
+		"Water/WaterOceanVolume1Multiply.frag.spv",
+		"Water/WaterOceanVolume1Scatter.frag.spv",
+		"Water/WaterOceanVolume4Multiply.frag.spv",
+		"Water/WaterOceanVolume4Scatter.frag.spv",
+		"Water/WaterOceanRectangleSurface.frag.spv",
+		"Water/WaterOceanRectangleVolume1Multiply.frag.spv",
+		"Water/WaterOceanRectangleVolume1Scatter.frag.spv",
+		"Water/WaterOceanRectangleVolume4Multiply.frag.spv",
+		"Water/WaterOceanRectangleVolume4Scatter.frag.spv",
+		"Water/WaterHistoryCoverage1.frag.spv", "Water/WaterHistoryCoverage4.frag.spv",
+		"Water/WaterHistoryEffects1.frag.spv", "Water/WaterHistoryEffects4.frag.spv",
+		"Water/WaterHistory.comp.spv", "PostProcess/TemporalResolveWater16.comp.spv",
+		"PostProcess/TemporalResolveWater32.comp.spv", "PostProcess/TemporalResolveWaterCurrent16.comp.spv",
+		"PostProcess/TemporalResolveWaterCurrent32.comp.spv"}) {
+		if (!std::filesystem::is_regular_file(shadersSrc / shader)) {
+			outError = "Required runtime water shader is missing: " + PathToUtf8(shadersSrc / shader);
+			return false;
+		}
+	}
+
+	// Only a Testing build and its explicit native evidence process may
+	// package validation-only Water shaders.
+	bool includeWaterValidation = false;
+#if defined(TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION)
+	if (const char* value = std::getenv("TERRAENGINE_WATER_NATIVE_ACCEPTANCE"))
+		includeWaterValidation = std::string_view(value) == "1";
+#endif
 	RemoveDirectoryIfExists(shadersDest);
 	std::filesystem::create_directories(shadersDest);
 	for (const auto& entry : std::filesystem::recursive_directory_iterator(shadersSrc)) {
@@ -698,6 +745,10 @@ static bool CopyRuntimeShaderTree(const std::filesystem::path& shadersSrc, const
 		const auto relative = std::filesystem::relative(entry.path(), shadersSrc);
 		const auto stem = relative.stem().stem();
 		if (*relative.begin() == "Editor" || stem == "TerrainBrushPreview") continue;
+		auto part = relative.begin();
+		if (!includeWaterValidation && part != relative.end() && *part == "Water"
+			&& ++part != relative.end() && *part == "Validation")
+			continue;
 		const auto dest = shadersDest / relative;
 		std::filesystem::create_directories(dest.parent_path());
 		std::filesystem::copy_file(entry.path(), dest, std::filesystem::copy_options::overwrite_existing);
@@ -1815,6 +1866,7 @@ bool ExportPipeline::RunAssetStaging(const BuildProfile& profile,
 					else if (importer == "TextureImporter") type = AssetType::Texture;
 					else if (importer == "MaterialImporter") type = AssetType::Material;
 					else if (importer == TerraEngine::Editor::Assets::kShaderCollectionImporter) type = AssetType::ShaderCollection;
+					else if(importer == "WaterShoreDepthImporter") type = AssetType::WaterShoreDepth;
 					else if(importer == "PhysicsMaterialImporter") type = AssetType::PhysicsMaterial;
 					else if(importer == "PhysicsColliderRecipeImporter" || importer == "CookedColliderImporter") type = AssetType::CookedCollider;
 					else if(importer == "AudioClipImporter") type = AssetType::AudioClip;

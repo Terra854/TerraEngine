@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "fixtureFamily": "water-pool-behavior-protocol-v1",
+  "status": "DefinitionOnly",
+  "acceptanceGrade": "Unverified",
+  "summaryDestination": "out/validation/water/pool/summary.json",
+  "captureRoute": "Only actual installed normal outputs; no dedicated texture substitution",
+  "requiredChecks": [
+    {
+      "id": "author-place-fit-save",
+      "criterion": "SC-001",
+      "evidence": "Five anonymized first-time participant runs; >=4 complete visible2x3 fit/save <=120s; native automation is not human evidence"
+    },
+    {
+      "id": "dimensions-persistence-export",
+      "criterion": "SC-002",
+      "evidence": "Actual installed edit/save/reopen + ordinary packaged startup; exact authored values/schema/dependency closure"
+    },
+    {
+      "id": "boundary-and-volume",
+      "criterion": "SC-002/FR-020",
+      "evidence": "All designated >=0.1m margin wet/dry marks plus actual above/side/bottom/cutout transition; no surface-only volume substitute"
+    },
+    {
+      "id": "native-camera-route",
+      "criterion": "SC-003",
+      "evidence": "30s actual Scene route per advertisedAA;24Game+24Export tuples remain separate broad qualification; capture exact actual extent/samples/resolve and positive eligible coarse forVRSOn"
+    },
+    {
+      "id": "pick20-and-undo",
+      "criterion": "SC-004",
+      "evidence": "Actual20point body/foreground picks per advertisedSceneAA and width/elevation/footprint edits eachundo+redo; frame+pose+body/domain from native returned results"
+    },
+    {
+      "id": "still30",
+      "criterion": "SC-011",
+      "evidence": "All designated height samples within0.001m over30s, no actual ambient ripple/foam events, stable fixed-camera reflection/refraction; a still screenshot alone insufficient"
+    },
+    {
+      "id": "disturbance-reflection-settle",
+      "criterion": "SC-008/SC-011",
+      "evidence": "One accepted one-tick impulse, outgoing packet then reflected packet from expectedwall, lower late peak, returnallpoints<=0.001m by10s after actualstop; zero dry ripple/foam"
+    },
+    {
+      "id": "depth-normal-parity",
+      "criterion": "SC-005 supporting calm case",
+      "evidence": "100aligned native visible/current sampler samples; >=95 height<=0.05m normal<=10deg; calmPool doesnotcomplete separatechoppy requirement"
+    }
+  ],
+  "identityEncoding": "All uint64 IDs decimal strings. No fake zero/clock/frame. Tick0 allowed; owner IDs positive. Missing arrays empty and checks Unverified.",
+  "joins": [
+    "Exact run/boot/host/deviceUUID/install pins",
+    "Actual sealed camera pose+canonicalorigin+body/scene/component/authored revisions",
+    "Current Water epoch/tick/phase and actual accepted previous rendered owner when temporal",
+    "Actual target/extent/settings/sample/AA/upscale/VRS native record",
+    "Successful queue acceptance and exact covering fence epoch completion",
+    "Matched native color/depth/normal sample readback and editor sampled display receipt",
+    "Actual typed disturbance request/accepted applied tick/event ID/solver config and matching telemetry"
+  ],
+  "underwaterMeaning": [
+    "Camera volume wetness comes from footprint AND above-waterline/side/bottom/cutout eligibility",
+    "Actual applied underwater optics requires its own effect record/complete owner and matched color/depth witness",
+    "BoundaryBand is separately analyzed; do not fabricate a wet transition result or weaken >=10cm marks",
+    "A moving camera input does not prove a consumed native pose. Match actual immutable publication/poseSequence or exact camera matrices",
+    "Scene automation poseSequence may be present; normal Game/Export authored cameras can instead prove exact immutable canonical pose/transformRevision and native view/projection. Never fabricate a positive poseSequence."
+  ],
+  "disturbanceReference": [
+    "Predeclared10s settlingTimeSeconds begins at actual appliedstopTick, not host request time",
+    "Requested amplitude/radius are intended inputs; record real accepted values or leave unavailable",
+    "Use actual effective propagation speed/solver/tile/boundary owner to predict wall-arrival; no invented speed/tolerance",
+    "Outgoing/reflected packets require actual coherent field/gradient/depth/normal telemetry + matched visible surface, not arbitrary second pixel peak",
+    "Later peak must be lower at same fixedobservation after source stops; no threshold invented beyond stated criteria"
+  ],
+  "unsupportedRoutePolicy": [
+    "OnlyPool geometry schema exists now; still/optics/disturbance requested controls are metadata, never extra authored component keys",
+    "Missing provider/control/nativeeffect/query/pick/shader route is Unverified with exactreason; unsupported graphics record must preserve actual qualifiedfallback",
+    "Source lint/validJSON/knownadaptername/settingsreceipt cannot establish native behavior",
+    "No fabricated native frame/image/event/histogram/receipt/fallback, no genericopaque witness relabeledWater",
+    "Promote fixture after foundationgate only; parent owns integratedcompile/install and real acceptance"
+  ]
+}

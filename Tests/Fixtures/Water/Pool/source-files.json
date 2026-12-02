@@ -1,0 +1,141 @@
+{
+  "files": [
+    {
+      "bytes": 699016,
+      "path": "ConcaveCutout/camera-route.json",
+      "sha256": "cae1458b67626470056397e617118078c6eff0bf08faeb843547e3c79dc4a177"
+    },
+    {
+      "bytes": 7681,
+      "path": "ConcaveCutout/query-and-pick-marks.json",
+      "sha256": "7b4065367ddeddc182714a60ace439d47fe7450f14a8074ca1b20fd641b89b5f"
+    },
+    {
+      "bytes": 7417,
+      "path": "fixture-manifest.json",
+      "sha256": "a2526f895087b064409f3d30761d8ff47a2590cc06bde2b67bb1989b8bafa541"
+    },
+    {
+      "bytes": 700245,
+      "path": "Plunge/camera-route.json",
+      "sha256": "51fdf3e336ecc80ff1a4de7e88d1fc9af8b47ec6eac1e2d73a3c52a92e451da4"
+    },
+    {
+      "bytes": 7254,
+      "path": "Plunge/query-and-pick-marks.json",
+      "sha256": "b92bc17e8c11f7da8ee9f38117bbb44d29978441d4734453ee72461591199992"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial0.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial0.tmat.meta",
+      "sha256": "5a70d1fc60271a7677d37e2c7c526546d3fb9833295336b586cff5043063c308"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial1.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial1.tmat.meta",
+      "sha256": "5825bdacd5e5913605b7d624ba949e73e953c3562a8b50651768a96fe9c459f0"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial2.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial2.tmat.meta",
+      "sha256": "80595348907c774806784f96442f22c7c24ac77f52bd226f46ed9e3f1b780d9f"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial3.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial3.tmat.meta",
+      "sha256": "b2b82b8702672322a9da23c6ee3892304b626860cfbdb1f6fd840f4df197c7c2"
+    },
+    {
+      "bytes": 474,
+      "path": "project/Assets/PoolUnitBox.obj",
+      "sha256": "d12ba71749be0e784995c7dbfd3ec8f791f1b2a62df0a42ac7b3dd4ac344a8f2"
+    },
+    {
+      "bytes": 195,
+      "path": "project/Assets/PoolUnitBox.obj.meta",
+      "sha256": "97784952615b880d5ff34564779b2e1f8e19ec8600e119b64127e0b9543d5fbf"
+    },
+    {
+      "bytes": 18463,
+      "path": "project/Assets/Scenes/ConcaveCutout-Disabled.tescene",
+      "sha256": "b8b6d140aaf9bcad20c94c463f421f70fab285d86a67f4a19defbafc82992c9a"
+    },
+    {
+      "bytes": 18443,
+      "path": "project/Assets/Scenes/ConcaveCutout.tescene",
+      "sha256": "a5fa5c285a9c9bcc5264439286ab2383074908deac71ff21634b90dd55c7afb3"
+    },
+    {
+      "bytes": 13852,
+      "path": "project/Assets/Scenes/Plunge-Disabled.tescene",
+      "sha256": "9c221400d7aa78810c670a899320372c52bdb1cbe1368d79bc18adf5ee32705d"
+    },
+    {
+      "bytes": 13832,
+      "path": "project/Assets/Scenes/Plunge.tescene",
+      "sha256": "9cf6a040ebc235489e8224af67f8cfdc39e6249c0baf96743c0c50894655d429"
+    },
+    {
+      "bytes": 13985,
+      "path": "project/Assets/Scenes/Swimming-Disabled.tescene",
+      "sha256": "ca957063a30a172f1fcc8495b1dac93fbf3d3276e1adc2dc2e345c16db1f92d7"
+    },
+    {
+      "bytes": 13965,
+      "path": "project/Assets/Scenes/Swimming.tescene",
+      "sha256": "6ec31c4c85cdd49c76983b8b27a4ec4d62ee17484443b60f00b604095c58d6ee"
+    },
+    {
+      "bytes": 689,
+      "path": "project/BuildProfiles/pool-validation.json",
+      "sha256": "cb319fbde6a9fa5280c620f7beb686a4b6f1b772da1726691e4262789e60aa62"
+    },
+    {
+      "bytes": 141,
+      "path": "project/game.json",
+      "sha256": "ce7a8354d7d31276de527836f721010dd46fc88cc4ee7191dcaab19d899607f9"
+    },
+    {
+      "bytes": 55,
+      "path": "project/ProjectSettings/ProjectSettings.terra",
+      "sha256": "6240b0cad3616767c52103246790bbad0d68cf7e9130ae9cf06a789c1ac19f83"
+    },
+    {
+      "bytes": 2069,
+      "path": "still-disturbance-reference.json",
+      "sha256": "1c77c55638946836b67103c813fb37d1f2bf35de7879166fba496f9c1b50b160"
+    },
+    {
+      "bytes": 698236,
+      "path": "Swimming/camera-route.json",
+      "sha256": "6faec8a2e8ce434636ae8f3235e087378d55a95affe0e0d90153c040378be9ac"
+    },
+    {
+      "bytes": 7100,
+      "path": "Swimming/query-and-pick-marks.json",
+      "sha256": "5b3b3a09435f9b9fb2ae9f1df22dd0e9e58bd44e8e6cf9b40b1b8f27d580c255"
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": "DeterministicAuthoredSourceOnly"
+}

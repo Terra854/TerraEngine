@@ -41,6 +41,25 @@ file(GLOB_RECURSE TERRAENGINE_ENGINE_ANIMATION_TEST_SOURCES CONFIGURE_DEPENDS
 
 add_executable(TerraEngine-EngineTests
 	EngineTests.cpp
+	Water/WaterPublicationTests.cpp
+	Water/WaterRasterContractTests.cpp
+	Water/WaterPreconditionTests.cpp
+	Water/WaterPoolTests.cpp
+	Water/WaterDisturbanceMeshTopologyTests.cpp
+	Water/WaterPreviewTests.cpp
+	Water/WaterTemporalTests.cpp
+	Water/WaterOutdoorTests.cpp
+	Water/WaterOceanVisibleRefinementTests.cpp
+	Water/WaterWaveTests.cpp
+	Water/WaterBreakerTests.cpp
+	Water/WaterFoamTests.cpp
+	Water/WaterSourceTests.cpp
+	Water/WaterContactImpulseTests.cpp
+	Water/WaterOutdoorContactTests.cpp
+	Water/WaterInteractionFoamTests.cpp
+	Water/WaterInteractionRetirementTests.cpp
+	Water/WaterBodyManagedContracts.cpp
+	Water/WaterThreadedLifecycleTests.cpp
 	# Lighting transfer regressions use the production pure planner, without a GPU.
 	Renderer/LightingUploadPlanTests.cpp
 	Renderer/LightingUploadOwnershipTests.cpp
@@ -617,7 +636,100 @@ add_test(NAME Engine.SpatialUnitTests COMMAND $<TARGET_FILE:TerraEngine-EngineTe
 set(profiler_journal_stress_filter Engine.ProfilerCapturePerformance.LiveThirtyThousandFramesStayResidentBounded)
 set_tests_properties(Engine.SpatialUnitTests PROPERTIES
 	LABELS "Engine"
-	ENVIRONMENT "TERRAENGINE_TEST_EXCLUDE_FILTER=${profiler_journal_stress_filter},Engine.FrameFailureLifecycle,Engine.ResourceAsyncLifecycle,Engine.SceneMutationFailureSafety,Scene.SaveFailureSafety,Audio.WorldCellCapture,Engine.OwnedProcess,Engine.SceneLoadRecovery,Engine.NestedTaskSettlement,Engine.OwnedImportExecutor,Engine.ArtifactValidation,Engine.JobGraph.FailureSettlement,Engine.RuntimeMemorySafety"
+	ENVIRONMENT "TERRAENGINE_TEST_EXCLUDE_FILTER=${profiler_journal_stress_filter},Engine.FrameFailureLifecycle,Engine.ResourceAsyncLifecycle,Engine.SceneMutationFailureSafety,Scene.SaveFailureSafety,Audio.WorldCellCapture,Engine.OwnedProcess,Engine.SceneLoadRecovery,Engine.NestedTaskSettlement,Engine.OwnedImportExecutor,Engine.ArtifactValidation,Engine.JobGraph.FailureSettlement,Engine.RuntimeMemorySafety,Water."
+)
+
+# These CPU contracts own Water registration and graph ordering. The installed
+# fixture lane supplies the separate native raster and readback evidence.
+add_test(NAME Engine.Water.Foundation COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Foundation PROPERTIES
+	LABELS "Engine;Water;Scene;Renderer"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Publication,Water.Raster"
+)
+add_test(NAME Engine.Water.AuthoringTransactions COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.AuthoringTransactions PROPERTIES
+	LABELS "Engine;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Authoring."
+)
+add_test(NAME Engine.Water.Pool COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Pool PROPERTIES
+	LABELS "Engine;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Pool."
+)
+add_test(NAME Engine.Water.Preview COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Preview PROPERTIES
+	LABELS "Engine;Water;Scene;Scheduler"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Preview."
+)
+add_test(NAME Engine.Water.Temporal COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Temporal PROPERTIES
+	LABELS "Engine;Water;Renderer"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Temporal."
+)
+
+add_test(NAME Engine.Water.Outdoor COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Outdoor PROPERTIES
+	LABELS "Engine;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Outdoor."
+)
+
+# Keep certified outdoor contact regressions independently runnable.
+add_test(NAME Engine.Water.OutdoorContact COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.OutdoorContact PROPERTIES
+	LABELS "Engine;Water;Physics;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.OutdoorContact."
+)
+
+add_test(NAME Engine.Water.Wave COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Wave PROPERTIES
+	LABELS "Engine;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Wave."
+)
+
+add_test(NAME Engine.Water.Foam COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Foam PROPERTIES
+	LABELS "Engine;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Foam."
+)
+
+# Isolate River contact foam transport and source authority checks.
+add_test(NAME Engine.Water.InteractionFoam COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.InteractionFoam PROPERTIES
+	LABELS "Engine;Water;Physics;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.InteractionFoam."
+)
+
+add_test(NAME Engine.Water.MeshTopology COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.MeshTopology PROPERTIES
+	WORKING_DIRECTORY $<TARGET_FILE_DIR:TerraEngine-EngineTests>
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.MeshTopology."
+)
+
+add_test(NAME Engine.Water.Breakers COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.Breakers PROPERTIES
+	WORKING_DIRECTORY $<TARGET_FILE_DIR:TerraEngine-EngineTests>
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Breakers."
+)
+
+add_test(NAME Engine.Water.Source COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+add_test(NAME Engine.Water.ManagedBody COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.ManagedBody PROPERTIES
+	LABELS "Engine;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Managed."
+)
+set_tests_properties(Engine.Water.Source PROPERTIES
+	LABELS "Engine;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Source."
+)
+add_test(NAME Engine.Water.ContactImpulse COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.ContactImpulse PROPERTIES
+	LABELS "Engine;Water;Physics"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.ContactImpulse."
+)
+add_test(NAME Engine.Water.ThreadedLifecycle COMMAND $<TARGET_FILE:TerraEngine-EngineTests>)
+set_tests_properties(Engine.Water.ThreadedLifecycle PROPERTIES
+	LABELS "Engine;Water;Scene;Scheduler"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.ThreadedLifecycle."
 )
 
 # Give the unbounded-scene scheduler contract its own focused CTest entry.
@@ -1350,7 +1462,7 @@ terraengine_add_correctness_slice(Engine.VulkanPresentationReservationRecovery T
 
 # The floor counts registered cases; each image case decodes both overlay modes.
 terraengine_add_correctness_slice(Engine.RenderCaptureContracts TerraEngine-EngineTests "Renderer.CaptureEncoding,Renderer.CaptureQueue,Renderer.SyntheticCapture" 49)
-terraengine_add_correctness_slice(Engine.PostProcessFoundation TerraEngine-EngineTests "Renderer.PostProcess.Foundation" 51)
+terraengine_add_correctness_slice(Engine.PostProcessFoundation TerraEngine-EngineTests "Renderer.PostProcess.Foundation" 52)
 # Keep typed settings and rollback separate from the native image-quality runs.
 terraengine_add_correctness_slice(Engine.PostProcessAAContract TerraEngine-EngineTests "Renderer.PostProcess.AA.Contract." 15)
 terraengine_add_correctness_slice(Engine.IndexedGeometryContract TerraEngine-EngineTests "Renderer.IndexedGeometry." 5)

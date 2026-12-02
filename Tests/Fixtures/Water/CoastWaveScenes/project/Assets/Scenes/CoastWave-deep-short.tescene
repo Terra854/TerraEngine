@@ -1,0 +1,274 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "CoastWave-deep-short",
+  "objects": [
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "d100000000000000000000000000000b",
+          "meshId": "d1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.7071067811865476,
+              0,
+              0.7071067811865476,
+              0
+            ],
+            "scale": [
+              400.0,
+              2.5,
+              200.0
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              100,
+              -1,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                100,
+                -1,
+                0
+              ]
+            },
+            "rotation": [
+              0.7071067811865476,
+              0,
+              0.7071067811865476,
+              0
+            ],
+            "scale": [
+              400.0,
+              2.5,
+              200.0
+            ]
+          }
+        }
+      },
+      "name": "OriginalOceanDryInland",
+      "uuid": "d4000000000000000000000000000006"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "d100000000000000000000000000000b",
+          "meshId": "d1000000000000000000000000000003"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.7071067811865476,
+              0,
+              0.7071067811865476,
+              0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              0.7071067811865476,
+              0,
+              0.7071067811865476,
+              0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "name": "OriginalSlopingBeach",
+      "uuid": "d4000000000000000000000000000007"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": true,
+          "boundary": {
+            "bottomDepthMetres": 80,
+            "cutouts": [],
+            "outer": [],
+            "poolSizeMetres": [
+              2,
+              3
+            ],
+            "waterlineMetres": 0,
+            "yawRadians": 0
+          },
+          "ocean": {
+            "exclusions": []
+          },
+          "preset": 3,
+          "priority": 5,
+          "schemaVersion": 1,
+          "shoreDepthAsset": null,
+          "waves": {
+            "limits": {
+              "maximumHeightDepthRatio": 0.78,
+              "maximumShoalingGain": 4,
+              "maximumSteepness": 0.35
+            },
+            "meanCurrentEnabled": false,
+            "referenceDepthMetres": 80,
+            "schemaVersion": 1,
+            "still": false,
+            "swell": [
+              {
+                "amplitudeMetres": 0.1,
+                "angularFrequency": 3.204606039038514,
+                "direction": [
+                  1,
+                  0
+                ],
+                "phaseRadians": 0
+              }
+            ],
+            "swellEnabled": true,
+            "wind": [],
+            "windEnabled": false
+          }
+        }
+      },
+      "name": "OriginalWaveReferenceBody",
+      "uuid": "e5200000000000000000000000000001"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 300,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 45
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.8379535157344422,
+              -0.07558958659885079,
+              -0.5382956598114547,
+              -0.048558238170813416
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -120,
+              7,
+              16
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -120,
+                7,
+                16
+              ]
+            },
+            "rotation": [
+              0.8379535157344422,
+              -0.07558958659885079,
+              -0.5382956598114547,
+              -0.048558238170813416
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "OriginalWaveReferenceCamera",
+      "uuid": "d3000000000000000000000000000003"
+    }
+  ]
+}

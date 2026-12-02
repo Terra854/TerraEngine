@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "historyEligibility": "Native incompatible predecessor invalid; never infer from a visual jump",
+      "id": "camera-cut",
+      "poseMetres": [
+        -3,
+        6,
+        5
+      ],
+      "reference": "Independent fresh owner at identical pose/Waterphase/jitter/settings"
+    },
+    {
+      "id": "resize",
+      "outputExtent": [
+        800,
+        450
+      ],
+      "reference": "Fresh exact extent/phase owner",
+      "temporalInternalExtent": [
+        400,
+        225
+      ]
+    },
+    {
+      "id": "odd-resize",
+      "outputExtent": [
+        641,
+        361
+      ],
+      "reference": "Fresh exact odd extent/phase owner",
+      "temporalInternalExtent": [
+        320,
+        180
+      ]
+    },
+    {
+      "canonicalCameraXAfter": {
+        "cell": "1",
+        "offsetMetres": -32767.5
+      },
+      "canonicalCameraXBefore": {
+        "cell": "0",
+        "offsetMetres": 32767.5
+      },
+      "id": "cell-carry",
+      "physicalDeltaMetres": 1,
+      "rule": "Exact world phase/canonical point continuous; retain actual current/previous origins, no float flattening or whole-world translation receipt inference",
+      "scene": "Project/Assets/Scenes/GraphicsCellCarry.tescene"
+    },
+    {
+      "expected": "Atomic old settings/Water phase/authored values preserved; no forced unsafe mode",
+      "id": "rejected-switch",
+      "request": "Predeclare a genuinely incompatible tuple from actual catalog; preserve failed receipt and prior usable output"
+    }
+  ],
+  "fixtureId": "water-graphics-history-controls-v1",
+  "schemaVersion": 1,
+  "status": "DefinitionOnly"
+}

@@ -1,5 +1,6 @@
 // RenderSystem capture facade, preserving existing protected ownership and publication boundaries.
 #include "Frame/RenderFrameState.h"
+#include "Renderer/Frame/WaterVisibilityIdentity.h"
 #include "Renderer/RHI/RHIContext.h"
 #include "ThreadPool/ThreadPool.h"
 #include "Renderer/RenderCaptureEncoding.h"
@@ -550,6 +551,15 @@ void RenderSystem::DrainConventionalVisibilityIdentityReadbacks()
 		// stale completion instead of letting it satisfy the newer target selector.
 		if (!pendingPixel || *pendingPixel != result.pixel
 			|| pendingFromCapture != result.dedicatedCaptureTarget) continue;
+		// The pixel can be clicked again while an older copy is still in flight.
+		// Prove the full request owner before consuming this pending snapshot;
+		// an old completion must not discard a newer same-pixel request's table.
+		if (result.frameId != pendingSnapshot.frameId
+			|| result.rendererGeneration != pendingSnapshot.rendererGeneration
+			|| result.targetGeneration != pendingSnapshot.targetGeneration
+			|| result.originGeneration != pendingSnapshot.originGeneration
+			|| result.spatialGeneration != pendingSnapshot.spatialGeneration
+			|| result.residencyGeneration != pendingSnapshot.residencyGeneration) continue;
 		pendingPixel.reset();
 		CaptureConventionalVisibilityIdentitySnapshot resolvedSnapshot =
 			std::move(pendingSnapshot);
@@ -579,55 +589,95 @@ void RenderSystem::DrainConventionalVisibilityIdentityReadbacks()
 			failureReason = "The Vulkan identity copy belonged to a stale origin, spatial, or residency generation.";
 			continue;
 		}
-		const std::vector<TerraEngine::Renderer::ConventionalVisibilityIdentityRecord>& identityTable =
-			resolvedSnapshot.table;
-		if (resolvedSnapshot.frameId != result.frameId || identityTable.empty()) {
-			failureReason = "The completed Vulkan identity belonged to an expired immutable frame snapshot.";
-			continue;
-		}
-		const auto identityRecord = std::find_if(
-			identityTable.begin(),
-			identityTable.end(),
-			[&result](const TerraEngine::Renderer::ConventionalVisibilityIdentityRecord& candidate) {
-				return candidate.index == result.identity.y
-					&& candidate.objectId != TerraEngine::EMPTY_UUID
-					&& candidate.meshId != TerraEngine::EMPTY_UUID;
-			});
-		if (identityRecord == identityTable.end()) {
-			// Include the failed key so editor diagnostics can distinguish a missing
-			// producer key from a nonzero key belonging to a different object table.
-			failureReason = "The completed Vulkan identity key " + std::to_string(result.identity.y)
-				+ " did not match the immutable frame object table ("
-				+ std::to_string(identityTable.size()) + " entries).";
-			continue;
-		}
 		VirtualGeometryVisibilityPick pick{};
-		pick.objectId = identityRecord->objectId;
-		pick.meshId = identityRecord->meshId;
-		pick.materialId = identityRecord->materialId;
-		pick.frameId = result.frameId;
-		pick.originGeneration = result.originGeneration;
-		pick.spatialGeneration = result.spatialGeneration;
-		pick.residencyGeneration = result.residencyGeneration;
-		pick.meshletId = result.identity.x;
-		// VG packet metadata remains useful when it agrees with the same snapshot
-		// object. Direct meshes intentionally leave these fields at their neutral
-		// values rather than being rejected for lacking a packet.
-		const std::vector<GpuVirtualGeometryPacketRecord>& records =
-			resolvedVisibilityRecords;
-		const auto packet = std::find_if(records.begin(), records.end(),
-			[&result, &pick](const GpuVirtualGeometryPacketRecord& candidate) {
-				return candidate.frameId == result.frameId
-					&& candidate.payloadDescriptorIndex == result.identity.z
-					&& candidate.objectId == pick.objectId
-					&& candidate.meshId == pick.meshId;
-			});
-		if (packet != records.end()) {
-			pick.packetId = packet->packetId;
-			pick.clusterId = packet->clusterId;
-			pick.selectedLod = packet->selectedLod;
-			pick.debugIdentity = packet->debugIdentity;
-			pick.fallback = (packet->flags & 0x1u) != 0u;
+		const bool waterKey = (result.identity.y & TerraEngine::Renderer::kWaterVisibilityKeyBit) != 0u;
+		const bool waterTag = result.identity.w == TerraEngine::Renderer::kWaterVisibilitySurfaceTag;
+		if (waterKey != waterTag || result.identity.y == TerraEngine::Renderer::kWaterVisibilityKeyBit) {
+			failureReason = "The completed Vulkan identity had a mismatched Water key and surface tag.";
+			continue;
+		}
+		if (waterKey) {
+			const auto& table = resolvedSnapshot.waterTable;
+			const TerraEngine::Renderer::WaterVisibilityIdentityRecord* row = nullptr;
+			bool duplicate = false;
+			if (table) for (const auto& candidate : *table) {
+				if (candidate.index != result.identity.y) continue;
+				if (row) { duplicate = true; break; }
+				row = &candidate;
+			}
+			// This branch uses retained frame data only. Live scene and current Water
+			// authority are checked by Scene View after releasing renderer statsMutex.
+			if (!row || duplicate || row->identity.objectId == TerraEngine::EMPTY_UUID
+				|| row->identity.sceneGeneration == 0u || row->identity.objectGeneration == 0u
+				|| row->identity.authoredRevision == 0u || row->componentGeneration == 0u
+				|| row->waterEpoch == 0u || !row->prepared || !row->prepared->enabled
+				|| !row->prepared->boundary || row->prepared->identity != row->identity
+				|| row->prepared->componentGeneration != row->componentGeneration) {
+				failureReason = "The completed Water identity did not match one retained immutable body owner.";
+				continue;
+			}
+			pick.surfaceKind = TerraEngine::Renderer::VisibilitySurfaceKind::Water;
+			pick.objectId = row->identity.objectId;
+			pick.waterIdentity = row->identity;
+			pick.waterComponentGeneration = row->componentGeneration;
+			pick.waterEpoch = row->waterEpoch;
+			pick.waterPrepared = row->prepared;
+			pick.frameId = result.frameId;
+			pick.originGeneration = result.originGeneration;
+			pick.spatialGeneration = result.spatialGeneration;
+			pick.residencyGeneration = result.residencyGeneration;
+			// Mesh/material IDs and all virtual-geometry diagnostics remain neutral.
+			// Water primitive/refinement lanes are not meshlet or packet indices.
+		} else {
+			const std::vector<TerraEngine::Renderer::ConventionalVisibilityIdentityRecord>& identityTable =
+				resolvedSnapshot.table;
+			if (resolvedSnapshot.frameId != result.frameId || identityTable.empty()) {
+				failureReason = "The completed Vulkan identity belonged to an expired immutable frame snapshot.";
+				continue;
+			}
+			const auto identityRecord = std::find_if(
+				identityTable.begin(),
+				identityTable.end(),
+				[&result](const TerraEngine::Renderer::ConventionalVisibilityIdentityRecord& candidate) {
+					return candidate.index == result.identity.y
+						&& candidate.objectId != TerraEngine::EMPTY_UUID
+						&& candidate.meshId != TerraEngine::EMPTY_UUID;
+				});
+			if (identityRecord == identityTable.end()) {
+				// Include the failed key so editor diagnostics can distinguish a missing
+				// producer key from a nonzero key belonging to a different object table.
+				failureReason = "The completed Vulkan identity key " + std::to_string(result.identity.y)
+					+ " did not match the immutable frame object table ("
+					+ std::to_string(identityTable.size()) + " entries).";
+				continue;
+			}
+			pick.objectId = identityRecord->objectId;
+			pick.meshId = identityRecord->meshId;
+			pick.materialId = identityRecord->materialId;
+			pick.frameId = result.frameId;
+			pick.originGeneration = result.originGeneration;
+			pick.spatialGeneration = result.spatialGeneration;
+			pick.residencyGeneration = result.residencyGeneration;
+			pick.meshletId = result.identity.x;
+			// VG packet metadata remains useful when it agrees with the same snapshot
+			// object. Direct meshes intentionally leave these fields at their neutral
+			// values rather than being rejected for lacking a packet.
+			const std::vector<GpuVirtualGeometryPacketRecord>& records =
+				resolvedVisibilityRecords;
+			const auto packet = std::find_if(records.begin(), records.end(),
+				[&result, &pick](const GpuVirtualGeometryPacketRecord& candidate) {
+					return candidate.frameId == result.frameId
+						&& candidate.payloadDescriptorIndex == result.identity.z
+						&& candidate.objectId == pick.objectId
+						&& candidate.meshId == pick.meshId;
+				});
+			if (packet != records.end()) {
+				pick.packetId = packet->packetId;
+				pick.clusterId = packet->clusterId;
+				pick.selectedLod = packet->selectedLod;
+				pick.debugIdentity = packet->debugIdentity;
+				pick.fallback = (packet->flags & 0x1u) != 0u;
+			}
 		}
 		if (result.viewType == RenderViewType::Scene) {
 			latestSceneAuthoritativeIdentityPick = pick;
@@ -847,6 +897,7 @@ bool RenderSystem::RequestConventionalVisibilityIdentityPick(
 			requestSnapshot.residencyGeneration = targetMetadata->residencyGeneration;
 			requestSnapshot.table =
 				latestRenderFrameSnapshot.conventionalVisibilityIdentityTable;
+			requestSnapshot.waterTable = latestRenderFrameSnapshot.waterVisibilityIdentityTable;
 			requestVisibilityRecords = viewType == RenderViewType::Scene
 				? latestSceneVirtualGeometryVisibilityRecords
 				: latestGameVirtualGeometryVisibilityRecords;

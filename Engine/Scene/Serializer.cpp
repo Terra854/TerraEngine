@@ -13,6 +13,9 @@
 #include "Components/NavigationAgentComponent.h"
 #include "Components/CharacterLocomotionComponent.h"
 #include "PostProcessVolumeComponent.h"
+#include "Components/WaterBodyComponent.h"
+#include "Components/WaterInteractionComponent.h"
+#include "Components/WaterSourceComponent.h"
 #include "Components/TerrainComponent.h"
 #include "Components/Transform.h"
 #include "Core/Object/ObjectManager.h"
@@ -970,6 +973,29 @@ nlohmann::json SerializeObjectRecursive(Object object, bool includeChildren = tr
 				}
 				continue;
 			}
+			if(compName == WaterBodyComponent::kComponentName) {
+				if(const auto* water = enttRegistry.try_get<WaterBodyComponent>(entity)) {
+					auto guard = water->acquireReadLock();
+					// Preserve complete rings, double precision and inactive authored data.
+					objJson["components"][compName] = WaterBodyComponent::SerializeAuthored(*water);
+				}
+				continue;
+			}
+			if (compName == WaterInteractionComponent::kComponentName) {
+				if (const auto* water = enttRegistry.try_get<WaterInteractionComponent>(entity)) {
+					auto guard = water->acquireReadLock();
+					objJson["components"][compName] = WaterInteractionComponent::SerializeAuthored(*water);
+				}
+				continue;
+			}
+			if (compName == WaterSourceComponent::kComponentName) {
+				if (const auto* water = enttRegistry.try_get<WaterSourceComponent>(entity)) {
+					auto guard = water->acquireReadLock();
+					objJson["components"][compName] = WaterSourceComponent::SerializeAuthored(*water);
+				}
+				continue;
+			}
+
 			if(compName == PostProcessVolumeComponent::kComponentName) {
 				if(const auto* volume = enttRegistry.try_get<PostProcessVolumeComponent>(entity)) {
 					auto guard = volume->acquireReadLock();
@@ -1489,6 +1515,9 @@ entt::entity Serializer::DeserializeObjectEntity(const nlohmann::json& json, std
 	NavigationAgentComponent::registerType();
 	CharacterLocomotionComponent::registerType();
 	PostProcessVolumeComponent::registerType();
+	WaterBodyComponent::registerType();
+	WaterInteractionComponent::registerType();
+	WaterSourceComponent::registerType();
 	AudioSourceComponent::registerType();
 	AudioListenerComponent::registerType();
 	// Scene files can be loaded before an editor window or renderer constructs
@@ -1602,6 +1631,28 @@ entt::entity Serializer::DeserializeObjectEntity(const nlohmann::json& json, std
 					}
 					continue;
 				}
+				if(compName == WaterBodyComponent::kComponentName) {
+					auto* water = enttRegistry.try_get<WaterBodyComponent>(entity);
+					if(!water || !WaterBodyComponent::DeserializeAuthored(*water, compData)) {
+						if(functions.entityRemoveComponent) functions.entityRemoveComponent(enttRegistry, entity);
+					}
+					continue;
+				}
+				if (compName == WaterInteractionComponent::kComponentName) {
+					auto* water = enttRegistry.try_get<WaterInteractionComponent>(entity);
+					if (!water || !WaterInteractionComponent::DeserializeAuthored(*water, compData)) {
+						if (functions.entityRemoveComponent) functions.entityRemoveComponent(enttRegistry, entity);
+					}
+					continue;
+				}
+				if (compName == WaterSourceComponent::kComponentName) {
+					auto* water = enttRegistry.try_get<WaterSourceComponent>(entity);
+					if (!water || !WaterSourceComponent::DeserializeAuthored(*water, compData)) {
+						if (functions.entityRemoveComponent) functions.entityRemoveComponent(enttRegistry, entity);
+					}
+					continue;
+				}
+
 				if(compName == PostProcessVolumeComponent::kComponentName) {
 					auto* volume = enttRegistry.try_get<PostProcessVolumeComponent>(entity);
 					if(!volume || !PostProcessVolumeComponent::DeserializeAuthored(*volume, compData)) {
@@ -1808,6 +1859,29 @@ TerraEngine::Scene::PreparedSceneDecode Serializer::PrepareSceneDecode(
 						return false;
 					}
 				}
+				if(componentName == WaterBodyComponent::kComponentName) {
+					// Validate even inactive water before publishing any scene graph record.
+					WaterBodyComponent candidate{};
+					if(!WaterBodyComponent::DeserializeAuthored(candidate, componentData)) {
+						result.reason = "invalid water authoring at object " + stablePath;
+						return false;
+					}
+				}
+				if (componentName == WaterInteractionComponent::kComponentName) {
+					WaterInteractionComponent candidate;
+					if (!WaterInteractionComponent::DeserializeAuthored(candidate, componentData)) {
+						result.reason = "invalid water interaction authoring at object " + stablePath;
+						return false;
+					}
+				}
+				if (componentName == WaterSourceComponent::kComponentName) {
+					WaterSourceComponent candidate;
+					if (!WaterSourceComponent::DeserializeAuthored(candidate, componentData)) {
+						result.reason = "invalid water source authoring at object " + stablePath;
+						return false;
+					}
+				}
+
 				if(componentName == PostProcessVolumeComponent::kComponentName)
 				{
 					// Reject malformed authored data before publishing any graph

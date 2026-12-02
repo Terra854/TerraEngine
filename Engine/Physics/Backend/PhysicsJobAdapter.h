@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <unordered_set>
@@ -56,6 +57,17 @@ namespace TerraEngine::Physics::Backend {
 		std::uint32_t rangeCount = 0U;
 	};
 
+	// The pinned Jolt update provides these dependency-settled job entries.
+	// An optional observer reads copied evidence before the original job runs.
+	enum class PhysicsJobStepBoundary : std::uint8_t {
+		BeforeIntegration,AfterIntegration,BeforePositionCorrection
+	};
+	class PhysicsJobStepObserver {
+	public:
+		virtual ~PhysicsJobStepObserver()=default;
+		virtual void Observe(PhysicsJobStepBoundary) noexcept=0;
+	};
+
 	class TERRAENGINE_API PhysicsJobAdapter final : public JPH::JobSystemWithBarrier {
 	public:
 		PhysicsJobAdapter(ThreadPool& sharedPool, PhysicsJobAdapterConfig configuration = {});
@@ -74,6 +86,9 @@ namespace TerraEngine::Physics::Backend {
 			const JobFunction& function, JobHandle* jobs, JPH::uint32 jobCount,
 			JPH::uint32 dependencyCount = 0) override;
 		void WaitForJobs(Barrier* barrier) override;
+		// Install only at a protected Update boundary. Wrapped jobs hold their
+		// own observer reference through execution and queue unwinding.
+		void SetStepObserver(std::shared_ptr<PhysicsJobStepObserver>) noexcept;
 
 		void RequestStop() noexcept;
 		bool IsStopRequested() const noexcept;
@@ -105,6 +120,7 @@ namespace TerraEngine::Physics::Backend {
 		ThreadPool& sharedPool;
 		PhysicsJobAdapterConfig configuration;
 		std::atomic<bool> acceptingJobs{true};
+		std::atomic<std::shared_ptr<PhysicsJobStepObserver>> stepObserver;
 		std::atomic<bool> stopRequested{false};
 		std::atomic<std::uint32_t> liveJobs{0};
 		std::atomic<std::uint64_t> submitted{0};

@@ -6,6 +6,11 @@
 
 #include "VulkanContextImpl.h"
 #include "VulkanFrameDiagnostics.h"
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+#include "Tests/Support/Water/WaterNativeTrace.h"
+#include "Tests/Support/Water/WaterPerformanceGpu.h"
+#include "Tests/Support/Water/WaterPerformanceReadiness.h"
+#endif
 
 #include <algorithm>
 #include <cstring>
@@ -1044,9 +1049,21 @@ void VulkanContext::Impl::Cleanup(bool skipDeviceIdle) {
 	// Release finished-image descriptors and images before allocator teardown.
 	#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 	gameViewGraphicsCapture.reset();
+	// The idle/terminal proof above also covers private comparison captures.
+	waterTemporalBoundaryCaptures = {};
+	TerraEngine::TestSupport::WaterPerformance::Forget(device);
 	#endif
 	DestroyPostProcessTargets();
 	for (auto& pass : gameViewRateRenderPasses)
+	{
+		if (!pass) continue;
+		// The targets and GPU commands no longer borrow this device-owned pass.
+		RetireSkyBackgroundPipeline(pass);
+		indexedRasterPasses.erase(pass);
+		vkDestroyRenderPass(device, pass, nullptr);
+		pass = VK_NULL_HANDLE;
+	}
+	for (auto& pass : waterMsaaRenderPasses)
 	{
 		if (!pass) continue;
 		// The targets and GPU commands no longer borrow this device-owned pass.
@@ -1894,14 +1911,31 @@ bool VulkanContext::Impl::PickPhysicalDevice() {
 	// Use an ordered map to automatically sort candidates by score.
 	std::multimap<int, VkPhysicalDevice> candidates;
 
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// A Testing fixture can pin an exact Vulkan adapter. An eligible result
+	// still has to pass the ordinary runtime's device suitability checks.
+	const auto* waterDeviceUuid = TerraEngine::TestSupport::WaterNativeTrace::Enabled()
+		? std::getenv("TERRAENGINE_WATER_VULKAN_UUID") : nullptr;
+#endif
 	for (const auto& device : devices) {
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		if (waterDeviceUuid && *waterDeviceUuid)
+		{
+			VkPhysicalDeviceIDProperties ids{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES};
+			VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+			properties.pNext = &ids;
+			vkGetPhysicalDeviceProperties2(device, &properties);
+			if (std::string_view(waterDeviceUuid) != TerraEngine::TestSupport::WaterNativeTrace::EncodeUuid(ids.deviceUUID).data())
+				continue;
+		}
+#endif
 		int score = RateDeviceSuitability(device);
 		candidates.insert(std::make_pair(score, device));
 	}
 
 	// Check if the best candidate is suitable at all.
 
-	if (candidates.rbegin()->first > 0) {
+	if (!candidates.empty() && candidates.rbegin()->first > 0) {
 		physicalDevice = candidates.rbegin()->second;
 		
 		VkPhysicalDeviceProperties deviceProperties;
@@ -1940,6 +1974,21 @@ bool VulkanContext::Impl::PickPhysicalDevice() {
 		selectedApiVersionString = TerraEngine::Renderer::Vulkan::FormatVulkanVersion(apiVersion);
 		
 		TERRAENGINE_LOG(LogLevel::Debug, "Selected GPU: " << deviceProperties.deviceName);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		TerraEngine::TestSupport::WaterNativeTrace::Observe("adapter-selected", [&] {
+			VkPhysicalDeviceIDProperties ids{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES};
+			VkPhysicalDeviceProperties2 nativeProperties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+			nativeProperties.pNext = &ids;
+			vkGetPhysicalDeviceProperties2(physicalDevice, &nativeProperties);
+			using TerraEngine::TestSupport::WaterNativeTrace::EncodeUuid;
+			return nlohmann::json{
+				{"adapter", deviceProperties.deviceName}, {"vendorId", deviceProperties.vendorID},
+				{"deviceId", deviceProperties.deviceID}, {"deviceType", deviceProperties.deviceType},
+				{"deviceUuid", EncodeUuid(ids.deviceUUID).data()}, {"driverUuid", EncodeUuid(ids.driverUUID).data()},
+				{"driverVersion", driverVersion}, {"apiVersion", apiVersion}, {"validationEnabled", validationLayersEnabled}
+			};
+		});
+#endif
 		TERRAENGINE_LOG(LogLevel::Debug, "  Vendor ID: " << deviceProperties.vendorID);
 		TERRAENGINE_LOG(LogLevel::Debug, "  Device Type: " << deviceProperties.deviceType);
 		TERRAENGINE_LOG(LogLevel::Debug, "  Driver Version: " << driverVersion);
@@ -2125,12 +2174,19 @@ bool VulkanContext::Impl::CreateLogicalDevice() {
 	// DXC emits StorageImageExtendedFormats for the typed R8 compute producer.
 	// Turn on that exact shader capability only when that producer is allowed.
 	deviceFeatures.shaderStorageImageExtendedFormats = vrsAttachmentSupported ? VK_TRUE : VK_FALSE;
+	// Water may appear after startup. Enable the physically supported fragment
+	// atomic feature now, but certify it only after logical-device creation.
+	waterHistoryFragmentStoresEnabled = false;
+	deviceFeatures.fragmentStoresAndAtomics = features.features.fragmentStoresAndAtomics;
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 	// The instrumented fixture alone writes a fragment-side witness buffer.
 	const auto* matrixRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_MATRIX_ROOT");
-	gameViewRateWitnessDeviceEnabled = matrixRoot && *matrixRoot && vrsAttachmentSupported
+	const auto* waterCombinedRoot = TerraEngine::TestSupport::WaterNativeTrace::OutputRoot()
+		? std::getenv("TERRAENGINE_WATER_COMBINED_ROOT") : nullptr;
+	const bool waterWitness = waterCombinedRoot && *waterCombinedRoot;
+	gameViewRateWitnessDeviceEnabled = ((matrixRoot && *matrixRoot) || waterWitness) && vrsAttachmentSupported
 		&& features.features.fragmentStoresAndAtomics;
-	deviceFeatures.fragmentStoresAndAtomics = gameViewRateWitnessDeviceEnabled ? VK_TRUE : VK_FALSE;
+	deviceFeatures.fragmentStoresAndAtomics = deviceFeatures.fragmentStoresAndAtomics || gameViewRateWitnessDeviceEnabled;
 #endif
 	vrsFeatures.attachmentFragmentShadingRate = vrsAttachmentSupported ? VK_TRUE : VK_FALSE;
 	if (supportedVrsFeatures.attachmentFragmentShadingRate && !vrsAttachmentSupported)
@@ -2245,6 +2301,7 @@ bool VulkanContext::Impl::CreateLogicalDevice() {
 	}
 
 	volkLoadDevice(device);
+	waterHistoryFragmentStoresEnabled = deviceFeatures.fragmentStoresAndAtomics == VK_TRUE;
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 	// Feature support alone is not admission: retain the flag only after the
 	// logical device accepted the feature and its real host entrypoint loaded.
@@ -2276,6 +2333,14 @@ bool VulkanContext::Impl::CreateSwapChain(WindowSystem& windowSystem, VkSwapchai
 
 	VkSurfaceFormatKHR surfaceFormat = ChooseSwapSurfaceFormat(swapChainSupport.formats);
 	VkPresentModeKHR presentMode = ChooseSwapPresentMode(swapChainSupport.presentModes);
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	const bool referenceUncapped = !editorMode && TerraEngine::TestSupport::WaterPerformanceGpu::ReferenceUncappedRequested();
+	// Only the commissioned standalone benchmark requests an uncapped surface.
+	// Unsupported immediate modes retain the normal swapchain selection.
+	if (referenceUncapped && std::find(swapChainSupport.presentModes.begin(), swapChainSupport.presentModes.end(),
+		VK_PRESENT_MODE_IMMEDIATE_KHR) != swapChainSupport.presentModes.end())
+		presentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
+#endif
 	VkExtent2D extent = ChooseSwapExtent(swapChainSupport.capabilities, windowSystem);
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 	if (!initialized && forceZeroStartupExtentForValidation) extent = {0u, 0u};
@@ -2313,7 +2378,8 @@ bool VulkanContext::Impl::CreateSwapChain(WindowSystem& windowSystem, VkSwapchai
 	const auto* precedenceRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_PRECEDENCE_ROOT");
 	const auto* sequenceRoot = std::getenv("TERRAENGINE_GAME_VIEW_GRAPHICS_SEQUENCE_ROOT");
 	// The test recorders copy the ordinary swapchain output on the graphics queue.
-	gameViewMatrixSwapchainReadbackEnabled = ((matrixRoot && *matrixRoot) || (precedenceRoot && *precedenceRoot) || (sequenceRoot && *sequenceRoot))
+	gameViewMatrixSwapchainReadbackEnabled = ((matrixRoot && *matrixRoot) || (precedenceRoot && *precedenceRoot) ||
+		(sequenceRoot && *sequenceRoot) || TerraEngine::TestSupport::WaterNativeTrace::OutputRoot())
 		&& (swapChainSupport.capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
 	if (gameViewMatrixSwapchainReadbackEnabled) createInfo.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 #endif
@@ -2380,6 +2446,16 @@ bool VulkanContext::Impl::CreateSwapChain(WindowSystem& windowSystem, VkSwapchai
 
 	swapchainImageFormat = surfaceFormat.format;
 	swapchainExtent = extent;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if (referenceUncapped) TerraEngine::TestSupport::WaterNativeTrace::Observe("water-reference-swapchain", [&] {
+		return nlohmann::json{{"width", extent.width}, {"height", extent.height},
+			{"renderer", renderSessionGeneration}, {"backend", backendResourceGeneration},
+			// Creation during a candidate rebuild can precede publication of
+			// its backend generation. Match the handle used by actual present.
+			{"swapchain", std::to_string(reinterpret_cast<std::uintptr_t>(swapchain))},
+			{"presentMode", static_cast<std::uint32_t>(presentMode)}, {"immediate", presentMode == VK_PRESENT_MODE_IMMEDIATE_KHR}};
+	});
+#endif
 	return true;
 }
 
@@ -2468,6 +2544,7 @@ bool VulkanContext::Impl::UsesConventionalVisibilityAttachments(VkRenderPass pas
 	return pass != VK_NULL_HANDLE
 		&& (pass == offscreenRenderPass || (!editorMode && pass == renderPass) || pass == indexedMsaaRenderPass
 			|| std::find(gameViewRateRenderPasses.begin(), gameViewRateRenderPasses.end(), pass) != gameViewRateRenderPasses.end()
+			|| std::find(waterMsaaRenderPasses.begin(), waterMsaaRenderPasses.end(), pass) != waterMsaaRenderPasses.end()
 			|| (screen != indexedRasterPasses.end() && screen->second.screenSpaceMask != 0u
 				&& !screen->second.screenSpaceRaster.expired()));
 }
@@ -3832,6 +3909,18 @@ void VulkanContext::Impl::RecreateSwapChain() {
 	// Existing device-idle proof covers all target borrowers before frame fences
 	// move into an old presentation bundle or are replaced by recovery.
 	CompletePostProcessDeviceIdle();
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	// The successful idle also settles benchmark commands that own these
+	// exact old frame fences. Consume them before replacement can reuse a
+	// command buffer without the previous fence appearing in BeginFrame.
+	if (!editorMode)
+		TerraEngine::TestSupport::WaterPerformance::Completed(device, inFlightFences,
+			renderSessionGeneration, backendResourceGeneration);
+	// The Water readback retains its precise old frame fence. Consume it now
+	// while the signaled handle is still addressable by its original slot.
+	for (std::uint32_t slot = 0; slot < inFlightFences.size(); ++slot)
+		CompleteGameViewGraphicsCapture(slot, inFlightFences[slot]);
+#endif
 	DrainRetiredPostProcessTargets();
 	if (emptyFrameAcquireDrainFence != VK_NULL_HANDLE) {
 		vkDestroyFence(device, emptyFrameAcquireDrainFence, nullptr);

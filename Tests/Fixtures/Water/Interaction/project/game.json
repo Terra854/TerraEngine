@@ -1,0 +1,6 @@
+{
+  "gameId": "water-interaction-acceptance-original-v1",
+  "name": "WaterInteractionAcceptance",
+  "startupScene": "Scenes/InteractionPool.tescene",
+  "version": "1.0.0"
+}

@@ -1,0 +1,330 @@
+{
+  "coordinateInputsOnly": true,
+  "fixtureId": "pool-plunge",
+  "minimumGeometricMarginMetres": 0.1,
+  "pickMarks": [
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "wet-1",
+      "positionMetres": [
+        -0.6,
+        0.0,
+        -0.75
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "wet-2",
+      "positionMetres": [
+        0.6,
+        0.0,
+        -0.75
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "wet-3",
+      "positionMetres": [
+        -0.6,
+        0.0,
+        0.75
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "wet-4",
+      "positionMetres": [
+        0,
+        0.0,
+        0
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "wet-5",
+      "positionMetres": [
+        0.4,
+        0.0,
+        0
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003ee",
+      "id": "foreground-1",
+      "positionMetres": [
+        -0.32,
+        0.6,
+        -1.2000000000000002
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003ee",
+      "id": "foreground-2",
+      "positionMetres": [
+        -0.16,
+        0.6,
+        -1.2000000000000002
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003ee",
+      "id": "foreground-3",
+      "positionMetres": [
+        0.0,
+        0.6,
+        -1.2000000000000002
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003ee",
+      "id": "foreground-4",
+      "positionMetres": [
+        0.16,
+        0.6,
+        -1.2000000000000002
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003ee",
+      "id": "foreground-5",
+      "positionMetres": [
+        0.32,
+        0.6,
+        -1.2000000000000002
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003eb",
+      "expectedWaterSample": "Dry",
+      "id": "side-wall-1",
+      "positionMetres": [
+        1.1,
+        0.2,
+        -0.72
+      ],
+      "waterSamplePointMetres": [
+        1.3,
+        -0.25,
+        -0.72
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003eb",
+      "expectedWaterSample": "Dry",
+      "id": "side-wall-2",
+      "positionMetres": [
+        1.1,
+        0.2,
+        -0.36
+      ],
+      "waterSamplePointMetres": [
+        1.3,
+        -0.25,
+        -0.36
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003eb",
+      "expectedWaterSample": "Dry",
+      "id": "side-wall-3",
+      "positionMetres": [
+        1.1,
+        0.2,
+        0.0
+      ],
+      "waterSamplePointMetres": [
+        1.3,
+        -0.25,
+        0.0
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003eb",
+      "expectedWaterSample": "Dry",
+      "id": "side-wall-4",
+      "positionMetres": [
+        1.1,
+        0.2,
+        0.36
+      ],
+      "waterSamplePointMetres": [
+        1.3,
+        -0.25,
+        0.36
+      ]
+    },
+    {
+      "expectedDomain": "Opaque",
+      "expectedObjectId": "c40000000000000000000000000003eb",
+      "expectedWaterSample": "Dry",
+      "id": "side-wall-5",
+      "positionMetres": [
+        1.1,
+        0.2,
+        0.72
+      ],
+      "waterSamplePointMetres": [
+        1.3,
+        -0.25,
+        0.72
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "water-ray-1",
+      "positionMetres": [
+        -0.4622222222222222,
+        -0.75,
+        -0.9000000000000004
+      ],
+      "targetMeaning": "Subsurface ray endpoint through declared wet surface point; not a claimed floor hit",
+      "waterSamplePointMetres": [
+        -0.32,
+        0.0,
+        0.30000000000000004
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "water-ray-2",
+      "positionMetres": [
+        -0.2311111111111111,
+        -0.75,
+        -0.9000000000000004
+      ],
+      "targetMeaning": "Subsurface ray endpoint through declared wet surface point; not a claimed floor hit",
+      "waterSamplePointMetres": [
+        -0.16,
+        0.0,
+        0.30000000000000004
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "water-ray-3",
+      "positionMetres": [
+        0.0,
+        -0.75,
+        -0.9000000000000004
+      ],
+      "targetMeaning": "Subsurface ray endpoint through declared wet surface point; not a claimed floor hit",
+      "waterSamplePointMetres": [
+        0.0,
+        0.0,
+        0.30000000000000004
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "water-ray-4",
+      "positionMetres": [
+        0.2311111111111111,
+        -0.75,
+        -0.9000000000000004
+      ],
+      "targetMeaning": "Subsurface ray endpoint through declared wet surface point; not a claimed floor hit",
+      "waterSamplePointMetres": [
+        0.16,
+        0.0,
+        0.30000000000000004
+      ]
+    },
+    {
+      "expectedDomain": "Water",
+      "expectedObjectId": "c2000000000000000000000000000001",
+      "id": "water-ray-5",
+      "positionMetres": [
+        0.4622222222222222,
+        -0.75,
+        -0.9000000000000004
+      ],
+      "targetMeaning": "Subsurface ray endpoint through declared wet surface point; not a claimed floor hit",
+      "waterSamplePointMetres": [
+        0.32,
+        0.0,
+        0.30000000000000004
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "expectedFootprintWet": true,
+      "expectedWetVolume": false,
+      "id": "above",
+      "positionMetres": [
+        0,
+        0.2,
+        0
+      ]
+    },
+    {
+      "expectedFootprintWet": true,
+      "expectedWetVolume": true,
+      "id": "inside",
+      "positionMetres": [
+        0,
+        -0.25,
+        0
+      ]
+    },
+    {
+      "expectedFootprintWet": false,
+      "expectedWetVolume": false,
+      "id": "side-outside",
+      "positionMetres": [
+        1.3,
+        -0.25,
+        0
+      ]
+    },
+    {
+      "expectedFootprintWet": true,
+      "expectedWetVolume": false,
+      "id": "bottom-outside",
+      "positionMetres": [
+        0,
+        -1.8,
+        0
+      ]
+    },
+    {
+      "expectedFootprintWet": true,
+      "expectedWetVolume": true,
+      "id": "bottom-inside",
+      "positionMetres": [
+        0,
+        -1.3,
+        0
+      ]
+    },
+    {
+      "expectedFootprintWet": false,
+      "expectedWetVolume": false,
+      "id": "far-outside",
+      "positionMetres": [
+        -1.5,
+        -0.25,
+        0
+      ]
+    }
+  ],
+  "schemaVersion": 1
+}

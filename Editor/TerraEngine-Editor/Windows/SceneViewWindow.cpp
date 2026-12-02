@@ -19,6 +19,8 @@
 #include "Engine/File Formats/TerraEngineMeshFile.h"
 #include "Engine/Components/MeshRenderComponent.h"
 #include "Engine/Components/TerrainComponent.h"
+#include "Engine/Components/WaterBodyComponent.h"
+#include "Engine/Water/WaterSystem.h"
 #include "Engine/Renderer/Terrain/TerrainRenderProxyRegistry.h"
 #include "Engine/Components/Physics/ColliderSetComponent.h"
 #include "Engine/Components/Physics/CharacterControllerComponent.h"
@@ -66,6 +68,52 @@ namespace SceneOverlay = TerraEngine::Editor::SceneViewOverlay;
 
 namespace
 {
+// Runs only at the protected editor selection boundary. A fence-proven Water
+// row can still be stale after an object/component replacement or clock restart;
+// never resolve it as a direct mesh merely because its mesh UUID is empty.
+bool IsCurrentWaterSurfacePick(const VirtualGeometryVisibilityPick& pick, const Object& object)
+{
+	using namespace TerraEngine;
+	if (pick.surfaceKind != Renderer::VisibilitySurfaceKind::Water || !pick.IsValid()
+		|| !pick.waterPrepared || !pick.waterPrepared->boundary
+		|| pick.waterPrepared->identity != pick.waterIdentity
+		|| pick.waterPrepared->componentGeneration != pick.waterComponentGeneration)
+		return false;
+	auto& objects = ObjectManager::instance();
+	const auto& identity = pick.waterIdentity;
+	if (objects.GetSceneGeneration() != identity.sceneGeneration
+		|| objects.getUUID(object) != identity.objectId
+		|| objects.getObjectLifetimeGeneration(object) != identity.objectGeneration
+		|| objects.getObjectComponentGeneration(object) != pick.waterComponentGeneration
+		|| !objects.isObjectActiveInHierarchy(object)
+		|| objects.GetObjectTransformRevision(object) != pick.waterPrepared->transformRevision)
+		return false;
+	const auto* component = objects.GetComponent<WaterBodyComponent>(object);
+	if (!component) return false;
+	{ auto guard = component->acquireReadLock(); if (!component->active) return false; }
+	// Fail closed while any live Water edit still awaits publication. Once
+	// current, the exact matching per-body identity qualifies the pick even
+	// if another body's later change advanced the global revision.
+	const auto publication = Water::WaterSystem::Instance().AcquirePublication();
+	if (!publication.current || publication.current->sceneGeneration != identity.sceneGeneration
+		|| publication.current->time.epoch != pick.waterEpoch
+		|| publication.current->authoredValueMutationRevision !=
+			objects.GetComponentValueMutationRevision(WaterBodyComponent::kComponentName))
+		return false;
+	const Water::WaterPreparedBody* matched = nullptr;
+	for (const auto& body : publication.current->bodies) {
+		if (!body || body->identity.objectId != identity.objectId) continue;
+		if (matched) return false;
+		matched = body.get();
+	}
+	if (!matched || !matched->enabled || !matched->boundary || matched->identity != identity
+		|| matched->componentGeneration != pick.waterComponentGeneration
+		|| matched->transformRevision != pick.waterPrepared->transformRevision
+		|| matched->resources != pick.waterPrepared->resources)
+		return false;
+	return true;
+}
+
 Mesh* ResolveSceneEntityRenderMesh(entt::entity entity)
 {
 	auto& registry = ObjectManager::instance().getRegistry();
@@ -2715,7 +2763,7 @@ void SceneViewWindow::OnGui() {
 	// pivot; current-frame ImGuizmo hover must win there so the marker cannot
 	// consume the first click intended for a translate/rotate/scale handle.
 	DrawGizmos(view, projNoFlip, cursorPos, contentSize);
-	DrawAnimationSceneHandles(view, projNoFlip, cursorPos, contentSize);
+	if(!m_WaterEditTarget&&!m_WaterOutdoorTarget) DrawAnimationSceneHandles(view, projNoFlip, cursorPos, contentSize);
 	DrawSceneObjectMarkers();
 	HandlePicking(view, projNoFlip, cursorPos, contentSize);
 
@@ -2724,8 +2772,211 @@ void SceneViewWindow::OnGui() {
 	PublishSceneViewDiagnostics(true);
 }
 
+void SceneViewWindow::ObserveWaterAuthoringCompletion(const TerraEngine::Scene::EditorTransactionCompletion& completion)
+{
+	const auto target=m_WaterPending.Observe(completion);
+	if(target&&m_WaterOutdoorTarget&&TerraEngine::Editor::WaterAuthoring::SameAttachment(*target,*m_WaterOutdoorTarget))m_WaterOutdoorGesture.Cancel();
+	if(target&&m_WaterEditTarget&&TerraEngine::Editor::WaterAuthoring::SameAttachment(*target,*m_WaterEditTarget)) m_WaterGesture.Cancel();
+}
+
+void SceneViewWindow::BeginWaterShapeEdit(entt::entity entity,TerraEngine::Editor::WaterAuthoring::HandleMode mode)
+{
+	auto& objects=ObjectManager::instance();const auto object=objects.getObject(entity);std::string reason;
+	const auto source=object?TerraEngine::Editor::WaterAuthoring::Capture(objects,objects.getUUID(*object),reason):std::nullopt;
+	if(!source||source->authored.preset!=TerraEngine::Water::WaterPreset::Pool) {m_WaterStatus="Select a current Pool to edit its shape.";return;}
+	if(m_WaterPending.IsPendingFor(source->target)) {m_WaterStatus="A Pool shape edit is still pending.";return;}
+	EndWaterShapeEdit();CancelPhysicsColliderPreview();
+	if(!m_WaterGesture.Begin(*source,reason)) {m_WaterStatus=reason;return;}
+	m_WaterPending.ClearMessageFor(source->target);
+	m_WaterEditTarget=source->target;m_WaterHandleMode=mode;m_WaterStatus="Pool shape preview; release a handle to apply, Escape to cancel.";
+}
+
+void SceneViewWindow::EndWaterShapeEdit()
+{
+	EndWaterOutdoorPointEdit();
+	m_WaterGesture.Cancel();m_WaterEditTarget.reset();m_WaterUsing=false;m_WaterSuppressUntilRelease=false;
+}
+
+void SceneViewWindow::BeginWaterOutdoorPointEdit(entt::entity entity,TerraEngine::Editor::WaterAuthoring::OutdoorPointAddress point)
+{
+	namespace WaterUI=TerraEngine::Editor::WaterAuthoring;auto& objects=ObjectManager::instance();const auto object=objects.getObject(entity);std::string reason;
+	const auto source=object?WaterUI::Capture(objects,objects.getUUID(*object),reason):std::nullopt;
+	if(!source||source->authored.preset==TerraEngine::Water::WaterPreset::Pool){m_WaterOutdoorStatus="Select an outdoor Water body first.";return;}
+	if(m_WaterPending.IsPendingFor(source->target)){m_WaterOutdoorStatus="An edit for this Water body is still pending.";return;}
+	EndWaterShapeEdit();CancelPhysicsColliderPreview();
+	if(!m_WaterOutdoorGesture.Begin(*source,point,reason)){m_WaterOutdoorStatus=reason;return;}
+	m_WaterOutdoorTarget=source->target;m_WaterOutdoorChoice=point;m_WaterPending.ClearMessageFor(source->target);
+	m_WaterOutdoorStatus="Detached point preview; release to apply once, Escape to cancel.";
+}
+void SceneViewWindow::EndWaterOutdoorPointEdit()
+{
+	m_WaterOutdoorGesture.Cancel();m_WaterOutdoorTarget.reset();m_WaterOutdoorUsing=false;m_WaterOutdoorSuppressUntilRelease=false;
+}
+bool SceneViewWindow::DrawWaterOutdoorPointHandles(const glm::mat4& view,const glm::mat4& proj,const ImVec2& viewportPos,const ImVec2& viewportSize)
+{
+	namespace WaterUI=TerraEngine::Editor::WaterAuthoring;
+	auto& objects=ObjectManager::instance();m_WaterPending.RetireScene(objects.GetSceneGeneration());const auto selected=m_Owner?m_Owner->GetSelectedEntity():std::nullopt;
+	const auto object=selected?objects.getObject(*selected):std::nullopt;std::string reason;
+	const auto* component=object?objects.GetComponent<WaterBodyComponent>(*object):nullptr;bool outdoor=false;
+	if(component){auto guard=component->acquireReadLock();outdoor=component->preset!=TerraEngine::Water::WaterPreset::Pool;}
+	// The ordinary mesh/Pool path allocates no outdoor snapshot or palette.
+	if(!outdoor){EndWaterOutdoorPointEdit();m_WaterOutdoorPaletteTarget.reset();return false;}
+	// Body selection still comes from the ordinary native pick/selection owner.
+	// This palette chooses only an authored point of that already selected body.
+	const auto source=object?WaterUI::Capture(objects,objects.getUUID(*object),reason):std::nullopt;
+	if(!source||source->authored.preset==TerraEngine::Water::WaterPreset::Pool){EndWaterOutdoorPointEdit();m_WaterOutdoorPaletteTarget.reset();return false;}
+	if(!m_WaterOutdoorPaletteTarget||!WaterUI::SameAttachment(*m_WaterOutdoorPaletteTarget,source->target)){
+		EndWaterOutdoorPointEdit();m_WaterOutdoorPaletteTarget=source->target;m_WaterOutdoorChoice={};m_WaterOutdoorStatus.clear();
+	}
+	const bool pending=m_WaterPending.IsPendingFor(source->target);bool paletteHovered=false;std::size_t pointCount=0;
+	ImGui::SetNextWindowPos(ImVec2(viewportPos.x+10,viewportPos.y+42),ImGuiCond_Always);
+	if(ImGui::Begin("Water Point Handles##SceneView",nullptr,ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoDocking|ImGuiWindowFlags_NoCollapse|ImGuiWindowFlags_NoFocusOnAppearing)){
+		ImGui::Text("%s authored points",WaterUI::PresetLabel(source->authored.preset));
+		if(!source->authored.active)ImGui::TextWrapped("Disabled body: editing its authored points does not enable Water.");
+		ImGui::BeginDisabled(m_WaterOutdoorUsing||pending);
+
+		if(source->authored.preset==TerraEngine::Water::WaterPreset::Lake){
+			int kind=m_WaterOutdoorChoice.kind==WaterUI::OutdoorPointKind::LakeCutout?1:0;
+			ImGui::Combo("Contour",&kind,"Shoreline\0Dry cutout\0");m_WaterOutdoorChoice.kind=kind?WaterUI::OutdoorPointKind::LakeCutout:WaterUI::OutdoorPointKind::LakeShoreline;
+			if(kind){int ring=static_cast<int>(m_WaterOutdoorChoice.ring);ImGui::InputInt("Cutout index",&ring);ring=std::clamp(ring,0,std::max(0,static_cast<int>(source->authored.boundary.cutouts.size())-1));m_WaterOutdoorChoice.ring=static_cast<std::uint32_t>(ring);if(!source->authored.boundary.cutouts.empty())pointCount=source->authored.boundary.cutouts[ring].vertices.size();}
+			else pointCount=source->authored.boundary.outer.vertices.size();
+		}else if(source->authored.preset==TerraEngine::Water::WaterPreset::River){m_WaterOutdoorChoice.kind=WaterUI::OutdoorPointKind::RiverKnot;pointCount=source->authored.river.knots.size();}
+		else if(source->authored.preset==TerraEngine::Water::WaterPreset::Ocean){
+			m_WaterOutdoorChoice.kind=WaterUI::OutdoorPointKind::OceanExclusion;int ring=static_cast<int>(m_WaterOutdoorChoice.ring);ImGui::InputInt("Exclusion index",&ring);ring=std::clamp(ring,0,std::max(0,static_cast<int>(source->authored.oceanExclusions.size())-1));m_WaterOutdoorChoice.ring=static_cast<std::uint32_t>(ring);if(!source->authored.oceanExclusions.empty())pointCount=source->authored.oceanExclusions[ring].vertices.size();
+		}
+		int point=static_cast<int>(m_WaterOutdoorChoice.point);ImGui::InputInt("Point index",&point);point=std::clamp(point,0,std::max(0,static_cast<int>(pointCount)-1));m_WaterOutdoorChoice.point=static_cast<std::uint32_t>(point);
+		ImGui::BeginDisabled(!pointCount);if(ImGui::Button("Edit selected point"))BeginWaterOutdoorPointEdit(*selected,m_WaterOutdoorChoice);ImGui::EndDisabled();ImGui::EndDisabled();
+		if(!pointCount)ImGui::TextWrapped("No authored contour points. Add a contour in the Inspector first.");
+		if(m_WaterOutdoorTarget&&ImGui::Button("Finish point editing"))EndWaterOutdoorPointEdit();
+		if(const auto* message=m_WaterPending.MessageFor(source->target))ImGui::TextWrapped("%s",message->c_str());
+		else if(!m_WaterOutdoorStatus.empty())ImGui::TextWrapped("%s",m_WaterOutdoorStatus.c_str());
+		paletteHovered=ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
+	}ImGui::End();
+	// Changing the choice while an idle point mode is active re-arms that exact
+	// point. The palette must never name one vertex while moving a different one.
+	if(m_WaterOutdoorTarget&&!pointCount){EndWaterOutdoorPointEdit();m_WaterOutdoorStatus="The selected contour has no current authored points.";}
+	else if(m_WaterOutdoorTarget&&!m_WaterOutdoorUsing&&m_WaterOutdoorChoice!=m_WaterOutdoorGesture.Address())BeginWaterOutdoorPointEdit(*selected,m_WaterOutdoorChoice);
+	if(paletteHovered)m_InteractionContext.hoveredRegion=SceneOverlay::InteractionRegion::Toolbar;
+	if(!m_WaterOutdoorTarget)return paletteHovered;
+	if(!WaterUI::SameAttachment(*m_WaterOutdoorTarget,source->target)){EndWaterOutdoorPointEdit();return paletteHovered;}
+	const auto cancel=[&](const char* message){m_WaterOutdoorGesture.Cancel();m_WaterOutdoorUsing=false;m_WaterOutdoorSuppressUntilRelease=ImGui::IsMouseDown(ImGuiMouseButton_Left);m_WaterOutdoorStatus=message;};
+	if(m_IsFlyCamActive||m_IsSceneViewPanning||m_TerrainBrushCapture||ImGui::IsKeyPressed(ImGuiKey_Escape)){cancel("Outdoor preview cancelled; accepted authoring retained.");return true;}
+	const glm::vec4 viewport(viewportPos.x,viewportPos.y,viewportSize.x,viewportSize.y);
+	if(m_WaterOutdoorUsing&&(m_WaterOutdoorCamera!=m_CameraPosition||m_WaterOutdoorViewProjection!=proj*view||m_WaterOutdoorViewport!=viewport)){cancel("Outdoor preview cancelled because the view changed.");return true;}
+	if(m_WaterOutdoorSuppressUntilRelease){if(ImGui::IsMouseDown(ImGuiMouseButton_Left)){m_InteractionContext.activeRegion=SceneOverlay::InteractionRegion::Gizmo;return true;}m_WaterOutdoorSuppressUntilRelease=false;}
+	if(m_WaterOutdoorGesture.Draft()&&!m_WaterOutdoorGesture.IsCurrent(*source)){
+		if(m_WaterOutdoorUsing){cancel("Outdoor authored target changed during the gesture.");return true;}m_WaterOutdoorGesture.Cancel();
+	}
+	if(!m_WaterOutdoorGesture.Draft()&&!m_WaterOutdoorGesture.Begin(*source,m_WaterOutdoorChoice,reason)){m_WaterOutdoorStatus=reason;return true;}
+	const auto point=m_WaterOutdoorGesture.Point(reason);
+	if(!point){m_WaterOutdoorStatus=reason;return true;}
+	const auto local=TerraEngine::Scene::LocalizeWorldPosition(*point,m_CameraPosition,TerraEngine::Scene::kTransformSpaceMaximumRelativeRadiusMetres);
+	if(!local.Succeeded()){cancel("Outdoor point is outside the editable Scene View range.");return true;}
+	// This is the only float conversion: an already valid point, localized to
+	// this actual camera. No invented Ocean horizon/footprint is used as a gizmo.
+	glm::mat4 model=glm::translate(glm::mat4(1),glm::vec3(local.offsetMetres));
+	const auto address=m_WaterOutdoorGesture.Address();const auto* draft=m_WaterOutdoorGesture.Draft();
+	std::size_t count=0;bool closed=true;
+	if(address.kind==WaterUI::OutdoorPointKind::LakeShoreline)count=draft->boundary.outer.vertices.size();
+	else if(address.kind==WaterUI::OutdoorPointKind::LakeCutout)count=draft->boundary.cutouts[address.ring].vertices.size();
+	else if(address.kind==WaterUI::OutdoorPointKind::OceanExclusion)count=draft->oceanExclusions[address.ring].vertices.size();
+	else {count=draft->river.knots.size();closed=false;}
+	for(std::size_t i=0;i<count&&(closed||i+1<count);++i){auto a=address,b=address;a.point=static_cast<std::uint32_t>(i);b.point=static_cast<std::uint32_t>((i+1)%count);
+		const auto wa=WaterUI::ResolveOutdoorPoint(*source,*draft,a,reason),wb=WaterUI::ResolveOutdoorPoint(*source,*draft,b,reason);if(!wa||!wb)continue;
+		const auto la=TerraEngine::Scene::LocalizeWorldPosition(*wa,m_CameraPosition,TerraEngine::Scene::kTransformSpaceMaximumRelativeRadiusMetres),lb=TerraEngine::Scene::LocalizeWorldPosition(*wb,m_CameraPosition,TerraEngine::Scene::kTransformSpaceMaximumRelativeRadiusMetres);
+		if(la.Succeeded()&&lb.Succeeded())DrawLocalLine(ImGui::GetWindowDrawList(),glm::vec3(la.offsetMetres),glm::vec3(lb.offsetMetres),proj*view,viewportPos,viewportSize,IM_COL32(70,210,240,235),1.5f);
+	}
+	if(pending)return true;
+	const auto operation=address.kind==WaterUI::OutdoorPointKind::RiverKnot?ImGuizmo::TRANSLATE:static_cast<ImGuizmo::OPERATION>(ImGuizmo::TRANSLATE_X|ImGuizmo::TRANSLATE_Z);
+	const bool changed=ImGuizmo::Manipulate(glm::value_ptr(view),glm::value_ptr(proj),operation,ImGuizmo::WORLD,glm::value_ptr(model));const bool usingNow=ImGuizmo::IsUsing();
+	if(usingNow||ImGuizmo::IsOver())m_InteractionContext.hoveredRegion=SceneOverlay::InteractionRegion::Gizmo;
+	if(usingNow&&!m_WaterOutdoorUsing){if(!m_WaterOutdoorGesture.Begin(*source,address,reason)){cancel(reason.c_str());return true;}m_WaterOutdoorCamera=m_CameraPosition;m_WaterOutdoorViewProjection=proj*view;m_WaterOutdoorViewport=viewport;m_WaterPending.ClearMessageFor(source->target);}
+	if(changed&&(usingNow||m_WaterOutdoorUsing)){
+		const auto position=TerraEngine::Scene::ApplyWorldDelta(m_CameraPosition,{{},glm::dvec3(glm::vec3(model[3]))});
+		if(!position.Succeeded()||!m_WaterOutdoorGesture.Update(*source,position.position,reason)){cancel(reason.empty()?"Outdoor point conversion failed.":reason.c_str());return true;}
+		m_InteractionContext.activeRegion=SceneOverlay::InteractionRegion::Gizmo;
+	}
+	if(m_WaterOutdoorUsing&&!usingNow){auto edit=m_WaterOutdoorGesture.Finish(*source,"scene-outdoor-point-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),reason);
+		if(edit&&!m_WaterPending.Enqueue(std::move(*edit),TerraEngine::Scene::SceneMutationQueue::Instance(),reason))m_WaterOutdoorStatus=reason;else if(!reason.empty())m_WaterOutdoorStatus=reason;
+	}
+	m_WaterOutdoorUsing=usingNow;return true;
+}
+
+bool SceneViewWindow::DrawWaterShapeHandles(const glm::mat4& view,const glm::mat4& proj,const ImVec2& viewportPos,const ImVec2& viewportSize)
+{
+	namespace WaterUI=TerraEngine::Editor::WaterAuthoring;
+	auto& objects=ObjectManager::instance();m_WaterPending.RetireScene(objects.GetSceneGeneration());
+	if(!m_WaterEditTarget) return false;
+	const auto selected=m_Owner?m_Owner->GetSelectedEntity():std::nullopt;const auto object=selected?objects.getObject(*selected):std::nullopt;std::string reason;
+	const auto source=object?WaterUI::Capture(objects,objects.getUUID(*object),reason):std::nullopt;
+	if(!source||!WaterUI::SameAttachment(source->target,*m_WaterEditTarget)) {EndWaterShapeEdit();return false;}
+	if(const auto* message=m_WaterPending.MessageFor(source->target)) m_WaterStatus=*message;
+	const auto cancel=[&](const char* message){m_WaterGesture.Cancel();m_WaterUsing=false;m_WaterSuppressUntilRelease=ImGui::IsMouseDown(ImGuiMouseButton_Left);m_WaterStatus=message;};
+	if(m_IsFlyCamActive||m_IsSceneViewPanning||m_TerrainBrushCapture||ImGui::IsKeyPressed(ImGuiKey_Escape)) {cancel("Pool preview cancelled; committed shape retained.");return true;}
+	const glm::vec4 viewport(viewportPos.x,viewportPos.y,viewportSize.x,viewportSize.y);
+	if(m_WaterUsing&&(m_WaterGestureCamera!=m_CameraPosition||m_WaterGestureViewProjection!=proj*view||m_WaterGestureViewport!=viewport)) {cancel("Pool preview cancelled because the view changed.");return true;}
+	if(m_WaterSuppressUntilRelease) {if(ImGui::IsMouseDown(ImGuiMouseButton_Left)){m_InteractionContext.activeRegion=SceneOverlay::InteractionRegion::Gizmo;return true;}m_WaterSuppressUntilRelease=false;}
+	if(m_WaterGesture.Draft()&&!m_WaterGesture.IsCurrent(*source)) {
+		if(m_WaterUsing) {cancel("Pool preview became stale; committed shape retained.");return true;}
+		m_WaterGesture.Cancel();
+	}
+	if(!m_WaterGesture.Draft()&&!m_WaterGesture.Begin(*source,reason)) {m_WaterStatus=reason;return true;}
+	const auto preview=m_WaterGesture.Preview();const auto* draft=m_WaterGesture.Draft();
+	if(!preview||!draft) return true;
+	// The prepared rings are world-aligned double offsets from a canonical
+	// origin. Rebase into this view before any float drawing, including bottom.
+	const auto drawRing=[&](const TerraEngine::Water::WaterRing& ring,double y,ImU32 color){
+		for(std::size_t i=0;i<ring.vertices.size();++i) {
+			std::array<glm::vec3,2> line;bool valid=true;
+			for(std::size_t end=0;end<2;++end) {
+				const auto point=ring.vertices[(i+end)%ring.vertices.size()];TerraEngine::Scene::WorldDelta delta;delta.offsetMetres={point.x,y,point.y};
+				const auto world=TerraEngine::Scene::ApplyWorldDelta(preview->waterlineOrigin,delta);
+				if(!world.Succeeded()){valid=false;break;}
+				const auto local=TerraEngine::Scene::LocalizeWorldPosition(world.position,m_CameraPosition,TerraEngine::Scene::kTransformSpaceMaximumRelativeRadiusMetres);
+				if(!local.Succeeded()){valid=false;break;}line[end]=glm::vec3(local.offsetMetres);
+			}
+			if(valid) DrawLocalLine(ImGui::GetWindowDrawList(),line[0],line[1],proj*view,viewportPos,viewportSize,color,1.5f);
+		}
+	};
+	drawRing(preview->outer,0,IM_COL32(70,210,240,235));for(const auto& hole:preview->cutouts)drawRing(hole,0,IM_COL32(255,190,65,235));
+	drawRing(preview->outer,-draft->boundary.bottomDepthMetres,IM_COL32(70,150,200,170));
+	if(m_WaterPending.IsPendingFor(source->target)) {if(const auto* message=m_WaterPending.MessageFor(source->target))m_WaterStatus=*message;return true;}
+	if(m_WaterHandleMode==WaterUI::HandleMode::Footprint&&!draft->boundary.outer.vertices.empty()) {m_WaterStatus="Custom footprint retained; size handles edit rectangular fallback Pools only.";return true;}
+	const auto objectModel=ComputeEntityLocalWorldMatrix(*selected,m_CameraPosition);if(!objectModel) {cancel("Pool is outside the editable view range.");return true;}
+	const double y=m_WaterHandleMode==WaterUI::HandleMode::Depth?draft->boundary.waterlineMetres-draft->boundary.bottomDepthMetres:draft->boundary.waterlineMetres;
+	glm::mat4 model=*objectModel*glm::translate(glm::mat4(1),glm::vec3(0,float(y),0))*glm::rotate(glm::mat4(1),float(draft->boundary.yawRadians),glm::vec3(0,1,0));
+	ImGuizmo::OPERATION operation=ImGuizmo::TRANSLATE_Y;
+	if(m_WaterHandleMode==WaterUI::HandleMode::Footprint){operation=static_cast<ImGuizmo::OPERATION>(ImGuizmo::SCALE_X|ImGuizmo::SCALE_Z);model*=glm::scale(glm::mat4(1),glm::vec3(float(draft->GetWidthMetres()),1,float(draft->GetLengthMetres())));}
+	if(m_WaterHandleMode==WaterUI::HandleMode::Yaw)operation=ImGuizmo::ROTATE_Y;
+	const bool changed=ImGuizmo::Manipulate(glm::value_ptr(view),glm::value_ptr(proj),operation,ImGuizmo::LOCAL,glm::value_ptr(model));
+	const bool usingNow=ImGuizmo::IsUsing();if(usingNow||ImGuizmo::IsOver())m_InteractionContext.hoveredRegion=SceneOverlay::InteractionRegion::Gizmo;
+	if(usingNow&&!m_WaterUsing) {
+		if(!m_WaterGesture.Begin(*source,reason)){cancel(reason.c_str());return true;}
+		m_WaterPending.ClearMessageFor(source->target);m_WaterStatus="Pool shape preview; release to apply.";
+		m_WaterGestureCamera=m_CameraPosition;m_WaterGestureViewProjection=proj*view;m_WaterGestureViewport=viewport;
+	}
+	if(changed&&(usingNow||m_WaterUsing)) {
+		glm::vec3 scale,translation,skew;glm::quat rotation;glm::vec4 perspective;
+		if(!glm::decompose(glm::inverse(*objectModel)*model,scale,rotation,translation,skew,perspective)){cancel("Pool handle could not be resolved.");return true;}
+		auto candidate=*m_WaterGesture.Draft();
+		if(m_WaterHandleMode==WaterUI::HandleMode::Footprint){candidate.SetWidthMetres(scale.x);candidate.SetLengthMetres(scale.z);}
+		else if(m_WaterHandleMode==WaterUI::HandleMode::Waterline)candidate.SetWaterlineMetres(translation.y);
+		else if(m_WaterHandleMode==WaterUI::HandleMode::Depth)candidate.SetBottomDepthMetres(candidate.GetWaterlineMetres()-translation.y);
+		else {const auto forward=rotation*glm::vec3(0,0,1);candidate.SetYawRadians(std::atan2(double(forward.x),double(forward.z)));}
+		if(!m_WaterGesture.Update(*source,candidate,reason)){cancel(reason.c_str());return true;}
+		m_InteractionContext.activeRegion=SceneOverlay::InteractionRegion::Gizmo;
+	}
+	if(m_WaterUsing&&!usingNow) {
+		auto edit=m_WaterGesture.Finish(*source,"scene-pool-"+TerraEngine::ToHexString(TerraEngine::GenerateUUID()),reason);
+		if(edit&&!m_WaterPending.Enqueue(std::move(*edit),TerraEngine::Scene::SceneMutationQueue::Instance(),reason))m_WaterStatus=reason;
+		else if(!reason.empty())m_WaterStatus=reason;
+	}
+	m_WaterUsing=usingNow;return true;
+}
+
 void SceneViewWindow::BeginPhysicsColliderPreview(entt::entity entity, const TerraEngine::UUID& recordId)
 {
+	EndWaterShapeEdit();
 	auto& objects = ObjectManager::instance();
 	const std::optional<Object> object = objects.getObject(entity);
 	ColliderSetComponent* set = object ? objects.GetComponent<ColliderSetComponent>(*object) : nullptr;
@@ -3286,8 +3537,14 @@ void SceneViewWindow::HandlePicking(const glm::mat4& view, const glm::mat4& proj
 			{
 				const auto frame = RenderSystem::Instance().GetLatestRenderReferenceFrame(RenderViewType::Scene);
 				if (state.pick && frame && m_PendingPick->Accepts(*state.pick, *frame))
-					if (const auto object = ObjectManager::instance().getObject(state.pick->objectId))
-						m_Owner->SetSelectedEntity(object->EntityId());
+					if (const auto object = ObjectManager::instance().getObject(state.pick->objectId)) {
+						// Preserve the mesh path. Water has its own live authority check
+						// after the same click/reference-frame/attachment qualification.
+						const bool mesh = state.pick->surfaceKind == TerraEngine::Renderer::VisibilitySurfaceKind::Mesh;
+						const bool water = state.pick->surfaceKind == TerraEngine::Renderer::VisibilitySurfaceKind::Water
+							&& IsCurrentWaterSurfacePick(*state.pick, *object);
+						if (mesh || water) m_Owner->SetSelectedEntity(object->EntityId());
+					}
 				m_PendingPick.reset();
 			}
 		}
@@ -4172,8 +4429,12 @@ void SceneViewWindow::DrawAnimationSceneHandles(
 void SceneViewWindow::DrawGizmos(const glm::mat4& view, const glm::mat4& proj, const ImVec2& viewportPos, const ImVec2& viewportSize) {
 	if (!m_ToolState.gizmosVisible)
 	{
+		if(m_WaterEditTarget){m_WaterGesture.Cancel();m_WaterUsing=false;m_WaterSuppressUntilRelease=ImGui::IsMouseDown(ImGuiMouseButton_Left);}
+		if(m_WaterOutdoorTarget){m_WaterOutdoorGesture.Cancel();m_WaterOutdoorUsing=false;m_WaterOutdoorSuppressUntilRelease=ImGui::IsMouseDown(ImGuiMouseButton_Left);}
 		return;
 	}
+	if(DrawWaterOutdoorPointHandles(view,proj,viewportPos,viewportSize)) return;
+	if(DrawWaterShapeHandles(view,proj,viewportPos,viewportSize)) return;
 	// Collider manipulation is independent of the transform-tool selection, so
 	// its handles remain available when the normal transform gizmo is disabled.
 	DrawPhysicsColliderEditHandles(view, proj, viewportPos, viewportSize);

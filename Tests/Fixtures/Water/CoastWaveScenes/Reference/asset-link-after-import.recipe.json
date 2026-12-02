@@ -1,0 +1,25 @@
+{
+  "applyTo": [
+    "shore-oblique-calm",
+    "shore-oblique-windy",
+    "shore-normal-control",
+    "ambient-still-control"
+  ],
+  "authoredAssetId": "e5100000000000000000000000000001",
+  "authoredCoordinates": "world X/Z, body originzero/yawzero; no camera- or wave-direction-rotated grid",
+  "nativeComponentField": "shoreDepthAsset",
+  "preconditions": [
+    "Actual dedicated WaterShoreDepth importer/registry is available",
+    "Registered UUID equals payload assetId; mismatch must fail actual decoder, not silently alias",
+    "Actual immutable content generation is positive and retained",
+    "Decoded actual field source reports Authored and None diagnostic at every chosen station",
+    "Real protected typed authoring mutation Applied receipt and next effective publication match body/component/authored/resource generations"
+  ],
+  "registeredAssetId": null,
+  "registeredGeneration": null,
+  "schemaVersion": 1,
+  "sourceAsset": "Assets/ShoreCrossX.tewaterdepth",
+  "status": "PendingRealTypedImporter",
+  "targetBodyId": "e5200000000000000000000000000001",
+  "unlinkedComponentState": "null preserves explicit MissingInput/uniform fallback; cannot score shore transformation"
+}

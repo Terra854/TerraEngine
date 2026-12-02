@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "water-coast-breaking-section-measurements-v1",
+  "acceptance": "Unverified",
+  "sourceScenario": "shore-oblique-calm",
+  "sourceBodyId": "e5200000000000000000000000000001",
+  "sourceBand": "Swell",
+  "sourceRow": 0,
+  "sourceSceneSha256": "4e5cbec3a2aa9b5ed8c450d31e413112c9e1e7354ad19f87a929d096a8336aa5",
+  "sourceDepthSha256": "1e0335750473339ae5865d1a1d2fe5b793b2b3dec2ed899332ea6b84f5231647",
+  "fieldAnchor": {
+    "cell": [
+      "0",
+      "0",
+      "0"
+    ],
+    "offsetMetres": [
+      -200,
+      0,
+      -80
+    ]
+  },
+  "deepWorldX": -100,
+  "shallowWorldX": -4,
+  "deepCrossShoreMetres": 100,
+  "shallowCrossShoreMetres": 196,
+  "maximumBracketSeconds": 0.25,
+  "requiredTransformingCount": 4,
+  "crests": [
+    {
+      "ordinal": "0",
+      "alongshoreMetres": 72,
+      "worldZ": -8
+    },
+    {
+      "ordinal": "-1",
+      "alongshoreMetres": 76,
+      "worldZ": -4
+    },
+    {
+      "ordinal": "-2",
+      "alongshoreMetres": 80,
+      "worldZ": 0
+    },
+    {
+      "ordinal": "-3",
+      "alongshoreMetres": 84,
+      "worldZ": 4
+    },
+    {
+      "ordinal": "-4",
+      "alongshoreMetres": 88,
+      "worldZ": 8
+    }
+  ],
+  "collection": {
+    "scope": "Distinct extended measurement recipe; does not repin or replace the original30second route",
+    "maximumObservationSeconds": 60,
+    "required": "Same five conserved phase ordinals bracketed at original deep section and distinct physical breaking section worldX=-4; actual native spill/foam attribution remains required.",
+    "groupDispersion": "Unverified: original isolated harmonic fixtures have no supported packet/envelope",
+    "visibleSpillAndFoam": "Unverified until exact tracked roots have independent native visible attribution"
+  },
+  "breakingBand": {
+    "minimumWorldX": -12,
+    "maximumWorldX": 0,
+    "minimumWorldZ": -12,
+    "maximumWorldZ": 12,
+    "maximumActorPhaseResidualRadians": 0.2,
+    "maximumSecondsFromShallowCrossing": 1
+  },
+  "nativePoints": [
+    [
+      -6,
+      0,
+      -8
+    ],
+    [
+      -6,
+      0,
+      -4
+    ],
+    [
+      -6,
+      0,
+      0
+    ],
+    [
+      -6,
+      0,
+      4
+    ],
+    [
+      -6,
+      0,
+      8
+    ],
+    [
+      -4,
+      0,
+      -8
+    ],
+    [
+      -4,
+      0,
+      -4
+    ],
+    [
+      -4,
+      0,
+      0
+    ],
+    [
+      -4,
+      0,
+      4
+    ],
+    [
+      -4,
+      0,
+      8
+    ],
+    [
+      -2,
+      0,
+      -8
+    ],
+    [
+      -2,
+      0,
+      -4
+    ],
+    [
+      -2,
+      0,
+      0
+    ],
+    [
+      -2,
+      0,
+      4
+    ],
+    [
+      -2,
+      0,
+      8
+    ]
+  ],
+  "measurementScope": "Additive actual breaking-region acquisition. Original fixed-sections.json and its completed phase measurements remain unchanged. Same original calm spectrum/depth; no reduced breaking threshold or image-selected points."
+}

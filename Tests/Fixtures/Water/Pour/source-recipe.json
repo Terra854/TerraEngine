@@ -1,0 +1,1603 @@
+{
+  "authoredWaterlineMetres": 1.25,
+  "clock": "Actual accepted provider fixed-step stamp; 60Hz reference inputs do not drive the clock",
+  "fillAccumulation": false,
+  "fixtureId": "water-pour-source-original-v1",
+  "gravityMetresPerSecondSquared": [
+    0.0,
+    -9.8100004196167,
+    0.0
+  ],
+  "nativeStatus": "Unverified",
+  "negativeRoutes": [
+    {
+      "analyticSolidEntry": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.601334764073257,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            3.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            3.0,
+            2.625,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "authoredSolidObjectId": "d6000000000000000000000000000011",
+      "authoredSolidTopMetres": 2.625,
+      "expectedWaterImpact": false,
+      "id": "blocked-before-water",
+      "kind": "StockDownwardBox",
+      "nativeStatus": "Unverified",
+      "preciseSolidRequirement": "Downward zero-horizontal sweep and static unit-scale identity-rotation Box only",
+      "scene": "project/Assets/Scenes/PourBlockedBeforeWater.tescene",
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "waterlineCandidate": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.778356946673865,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            3.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            3.0,
+            1.2500000000000009,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "analyticSolidEntry": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.8452913852410501,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            0.6499999999999999,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "authoredSolidObjectId": "d6000000000000000000000000000010",
+      "authoredSolidTopMetres": 0.65,
+      "expectedWaterImpact": false,
+      "id": "cutout-miss",
+      "kind": "DryCutout",
+      "nativeStatus": "Unverified",
+      "preciseSolidRequirement": "Downward zero-horizontal sweep and static unit-scale identity-rotation Box only",
+      "scene": "project/Assets/Scenes/PourCutoutMiss.tescene",
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "waterlineCandidate": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.778356946673865,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            1.2500000000000009,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "analyticSolidEntry": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.9855668836144256,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            9.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            9.0,
+            -0.75,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "authoredSolidObjectId": "d600000000000000000000000000000f",
+      "authoredSolidTopMetres": -0.75,
+      "expectedWaterImpact": false,
+      "id": "disabled-receiver",
+      "kind": "InactiveWaterBody",
+      "nativeStatus": "Unverified",
+      "preciseSolidRequirement": "Downward zero-horizontal sweep and static unit-scale identity-rotation Box only",
+      "scene": "project/Assets/Scenes/PourDisabledReceiver.tescene",
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "waterlineCandidate": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.778356946673865,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            9.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            9.0,
+            1.2500000000000009,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "analyticSolidEntry": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.8925401231842189,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -8.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -8.0,
+            0.20000000000000018,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "authoredSolidObjectId": "d6000000000000000000000000000012",
+      "authoredSolidTopMetres": 0.2,
+      "expectedWaterImpact": false,
+      "id": "dry-ground-miss",
+      "kind": "OutsideWater",
+      "nativeStatus": "Unverified",
+      "preciseSolidRequirement": "Downward zero-horizontal sweep and static unit-scale identity-rotation Box only",
+      "scene": "project/Assets/Scenes/PourDryGroundMiss.tescene",
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "waterlineCandidate": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.778356946673865,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -8.0,
+            5.0,
+            0.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -8.0,
+            1.2500000000000009,
+            0.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "fixed-1",
+      "kind": "fixed",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -4.0,
+            4.5,
+            -2.0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6401252798753361,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -4.0,
+            3.9,
+            -2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -4.0,
+            1.25,
+            -2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourFixed1.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-1",
+      "wholeFlightBound": {
+        "maximum": [
+          -3.987384337389899,
+          3.9126156626101007,
+          -1.9873843373898992
+        ],
+        "minimum": [
+          -4.0126156626101,
+          1.2373843373898992,
+          -2.012615662610101
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "fixed-2",
+      "kind": "fixed",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -2.0,
+            4.5,
+            2.0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6401252798753361,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -2.0,
+            3.9,
+            2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -2.0,
+            1.25,
+            2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourFixed2.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-2",
+      "wholeFlightBound": {
+        "maximum": [
+          -1.9873843373898992,
+          3.9126156626101007,
+          2.012615662610101
+        ],
+        "minimum": [
+          -2.012615662610101,
+          1.2373843373898992,
+          1.9873843373898992
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "fixed-3",
+      "kind": "fixed",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            2.0,
+            4.5,
+            -2.0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6401252798753361,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            2.0,
+            3.9,
+            -2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            2.0,
+            1.25,
+            -2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourFixed3.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-3",
+      "wholeFlightBound": {
+        "maximum": [
+          2.012615662610101,
+          3.9126156626101007,
+          -1.9873843373898992
+        ],
+        "minimum": [
+          1.9873843373898992,
+          1.2373843373898992,
+          -2.012615662610101
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "fixed-4",
+      "kind": "fixed",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            4.0,
+            4.5,
+            2.0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6401252798753361,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            4.0,
+            3.9,
+            2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            4.0,
+            1.25,
+            2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourFixed4.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-4",
+      "wholeFlightBound": {
+        "maximum": [
+          4.0126156626101,
+          3.9126156626101007,
+          2.012615662610101
+        ],
+        "minimum": [
+          3.987384337389899,
+          1.2373843373898992,
+          1.9873843373898992
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "fixed-5",
+      "kind": "fixed",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            4.5,
+            2.0
+          ]
+        },
+        "rotation": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6401252798753361,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            3.9,
+            2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            1.25,
+            2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourFixed5.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-5",
+      "wholeFlightBound": {
+        "maximum": [
+          0.012615662610100801,
+          3.9126156626101007,
+          2.012615662610101
+        ],
+        "minimum": [
+          -0.012615662610100801,
+          1.2373843373898992,
+          1.9873843373898992
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "tipped-1",
+      "kind": "tipped",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -4.631508404034829,
+            4.5,
+            -2.0
+          ]
+        },
+        "rotation": [
+          0.9659258262890683,
+          0,
+          0,
+          0.25881904510252074
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6630168080696586,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -4.331508404034829,
+            3.980384757729337,
+            -2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -4.0,
+            1.2499999999999996,
+            -2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourTipped1.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-1",
+      "wholeFlightBound": {
+        "maximum": [
+          -3.987384337389899,
+          3.993000420339438,
+          -1.9873843373898992
+        ],
+        "minimum": [
+          -4.3441240666449294,
+          1.2373843373898987,
+          -2.012615662610101
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "tipped-2",
+      "kind": "tipped",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -2.631508404034829,
+            4.5,
+            2.0
+          ]
+        },
+        "rotation": [
+          0.9659258262890683,
+          0,
+          0,
+          0.25881904510252074
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6630168080696586,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -2.331508404034829,
+            3.980384757729337,
+            2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -1.9999999999999998,
+            1.2499999999999996,
+            2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourTipped2.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-2",
+      "wholeFlightBound": {
+        "maximum": [
+          -1.987384337389899,
+          3.993000420339438,
+          2.012615662610101
+        ],
+        "minimum": [
+          -2.34412406664493,
+          1.2373843373898987,
+          1.9873843373898992
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "tipped-3",
+      "kind": "tipped",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            1.3684915959651707,
+            4.5,
+            -2.0
+          ]
+        },
+        "rotation": [
+          0.9659258262890683,
+          0,
+          0,
+          0.25881904510252074
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6630168080696586,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            1.6684915959651707,
+            3.980384757729337,
+            -2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            2.0,
+            1.2499999999999996,
+            -2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourTipped3.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-3",
+      "wholeFlightBound": {
+        "maximum": [
+          2.012615662610101,
+          3.993000420339438,
+          -1.9873843373898992
+        ],
+        "minimum": [
+          1.6558759333550699,
+          1.2373843373898987,
+          -2.012615662610101
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "tipped-4",
+      "kind": "tipped",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            3.368491595965171,
+            4.5,
+            2.0
+          ]
+        },
+        "rotation": [
+          0.9659258262890683,
+          0,
+          0,
+          0.25881904510252074
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6630168080696586,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            3.668491595965171,
+            3.980384757729337,
+            2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            4.0,
+            1.2499999999999996,
+            2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourTipped4.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-4",
+      "wholeFlightBound": {
+        "maximum": [
+          4.0126156626101,
+          3.993000420339438,
+          2.012615662610101
+        ],
+        "minimum": [
+          3.65587593335507,
+          1.2373843373898987,
+          1.9873843373898992
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    },
+    {
+      "authoredBoxOverlaps": [],
+      "bodyId": "d6000000000000000000000000000001",
+      "id": "tipped-5",
+      "kind": "tipped",
+      "nativeStatus": "Unverified",
+      "ownerWorldPose": {
+        "position": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -0.6315084040348292,
+            4.5,
+            2.0
+          ]
+        },
+        "rotation": [
+          0.9659258262890683,
+          0,
+          0,
+          0.25881904510252074
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "providerRequirement": "Actual clear predicate; curved solid overlap is Unsupported unless precise provider proof exists",
+      "reference": {
+        "authority": "Analytic authored input only, not native contact",
+        "flightSeconds": 0.6630168080696586,
+        "gravityMetresPerSecondSquared": [
+          0.0,
+          -9.8100004196167,
+          0.0
+        ],
+        "initialVelocityMetresPerSecond": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ],
+        "maximumOneStepChordSagMetres": 0.0003406250145700243,
+        "observedContact": null,
+        "observedPublication": null,
+        "observedSourceReceipt": null,
+        "outletPosition": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            -0.33150840403482923,
+            3.980384757729337,
+            2.0
+          ]
+        },
+        "referenceContact": {
+          "cell": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "offsetMetres": [
+            0.0,
+            1.2499999999999996,
+            2.0
+          ]
+        },
+        "stockFixedStepSeconds": 0.016666666666666666,
+        "worldDirection": [
+          0.49999999999999994,
+          -0.8660254037844387,
+          0.0
+        ]
+      },
+      "scene": "project/Assets/Scenes/PourTipped5.tescene",
+      "serializedSource": {
+        "active": true,
+        "enabled": true,
+        "localDirection": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "localOutletMetres": [
+          0.0,
+          -0.6,
+          0.0
+        ],
+        "schemaVersion": 1,
+        "speedMetresPerSecond": 1.0,
+        "volumeFlowCubicMetresPerSecond": 0.0005
+      },
+      "sourceObjectId": "d6000000000000000000000000000003",
+      "targetMark": "wet-5",
+      "wholeFlightBound": {
+        "maximum": [
+          0.012615662610100801,
+          3.993000420339438,
+          2.012615662610101
+        ],
+        "minimum": [
+          -0.34412406664493,
+          1.2373843373898987,
+          1.9873843373898992
+        ],
+        "radiusReferenceMetres": 0.012615662610100801
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "serializedComponent": {
+    "active": true,
+    "enabled": true,
+    "localDirection": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "localOutletMetres": [
+      0.0,
+      -0.6,
+      0.0
+    ],
+    "schemaVersion": 1,
+    "speedMetresPerSecond": 1.0,
+    "volumeFlowCubicMetresPerSecond": 0.0005
+  },
+  "sourceObjectId": "d6000000000000000000000000000003"
+}

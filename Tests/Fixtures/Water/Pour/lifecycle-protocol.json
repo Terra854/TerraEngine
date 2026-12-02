@@ -1,0 +1,67 @@
+{
+  "bodyId": "d6000000000000000000000000000001",
+  "fixtureId": "water-pour-source-original-v1",
+  "initialSourceEnabled": false,
+  "managedApi": "Exact managed source API supplied separately; no invented C# or automation methods in fixture",
+  "nativeStatus": "Unverified",
+  "requiredExactPins": [
+    "sceneGeneration",
+    "source object/component generation",
+    "authored revision",
+    "transform revision",
+    "provider world/frame/epoch/tick",
+    "control request/receipt",
+    "current receiving Water publication/body generations",
+    "segment emission/expiry and hit ordering",
+    "normal native frame/target/submit/completion/readback"
+  ],
+  "scene": "project/Assets/Scenes/PourStopReopen.tescene",
+  "schemaVersion": 1,
+  "sourceObjectId": "d6000000000000000000000000000003",
+  "steps": [
+    {
+      "expected": "New admission only after protected visibility",
+      "id": "start",
+      "operation": "Use actual typed Start receipt",
+      "referenceTickOffset": "0"
+    },
+    {
+      "expected": "Later admitted segments retain exact accepted flow",
+      "id": "adjust-flow",
+      "operation": "Use actual typed Flow receipt",
+      "referenceTickOffset": "15",
+      "valueCubicMetresPerSecond": 0.00025
+    },
+    {
+      "expected": "No newly emitted segments after accepted stop; already eligible trailing segments may still hit",
+      "id": "stop",
+      "operation": "Use actual typed Stop receipt",
+      "referenceTickOffset": "30"
+    },
+    {
+      "expected": "No fabricated forced clearing; prove all outstanding eligible segments consumed/retired",
+      "id": "settle",
+      "operation": "Observe actual admitted/retired stream owners",
+      "referenceTickOffset": "180"
+    },
+    {
+      "expected": "Exact authored values and waterline1.25; new actual lifetime, old handles stale",
+      "id": "save-reopen",
+      "operation": "Save original scene through actual serializer then close/reopen",
+      "referenceTickOffset": null
+    },
+    {
+      "expected": "Actual package closure and same source payload; no component transient data persisted",
+      "id": "export",
+      "operation": "Ordinary managed/native export using final saved authored scene",
+      "referenceTickOffset": null
+    }
+  ],
+  "trailingReference": {
+    "authority": "Continuous ballistic reference only; actual bounded segments and step stamps decide eligibility",
+    "fixedFlightSeconds": 0.6401252798753361,
+    "lastPreStopEmissionUpperBoundSeconds": 0.5,
+    "latestAnalyticContactUpperBoundSeconds": 1.140125279875336,
+    "stopSeconds": 0.5
+  }
+}

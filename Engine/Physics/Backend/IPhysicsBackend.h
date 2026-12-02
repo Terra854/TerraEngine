@@ -471,6 +471,14 @@ namespace TerraEngine::Physics {
 			PhysicsBodyStateFieldMask fields = PhysicsBodyStateFieldMask::None;
 			PhysicsBodyStateChangeMask change = PhysicsBodyStateChangeMask::None;
 			PhysicsMotionType motionType = PhysicsMotionType::Static;
+			// Qualified only by the native Water read path. Ordinary extraction
+			// leaves these false; no absent COM/volume can become a fallback force.
+			PhysicsVector3 waterCenterOfMassPosition;
+			float waterDisplacedVolumeCubicMetres=0;
+			// Actual vertical collider bounds in the same physics frame as pose.
+			// A shape's bounds need not be symmetric around its center of mass.
+			float waterColliderMinYMetres=0,waterColliderMaxYMetres=0;
+			bool waterCenterOfMassValid=false,waterVolumeValid=false,waterForcesSupported=false;
 		};
 
 		struct PhysicsBackendConstraintState {
@@ -549,6 +557,85 @@ namespace TerraEngine::Physics {
 			PhysicsTick tick = 0;
 			float deltaTime = 0.0F;
 			std::uint32_t collisionSteps = 1U;
+		};
+
+		// Exact-step opt-in force preparation. Caller owns/reserves every span.
+		// Observer runs under provider lock: copied pure math only; no ECS,
+		// provider reentry, WaterSystem lock, IO, waits or asynchronous callbacks.
+		struct PhysicsStepParticipant {
+			PhysicsBodyHandle body;
+			TerraEngine::UUID objectId{};
+			PhysicsGeneration objectGeneration=0,componentGeneration=0;
+		};
+		struct PhysicsStepForceAtPoint {
+			std::size_t participantIndex=0;
+			PhysicsVector3 newtons;
+			PhysicsVector3 localFramePoint;
+			bool wake=true;
+		};
+		enum class PhysicsStepForcePreparation { Ready,Rejected,Capacity };
+		class PhysicsStepForceObserver {
+		public:
+			virtual ~PhysicsStepForceObserver()=default;
+			virtual PhysicsStepForcePreparation Prepare(const PhysicsBackendStepRequest&,
+				std::span<const PhysicsBackendBodyState> pre,std::span<PhysicsStepForceAtPoint> output,std::size_t& count) noexcept=0;
+		};
+		// Copied only after ordinary ApplyCommand succeeded. The real queued ID
+		// and protected result tick are distinct from the actual native step tick.
+		struct PhysicsKinematicCommandClaim {
+			PhysicsStepParticipant participant;
+			PhysicsFrameHandle frame;
+			std::uint64_t commandId=0,acceptedBoundaryTick=0;
+			PhysicsPose target;
+			float duration=0;
+		};
+		enum class PhysicsKinematicTrajectoryStatus : std::uint8_t { NoAcceptedCommand,Stale,Unsupported,Completed };
+		struct PhysicsKinematicTranslation {
+			PhysicsStepParticipant participant;
+			PhysicsFrameHandle frame;
+			PhysicsBackendStepRequest request;
+			PhysicsPose target;
+			PhysicsBackendBodyState pre,post;
+			PhysicsVector3 worldHalfExtents; // actual pre-step native shape world bounds
+			std::uint64_t commandId=0,acceptedBoundaryTick=0,nativeAuthoritySerial=0;
+			PhysicsKinematicTrajectoryStatus status=PhysicsKinematicTrajectoryStatus::NoAcceptedCommand;
+			bool targetAccepted=false,completed=false,continuation=false;
+		};
+		enum class PhysicsDynamicTrajectoryStatus : std::uint8_t { NotRequested,Unavailable,Completed };
+		// The provider observes its real translation between rotation integration
+		// and position correction. A clipped CCD sweep stops for the remaining
+		// step. Solver corrections and split rotation cannot become swept paths.
+		struct PhysicsDynamicTranslation {
+			PhysicsStepParticipant participant;
+			PhysicsFrameHandle frame;
+			PhysicsBackendStepRequest request;
+			PhysicsBackendBodyState pre,post;
+			PhysicsPose sweepStart,sweepEnd;
+			PhysicsVector3 worldHalfExtents,sweepLinearVelocity;
+			double sweepEndFraction=0.0;
+			std::uint64_t nativeAuthoritySerial=0;
+			PhysicsDynamicTrajectoryStatus status=PhysicsDynamicTrajectoryStatus::NotRequested;
+			bool completed=false,discontinuityBefore=false,discontinuityAfter=false;
+		};
+		struct PhysicsStepExternalForces {
+			PhysicsFrameHandle frame;
+			std::span<const PhysicsStepParticipant> participants;
+			std::span<PhysicsBackendBodyState> pre,post;
+			std::span<PhysicsStepForceAtPoint> forces;
+			std::size_t forceCount=0;
+			PhysicsStepForceObserver* observer=nullptr;
+			// Physics has already localized canonical points to this exact frame.
+			// Bound cannot exceed the engine's safe transform-local radius.
+			double maximumLocalDistanceMetres=8192.0;
+			bool forcesAccepted=false,completed=false;
+			PhysicsTick completedTick=0;
+			// Optional ordinary queued-target proof, parallel to participant rows.
+			// Results are private until the same real provider completion succeeds.
+			std::span<const PhysicsKinematicCommandClaim> kinematicClaims;
+			std::span<PhysicsKinematicTranslation> kinematicResults;
+			// Optional one-to-one mask and output for opted-in dynamic contacts.
+			std::span<const std::uint8_t> dynamicRequests;
+			std::span<PhysicsDynamicTranslation> dynamicResults;
 		};
 
 		struct PhysicsBackendStagingToken {
@@ -698,7 +785,16 @@ namespace TerraEngine::Physics {
 			}
 
 			virtual PhysicsBackendResult ApplyCommand(const PhysicsCommand& command) = 0;
+			// Protected read only: preserves Extract's dirty/removal/contact owners.
+			// Outputs are private and usable only when the result succeeds.
+			virtual PhysicsBackendResult ReadWaterBodyStates(std::span<const PhysicsStepParticipant>,std::span<PhysicsBackendBodyState>) {
+				return {PhysicsResultStatus::Rejected,PhysicsBackendErrorCode::Unsupported,"Provider has no qualified Water body properties."};
+			}
 			virtual PhysicsBackendResult Step(const PhysicsBackendStepRequest& request) = 0;
+			virtual PhysicsBackendResult StepWithExternalForces(const PhysicsBackendStepRequest&,PhysicsStepExternalForces& work) {
+				work.forcesAccepted=work.completed=false;work.completedTick=0;
+				return {PhysicsResultStatus::Rejected,PhysicsBackendErrorCode::Unsupported,"Provider does not support exact-step external forces."};
+			}
 			virtual PhysicsBackendQueryResult Query(const PhysicsBackendQueryRequest& request) const = 0;
 			// A batch is one provider read boundary while every request keeps its own
 			// result. Providers that cannot coalesce locking retain compatible behavior

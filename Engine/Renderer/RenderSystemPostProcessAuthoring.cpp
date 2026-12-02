@@ -1,5 +1,6 @@
 // Protected scene mutations for the managed post-process authoring API.
 #include "Frame/RenderFrameState.h"
+#include "Renderer/Graph/PostProcessPresentationSettings.h"
 #include "Components/CameraComponent.h"
 #include "Core/Object/ObjectManager.h"
 #include "Scene/SceneMutationQueue.h"
@@ -12,6 +13,7 @@
 #include "Resource/PostProcessEffectAsset.h"
 #include "ThreadPool/ThreadPool.h"
 #include <chrono>
+#include "Core/Logger/Logger.h"
 
 using namespace TerraEngine::Renderer::GraphicsSettings;
 
@@ -162,7 +164,7 @@ void RenderSystem::SettlePostProcessAuthoringSceneWrites(std::uint64_t frameId)
 }
 
 void RenderSystem::PreparePostProcessAuthoringViews(
-	const TerraEngine::Renderer::RenderFramePublication& publication, VulkanContext& native)
+	const TerraEngine::Renderer::RenderFramePublication& publication, VulkanContext& native, bool runtimeStartup)
 {
 	using namespace TerraEngine::Renderer;
 	namespace Wire = TerraEngine::Scripting::PostProcessAuthoringWire;
@@ -176,20 +178,81 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 	auto& controller = owner.postProcessAuthoring;
 	const auto inherited = owner.controller.Snapshot();
 	if(!inherited) return;
+	std::vector<PublishedGraphicsCameraView> startupViews;
+	if(runtimeStartup)
+	{
+		std::erase_if(owner.runtimeAuthoringStartup, [&](const auto& startup) {
+			return startup.lifecycle != owner.lifecycle || std::none_of(publication.presentationInputs.begin(),
+				publication.presentationInputs.end(), [&](const auto& actual) {
+					return actual.graphicsCamera == startup.target.camera && actual.graphicsView == startup.target.view;
+				});
+		});
+		// This list is private preparation input, never accepted target membership.
+		for(std::uint32_t index = 0; index < publication.presentationInputs.size(); ++index)
+		{
+			const auto& actual = publication.presentationInputs[index];
+			if(actual.output.kind != RenderOutputKind::MainRuntimeView || !actual.graphicsCamera
+				|| !actual.graphicsView || !actual.graphicsSettings) continue;
+			GraphicsTarget target{GraphicsScope::Camera, actual.graphicsCamera, actual.graphicsView};
+			const bool initialPending = std::any_of(owner.runtimeAuthoringStartup.begin(), owner.runtimeAuthoringStartup.end(),
+				[&](const auto& view) { return view.target == target && view.lifecycle == owner.lifecycle && !view.finished; });
+			if(!initialPending && std::any_of(owner.publishedCameraViews.begin(), owner.publishedCameraViews.end(),
+				[&](const auto& view) { return view.target.view && view.target.view->outputKind == actual.output.kind
+					&& view.target.view->viewType == actual.output.diagnosticsView
+					&& view.target.view->outputId == actual.output.outputId; })) continue;
+			const glm::uvec2 extent{actual.graphicsSettings->outputWidth, actual.graphicsSettings->outputHeight};
+			if(!extent.x || !extent.y) continue;
+			auto found = std::find_if(owner.runtimeAuthoringStartup.begin(), owner.runtimeAuthoringStartup.end(),
+				[&](const auto& view) { return view.target == target && view.lifecycle == owner.lifecycle && view.extent == extent; });
+			if(found == owner.runtimeAuthoringStartup.end())
+			{
+				owner.runtimeAuthoringStartup.push_back({target, owner.lifecycle, extent});
+				found = std::prev(owner.runtimeAuthoringStartup.end());
+			}
+			if(found->finished) continue;
+			if(std::chrono::steady_clock::now() - found->started >= std::chrono::seconds(10))
+			{
+				found->waiting = false; found->finished = true;
+				found->reason = "Optional authored startup preparation timed out; ordinary gameplay remains available.";
+				TERRAENGINE_LOG(LogLevel::Warning, found->reason);
+				continue;
+			}
+			found->waiting = false; found->finished = true;
+			startupViews.push_back({target, extent.x, extent.y, index});
+		}
+		if(startupViews.empty()) return;
+	}
+	const auto& preparationViews = runtimeStartup ? startupViews : owner.publishedCameraViews;
+	const auto privateTarget = [&](const GraphicsTarget& target) {
+		return std::any_of(owner.runtimeAuthoringStartup.begin(), owner.runtimeAuthoringStartup.end(),
+			[&](const auto& view) { return view.target == target && view.lifecycle == owner.lifecycle && !view.finished; });
+	};
+	const auto waitForStartup = [&](const GraphicsTarget& target, bool pending, std::string_view detail = {}) {
+		if(!runtimeStartup) return;
+		for(auto& view : owner.runtimeAuthoringStartup) if(view.target == target && view.lifecycle == owner.lifecycle)
+		{
+			view.waiting = pending; view.finished = !pending;
+			if(!pending && !detail.empty()) {
+				view.reason = detail;
+				TERRAENGINE_LOG(LogLevel::Warning, "Authored runtime startup fallback: " << view.reason);
+			}
+		}
+	};
+
 	for(const auto& previous : owner.postProcessAuthoringTargets)
-		if(std::none_of(owner.publishedCameraViews.begin(), owner.publishedCameraViews.end(),
+		if(!runtimeStartup && std::none_of(owner.publishedCameraViews.begin(), owner.publishedCameraViews.end(),
 			[&](const auto& view) { return view.target == previous; }))
 			if(const auto retired = controller.Read(previous); retired.snapshot)
 				controller.RetireView(previous, retired.snapshot->lifecycle);
 	std::erase_if(owner.preparedAuthoringViews, [&](const auto& previous) {
 		return previous->lifecycle != owner.lifecycle
-			|| std::none_of(owner.publishedCameraViews.begin(), owner.publishedCameraViews.end(),
-				[&](const auto& view) { return view.target == previous->target; });
+			|| (!privateTarget(previous->target) && !runtimeStartup && std::none_of(owner.publishedCameraViews.begin(), owner.publishedCameraViews.end(),
+				[&](const auto& view) { return view.target == previous->target; }));
 	});
 	std::erase_if(owner.acceptedAuthoringViews, [&](const auto& previous) {
 		return previous.source->lifecycle != owner.lifecycle
-			|| std::none_of(owner.publishedCameraViews.begin(), owner.publishedCameraViews.end(),
-				[&](const auto& view) { return view.target == previous.source->target; });
+			|| (!runtimeStartup && std::none_of(owner.publishedCameraViews.begin(), owner.publishedCameraViews.end(),
+				[&](const auto& view) { return view.target == previous.source->target; }));
 	});
 	std::shared_ptr<const TerraEngine::Resource::PostProcessProfile> sceneProfile;
 	if(const auto* document = scenes.GetActiveScene())
@@ -202,24 +265,38 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 			if(*id != TerraEngine::EMPTY_UUID)
 			{
 				sceneProfile = resources.AcquirePostProcessProfileSnapshot(*id);
-				if(!sceneProfile) { resources.LoadPostProcessProfileAsync(*id); return; }
+				if(!sceneProfile) {
+					const auto state = PreflightAuthoredProfile(resources, *id);
+					for(const auto& view : preparationViews) waitForStartup(view.target, state == AuthoringAssetLoadState::Pending,
+						state == AuthoringAssetLoadState::Failed ? "The authored scene profile failed to load." : "");
+					return;
+				}
 			}
+		}
+	}
+	if(runtimeStartup && sceneProfile)
+	{
+		const auto state = PreflightAuthoredProfile(resources, sceneProfile->assetId);
+		if(state != AuthoringAssetLoadState::Ready) {
+			for(const auto& view : preparationViews) waitForStartup(view.target, state == AuthoringAssetLoadState::Pending,
+				state == AuthoringAssetLoadState::Failed ? "An authored scene profile dependency failed to load." : "");
+			return;
 		}
 	}
 	// Empty volume storage is the common case. It avoids a scene-wide capture
 	// for each ordinary camera while keeping volume-only camera views eligible.
 	const bool hasVolumeComponents = !std::as_const(objects.getRegistry()).view<const PostProcessVolumeComponent>().empty();
-	owner.postProcessAuthoringTargets.clear();
-	for(const auto& live : owner.publishedCameraViews)
+	if(!runtimeStartup) owner.postProcessAuthoringTargets.clear();
+	for(const auto& live : preparationViews)
 	{
 		if(!live.target.camera || !live.target.view) continue;
 		// A transient capture borrows the authored camera configuration but
 		// does not register a second externally selectable editing target.
 		if(live.target.view->outputKind == RenderOutputKind::OffscreenTexture) continue;
-		owner.postProcessAuthoringTargets.push_back(live.target);
+		if(!runtimeStartup) owner.postProcessAuthoringTargets.push_back(live.target);
 		if(live.publicationIndex >= publication.presentationInputs.size()) continue;
 		const auto& actual = publication.presentationInputs[live.publicationIndex];
-		if(actual.graphicsAuthoring && actual.graphicsAuthoring->target == live.target && actual.graphicsSettings)
+		if(!runtimeStartup && actual.graphicsAuthoring && actual.graphicsAuthoring->target == live.target && actual.graphicsAuthoring->settings)
 		{
 			const auto accepted = std::find_if(owner.acceptedAuthoringViews.begin(), owner.acceptedAuthoringViews.end(),
 				[&](const auto& view) { return view.source->target == live.target; });
@@ -232,7 +309,11 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 				// revision. In either case only this native frame certifies its pixels.
 				if(recorded || (authority.snapshot && authority.snapshot->revision == revision))
 				{
-					auto settings = std::make_shared<GraphicsSettingsSnapshot>(*actual.graphicsSettings);
+					// The native view retained this authoring owner. Its final raster
+					// settings may include an editor preview, with its own revision.
+					// Camera-scoped reads must keep the authored values and the same
+					// revision the camera controller will check on a managed write.
+					auto settings = std::make_shared<GraphicsSettingsSnapshot>(*actual.graphicsAuthoring->settings);
 					settings->publishedFrameId = publication.frameId;
 					RenderGraphicsSettingsState::AcceptedAuthoringView next{actual.graphicsAuthoring, std::move(settings)};
 					if(accepted == owner.acceptedAuthoringViews.end()) owner.acceptedAuthoringViews.push_back(std::move(next));
@@ -241,13 +322,23 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 			}
 		}
 		const auto captured = CapturePostProcessCameraProfile(objects, resources, scenes, live.target, owner.lifecycle);
-		if(!captured.capture) continue;
+		if(!captured.capture) { waitForStartup(live.target, false, captured.detail); continue; }
 		const auto& camera = *captured.capture;
 		if(camera.profileAssetId != TerraEngine::EMPTY_UUID && !camera.profile)
 		{
-			if(camera.readiness == PostProcessCameraProfileReadiness::Missing)
-				resources.LoadPostProcessProfileAsync(camera.profileAssetId);
+			if(camera.readiness == PostProcessCameraProfileReadiness::Missing) {
+				const auto state = PreflightAuthoredProfile(resources, camera.profileAssetId);
+				waitForStartup(live.target, state == AuthoringAssetLoadState::Pending,
+					state == AuthoringAssetLoadState::Failed ? "The attached camera profile failed to load." : "");
+			}
 			continue;
+		}
+		if(runtimeStartup && camera.profileAssetId != TerraEngine::EMPTY_UUID)
+		{
+			const auto state = PreflightAuthoredProfile(resources, camera.profileAssetId);
+			if(state != AuthoringAssetLoadState::Ready)
+			{ waitForStartup(live.target, state == AuthoringAssetLoadState::Pending,
+				state == AuthoringAssetLoadState::Failed ? "An attached camera profile dependency failed to load." : ""); continue; }
 		}
 		auto resolvedSettings = owner.controller.Snapshot(live.target);
 		if(!resolvedSettings) resolvedSettings = inherited;
@@ -260,6 +351,17 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 			const auto capturedVolumes = CapturePostProcessVolumes(objects, resources, scenes,
 				{camera.sceneId, live.target.camera->sceneGeneration, owner.lifecycle, actual.referenceFrame.canonicalOrigin});
 			if(!capturedVolumes.capture) continue;
+			bool startupVolumesReady = true;
+			if(runtimeStartup) for(const auto& volume : capturedVolumes.capture->volumes)
+				if(volume.input.weight > 0.0f) {
+					const auto state = PreflightAuthoredProfile(resources, volume.profileAssetId);
+					if(state != AuthoringAssetLoadState::Ready) {
+						waitForStartup(live.target, state == AuthoringAssetLoadState::Pending,
+							state == AuthoringAssetLoadState::Failed ? "A contributing volume profile dependency failed to load." : "");
+						startupVolumesReady = false; break;
+					}
+				}
+			if(!startupVolumesReady) continue;
 			hasAuthoredLayers = hasAuthoredLayers || !capturedVolumes.capture->volumes.empty();
 			for(const auto& volume : capturedVolumes.capture->volumes)
 				if(volume.readiness == PostProcessVolumeReadiness::ProfileMissing && volume.input.weight > 0.0f)
@@ -296,7 +398,10 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 				ThreadPool::instance().enqueue(work, copied->volumes->volumes.size());
 				auto projected = finished.get();
 				if(!projected.candidate || !IsPostProcessViewAuthoringCurrent(*projected.candidate, live.target, owner.lifecycle,
-					inherited, objects, resources, scenes)) continue;
+					inherited, objects, resources, scenes)) {
+					waitForStartup(live.target, false, projected.detail.empty() ? "Authored startup inputs changed or could not resolve safely." : projected.detail);
+					continue;
+				}
 				authoringSource = projected.candidate->source;
 				gameInherited = std::move(projected.candidate->resolved.gameInherited);
 				effectAssets = std::move(projected.candidate->resolved.customEffects);
@@ -328,8 +433,8 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 		Wire::Snapshot baseline;
 		baseline.target = live.target; baseline.lifecycle = owner.lifecycle; baseline.revision = 1u;
 		baseline.authoredProfileAssetId = camera.profileAssetId;
-		baseline.sceneVisibleFrameId = publication.frameId;
-		if(!hasAuthoredLayers && !actual.graphicsAuthoring)
+		baseline.sceneVisibleFrameId = runtimeStartup ? 0u : publication.frameId;
+		if(!runtimeStartup && !hasAuthoredLayers && !actual.graphicsAuthoring)
 			baseline.effectiveFrameId = publication.frameId;
 		bool waitingForAssets = false;
 		for(const auto& id : effectAssets)
@@ -364,6 +469,7 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 		const auto demand = controller.Read(live.target);
 		if(!demand.snapshot || demand.snapshot->lifecycle != owner.lifecycle) continue;
 		const auto reject = [&](std::string detail) {
+			waitForStartup(live.target, false, detail);
 			controller.RejectRequestedView(live.target, owner.lifecycle, demand.snapshot->revision,
 				GraphicsRequestReason::PreparationFailed, std::move(detail));
 		};
@@ -377,6 +483,13 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 			&& std::ranges::equal((*previous)->settings->values, resolvedSettings->values,
 				[](const auto& a, const auto& b) { return a.id == b.id && a.value == b.value; }))
 		{
+			if(runtimeStartup && HasPreparedRuntimePostProcessOwner(actual, *previous, owner.lifecycle))
+			{
+				// The common resolver above rechecked live authored inputs. Native
+				// resources and this sealed settings/effect owner must also agree.
+				waitForStartup(live.target, false);
+				continue;
+			}
 			// Identical current values can hide a changed blend weight or a new
 			// same-value authoring layer. Retain fresh copied provenance while
 			// reusing the already-qualified immutable settings/effect resources.
@@ -387,6 +500,7 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 				refreshed->preparedFromFrameId = publication.frameId;
 				*previous = std::move(refreshed);
 			}
+			waitForStartup(live.target, true);
 			continue;
 		}
 		if(!hasAuthoredLayers && demand.snapshot->requestedEffects.empty()
@@ -432,6 +546,7 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 		{ reject(nativeDiagnostic.detail.data()); continue; }
 		auto settings = std::make_shared<GraphicsSettingsSnapshot>(*resolvedSettings);
 		settings->target = live.target;
+		if(runtimeStartup) settings->publishedFrameId = 0u; // Preparation is not a native draw.
 		settings->outputWidth = live.width;
 		settings->outputHeight = live.height;
 		GraphicsAAConfiguration aa;
@@ -447,11 +562,13 @@ void RenderSystem::PreparePostProcessAuthoringViews(
 		candidate.graphicsView = live.target.view;
 		candidate.graphicsAuthoring = ready;
 		candidate.graphicsSettings = settings;
-		if(!native.PrepareFixedExposureView(candidate, *settings, reason))
+		if(!(runtimeStartup ? native.PreparePostProcessCandidate(candidate, *settings, reason)
+			: native.PrepareFixedExposureView(candidate, *settings, reason)))
 		{ reject(std::move(reason)); continue; }
 		settings->postProcessResourceGeneration = owner.lifecycle.backendResourceGeneration;
 		ready->settings = std::move(settings);
 		if(previous == owner.preparedAuthoringViews.end()) owner.preparedAuthoringViews.push_back(std::move(ready));
 		else *previous = std::move(ready);
+		waitForStartup(live.target, true); // Next capture must bind this prepared owner.
 	}
 }

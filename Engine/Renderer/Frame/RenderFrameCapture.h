@@ -12,6 +12,7 @@
 #include "Components/SkyComponent.h"
 #include "Renderer/Terrain/TerrainMaterialRuntimeRegistry.h"
 #include "Resource/VirtualGeometryStreamingPolicy.h"
+#include "Water/WaterTypes.h"
 #include <unordered_map>
 #include <unordered_set>
 
@@ -83,6 +84,7 @@ struct RenderSystem::FrameCaptureRoots {
 	std::uint64_t protectedBackendResourceGeneration = 0U;
 	std::shared_ptr<const TerraEngine::Scene::SceneChangePacket> protectedSceneChanges;
 	std::uint64_t protectedSceneGeneration = 0U;
+	TerraEngine::Water::WaterPublication waterPublication;
 	std::shared_ptr<const TerraEngine::Animation::AnimationPresentationFrame> animationPresentationFrame;
 	std::shared_ptr<const TerraEngine::Animation::PublishedGpuAnimationPresentationPlan> gpuPresentation;
 	std::shared_ptr<const TerraEngine::Animation::GpuAnimationPlan> immutableGpuAnimationPlan;

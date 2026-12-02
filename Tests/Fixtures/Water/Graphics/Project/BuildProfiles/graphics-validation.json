@@ -1,0 +1,21 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "graphics-validation",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/GraphicsDisabled.tescene",
+    "Scenes/GraphicsNoWater.tescene",
+    "Scenes/GraphicsBareHole.tescene",
+    "Scenes/GraphicsCellCarry.tescene"
+  ],
+  "name": "graphics-validation",
+  "outputDirectory": "Builds/graphics-validation",
+  "platform": "windows",
+  "startupScene": "Scenes/GraphicsWet.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

@@ -1,0 +1,19 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "interaction-validation",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/InteractionPool.tescene",
+    "Scenes/InteractionPoolDisabled.tescene"
+  ],
+  "name": "interaction-validation",
+  "outputDirectory": "Builds/interaction-validation",
+  "platform": "windows",
+  "startupScene": "Scenes/InteractionPool.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

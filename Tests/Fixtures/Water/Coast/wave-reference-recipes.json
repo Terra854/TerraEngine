@@ -1,0 +1,106 @@
+{
+  "assetOrComponentCodec": "Unavailable",
+  "fixtures": [
+    {
+      "actualWaveOwnerRequired": true,
+      "comparison": "Same defined crest/phase convention: longer travels faster; do not confuse envelope/group and phase velocity",
+      "deepDepthMetres": 80,
+      "id": "swell-deep-dispersion",
+      "isolatedGroups": [
+        {
+          "amplitudeMetres": 0.3,
+          "directionXZ": [
+            0.5,
+            0.8660254037844386
+          ],
+          "inputId": "long-swell",
+          "wavelengthMetres": 24
+        },
+        {
+          "amplitudeMetres": 0.1,
+          "directionXZ": [
+            0.5,
+            0.8660254037844386
+          ],
+          "inputId": "short-swell",
+          "wavelengthMetres": 6
+        }
+      ],
+      "meanCurrentMetresPerSecond": [
+        0,
+        0
+      ]
+    },
+    {
+      "breakingBandZMetres": [
+        -8,
+        -2
+      ],
+      "calmWindMetresPerSecond": [
+        0,
+        0
+      ],
+      "deepStationMetres": [
+        0,
+        0,
+        -100
+      ],
+      "depthStationProfileXZ": [
+        [
+          0,
+          0.2
+        ],
+        [
+          -8,
+          1.2
+        ],
+        [
+          -35,
+          5
+        ],
+        [
+          -100,
+          20
+        ],
+        [
+          -200,
+          25
+        ]
+      ],
+      "highWindMetresPerSecond": [
+        15,
+        0
+      ],
+      "id": "shore-oblique-breakers",
+      "incomingGroup": "long-swell",
+      "minimumTransformingCrests": 4,
+      "missingDepthCase": "Explicit missing-depth fallback diagnostic, retained actual fallback field/normal; no false authored-depth label",
+      "requiredPerCrest": [
+        "slower",
+        "shorter wavelength",
+        "steeper",
+        "direction turns toward shore normal",
+        "visible spill",
+        "foam in breaking band"
+      ],
+      "requiredWindResult": "More actual whitecaps than calm; no synthetic image/count",
+      "shallowStationMetres": [
+        0,
+        0,
+        -8
+      ],
+      "sharedSwellUnchanged": true,
+      "trackedInputCrests": [
+        "crest-1",
+        "crest-2",
+        "crest-3",
+        "crest-4",
+        "crest-5"
+      ],
+      "windComparisonSeconds": 30
+    }
+  ],
+  "renderable": false,
+  "schemaVersion": 1,
+  "status": "DefinitionOnly"
+}

@@ -1,6 +1,7 @@
 // VulkanPostProcessTemporal.h - retained compute reconstruction resources.
 #pragma once
 #include "VulkanPostProcessTargets.h"
+#include "VulkanWaterHistory.h"
 #include <array>
 #include <memory>
 #include <optional>
@@ -10,6 +11,7 @@
 namespace TerraEngine::Renderer::Vulkan
 {
 	struct TemporalPass;
+	struct TemporalWaterBindings;
 	struct TemporalPassInputs
 	{
 		// Metadata is copied; the parent retains these exact image/view owners
@@ -51,7 +53,10 @@ namespace TerraEngine::Renderer::Vulkan
 		float neighborhoodDepthTolerance = 0.01f;
 		float sharpenStrength = 0.0f;
 		bool reverseDepth = false;
+		bool waterCurrentOnly = false;
 		std::array<float, 2> currentJitterUV{}, previousJitterUV{};
+		std::shared_ptr<const TemporalWaterBindings> waterBindings;
+		std::optional<WaterHistoryRecordedUse> waterHistory;
 	};
 	struct TemporalRecordedUse
 	{
@@ -60,6 +65,9 @@ namespace TerraEngine::Renderer::Vulkan
 		std::uint32_t writeSlot = 0, readSlot = 0;
 		TemporalHistorySlotState writeState, readState;
 		TemporalImageState outputState;
+		// Private immutable descriptor pool + mask/pass owners retained by the
+		// same accepted-prefix/fence ledger as this exact temporal recording.
+		std::shared_ptr<const TemporalWaterBindings> waterBindings;
 	};
 
 	// Allocation and immutable descriptor/pipeline preparation only: no command
@@ -67,6 +75,13 @@ namespace TerraEngine::Renderer::Vulkan
 	// publication. The parent retains old candidates on failure and owns fences.
 	std::shared_ptr<TemporalPass> PrepareTemporalPass(VkPhysicalDevice physical,
 		PostProcessTargetBundle& targets, const TemporalPassInputs& inputs, std::string& reason);
+	// Lazily builds the seven-binding current-only resolve on a protected
+	// camera path before a genuine missing Water history obligation records.
+	[[nodiscard]] bool PrepareTemporalWaterCurrentOnly(TemporalPass&, std::string& reason);
+	// Protected cold preparation. A per-record set binds the exact sidecar,
+	// leaving all legacy immutable sets and accepted history images untouched.
+	std::shared_ptr<const TemporalWaterBindings> PrepareTemporalWaterBindings(std::shared_ptr<TemporalPass>,
+		std::shared_ptr<const WaterHistoryFrame>,std::uint32_t writeSlot,std::uint32_t readSlot,std::string& reason);
 	// Protected same-queue recording. The parent proves write-slot reuse safety
 	// and exact previous acceptance, and keeps the owner through GPU completion.
 	// No layout or accepted-history state changes in this CPU owner during Record.

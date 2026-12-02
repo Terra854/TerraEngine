@@ -1,9 +1,14 @@
 // RenderFramePublication.cpp - Validation and protected immutable-root exchange.
 
 #include "RenderFramePublication.h"
+#include "Water/WaterSourceRuntime.h"
+#include "Water/WaterWaveEffectsPublication.h"
 #include "RenderFrameSnapshot.h"
+#include "Renderer/Frame/WaterOceanViewPreparation.h"
+#include "Renderer/RHI/Vulkan/WaterContactRenderPreparation.h"
 
 #include <algorithm>
+#include <cmath>
 #include <new>
 #include <unordered_set>
 
@@ -91,6 +96,28 @@ namespace TerraEngine::Renderer
 			|| publication.dynamic->rendererSessionGeneration != expectedSessionGeneration)
 			return Reject(publication, RenderPublicationOutcome::RejectedSession,
 				"The candidate does not belong to the active renderer session.");
+		// Current and previous simulation owners must belong to the same sealed
+		// scene and compatible timeline. A new epoch correctly has no previous.
+		const auto& currentWater = publication.waterPublication.current;
+		const auto& previousWater = publication.waterPublication.previous;
+		const auto& sources = publication.waterPublication.sources;
+		const auto& effects = publication.waterPublication.effects;
+		const auto& actors = publication.waterPublication.actors;
+		const auto& contactVisual = publication.waterContactVisual;
+		if ((sources && (!currentWater || sources->water != currentWater))
+			|| (effects && (!currentWater || effects->currentWater != currentWater))
+			|| (actors && (!currentWater || actors->surfaceRevision != currentWater->publicationRevision
+				|| actors->time.epoch != currentWater->time.epoch || actors->time.tick != currentWater->time.tick
+				|| actors->time.seconds != currentWater->time.seconds))
+			|| (contactVisual && (!currentWater || contactVisual->water != currentWater)))
+			return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+				"The Water effect owners do not match the sealed surface publication.");
+		if ((currentWater && currentWater->sceneGeneration != publication.sceneGeneration) ||
+			(previousWater && (!currentWater || previousWater->sceneGeneration != publication.sceneGeneration ||
+				previousWater->time.epoch != currentWater->time.epoch || previousWater->time.tick > currentWater->time.tick ||
+				previousWater->publicationRevision >= currentWater->publicationRevision)))
+			return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+				"Water state does not match the current scene or retained timeline.");
 		// Reference-frame uniqueness is allocating validation scratch too. Its
 		// first insertion must be caught before a noexcept boundary is crossed.
 		try
@@ -117,6 +144,50 @@ namespace TerraEngine::Renderer
 					return Reject(publication,
 						RenderPublicationOutcome::RejectedStaleGeneration,
 						"A presentation input does not match its render reference frame.");
+				}
+				for (const WaterViewPatch& patch : presentation.waterPatches)
+				{
+					if (!currentWater || patch.bodyIndex >= currentWater->bodies.size() ||
+						!std::isfinite(patch.localWaterlineOrigin.x) || !std::isfinite(patch.localWaterlineOrigin.y) ||
+						!std::isfinite(patch.localWaterlineOrigin.z))
+						return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+							"A water patch does not address a body in the retained surface state.");
+					const auto& body = currentWater->bodies[patch.bodyIndex];
+					if (!body || !body->enabled || body->identity.sceneGeneration != publication.sceneGeneration)
+						return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+							"A water patch names a retired body.");
+					if (const auto& ocean = patch.oceanView)
+					{
+						// An unbounded Ocean borrows this exact view's stitched
+						// surface. Its authored dry rings have no finite wet polygon.
+						const auto& reference = presentation.referenceFrame;
+						if (!body->outdoor || !body->outdoor->ocean || body->boundary
+							|| ocean->state != currentWater || ocean->body != body || ocean->bodyIndex != patch.bodyIndex
+							|| ocean->reference.frameId != reference.frameId
+							|| !ocean->reference.MatchesGeneration(reference)
+							|| ocean->reference.canonicalOrigin != reference.canonicalOrigin
+							|| ocean->localGeometryOrigin != patch.localWaterlineOrigin
+							|| !ocean->topology || ocean->topology->boundary != body->outdoor->ocean
+							|| ocean->vertices.empty() || ocean->triangles.empty())
+							return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+								"An Ocean patch does not match its exact prepared view and Water owner.");
+					}
+					else if (!body->boundary || body->boundary->triangles.empty())
+					{
+						return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+							"A finite Water patch is missing its prepared boundary.");
+					}
+					// Identity and coverage must address the same immutable prepared body.
+					const auto& table = publication.waterVisibilityIdentityTable;
+					if (!table || patch.bodyIndex >= table->size())
+						return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+							"A water patch is missing its native visibility record.");
+					const auto& row = (*table)[patch.bodyIndex];
+					if (row.index != WaterVisibilityIndex(patch.bodyIndex) || row.prepared != body ||
+						row.identity != body->identity || row.waterEpoch != currentWater->time.epoch ||
+						row.componentGeneration == 0u || row.componentGeneration != body->componentGeneration)
+						return Reject(publication, RenderPublicationOutcome::RejectedStaleGeneration,
+							"A water visibility record does not identify the patch that owns raster coverage.");
 				}
 			}
 			if(publication.backendWork == nullptr || !publication.backendWork->valid

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "status": "InputOnly",
+  "scene": "project/Assets/Scenes/sampling-cutout.tescene",
+  "points": [
+    {
+      "id": "island",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          0,
+          1,
+          0
+        ]
+      },
+      "authoredExpectedWet": false
+    },
+    {
+      "id": "outside",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          21,
+          1,
+          0
+        ]
+      },
+      "authoredExpectedWet": false
+    },
+    {
+      "id": "wet",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          0
+        ]
+      },
+      "authoredExpectedWet": true
+    },
+    {
+      "id": "below-floor",
+      "domain": "Volume",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          -4.5,
+          0
+        ]
+      },
+      "authoredExpectedWet": false
+    },
+    {
+      "id": "above-surface-volume",
+      "domain": "Volume",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          0
+        ]
+      },
+      "authoredExpectedWet": false
+    },
+    {
+      "id": "inside-volume",
+      "domain": "Volume",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          -1,
+          0
+        ]
+      },
+      "authoredExpectedWet": true
+    }
+  ]
+}

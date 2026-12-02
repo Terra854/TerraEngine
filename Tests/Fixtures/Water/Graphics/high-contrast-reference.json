@@ -1,0 +1,93 @@
+{
+  "controlsSha256": "33706c7303a0b21d9fcb797a1944458d33f62dbc3b031b8b8f88baf9205e43ac",
+  "fixtureId": "water-graphics-high-contrast-v1",
+  "geometryLineage": "Exact original4 opaque boxes, real8x6Water boundary/cutout and sole perspective camera; material substitutions explicitly new profile",
+  "materialAuthority": "Engine/File Formats/TerraEngineMaterialFile.h packed MaterialHeader version1,100bytes; source geometry/import/readiness not native support proof",
+  "materials": [
+    {
+      "alphaMode": "Opaque",
+      "assetId": "e1000000000000000000000000000001",
+      "baseColorLinear": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "linearEmissiveFloat32": 0.019999999552965164,
+      "path": "Project/Assets/HighContrastDark.tmat",
+      "shaderCollectionId": "00000000000000000000000000000000",
+      "shaderMeaning": "Real default engine collection, not a fixture replacement",
+      "shadingModel": "Unlit",
+      "sourceSha256": "85084d2ef16c86af6fc8c9e2e41bb105ead13a3f6fe0f1c0a77ff22ab5448f04",
+      "textureCount": 0
+    },
+    {
+      "alphaMode": "Opaque",
+      "assetId": "e1000000000000000000000000000002",
+      "baseColorLinear": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "linearEmissiveFloat32": 0.18000000715255737,
+      "path": "Project/Assets/HighContrastGray.tmat",
+      "shaderCollectionId": "00000000000000000000000000000000",
+      "shaderMeaning": "Real default engine collection, not a fixture replacement",
+      "shadingModel": "Unlit",
+      "sourceSha256": "3abc66a41e0fae06036ffa90e1395bb32c167a1530e1dad86e13e22af8eee259",
+      "textureCount": 0
+    },
+    {
+      "alphaMode": "Opaque",
+      "assetId": "e1000000000000000000000000000003",
+      "baseColorLinear": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "linearEmissiveFloat32": 0.800000011920929,
+      "path": "Project/Assets/HighContrastBright.tmat",
+      "shaderCollectionId": "00000000000000000000000000000000",
+      "shaderMeaning": "Real default engine collection, not a fixture replacement",
+      "shadingModel": "Unlit",
+      "sourceSha256": "a0feb02cf6483ddd5f41f0e1c6298448ebc99eaefc5c220822d25029c801b6b3",
+      "textureCount": 0
+    }
+  ],
+  "referenceROIs": [
+    {
+      "id": "foreground-wet-edge",
+      "meaning": "Bright floor versus dark real foreground; derive visible mask with actual projection/depth, not fixed image crop",
+      "worldBoundsMetres": [
+        [
+          -0.4,
+          -0.1,
+          1.5
+        ],
+        [
+          0.4,
+          1.6,
+          2.2
+        ]
+      ]
+    },
+    {
+      "id": "nonzero-water-reveal",
+      "settledLuminanceRequirement": "Actual same-mode settled normalized linear BT709 >0; reject degenerate ROI, no artificial epsilon/brightening",
+      "surfaceWorldBoundsXZ": [
+        [
+          -2.8,
+          0.8
+        ],
+        [
+          -1.2,
+          1.4
+        ]
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "status": "AuthoredSourcesOnly"
+}

@@ -36,7 +36,8 @@ namespace TerraEngine::Renderer::Vulkan
 	// Build the raster subpass with color and depth resolves. The caller owns
 	// the pass and records the identity resolve after rasterization.
 	VkResult CreateIndexedMsaa4RenderPass(VkDevice device, const IndexedMsaa4Attachments& attachments,
-		VkRenderPass& renderPass, const CameraRasterRateAttachment* rate = nullptr) noexcept;
+		VkRenderPass& renderPass, const CameraRasterRateAttachment* rate = nullptr,
+		bool waterStaging = false) noexcept;
 
 	// These are copied facts from the existing protected single-sample image
 	// owner. Vulkan cannot introspect a handle's creation usage/sample count.
@@ -62,6 +63,8 @@ namespace TerraEngine::Renderer::Vulkan
 		VkRenderPass renderPass = VK_NULL_HANDLE;
 		VkFramebuffer framebuffer = VK_NULL_HANDLE;
 		bool ownsRenderPass = false;
+		// Actual pass creation/borrow policy, retained for exact Water admission.
+		bool waterStaging = false;
 		std::optional<CameraRasterRateAttachment> shadingRate;
 		// Retain exact internal resolved attachments (for example scaled targets).
 		std::shared_ptr<const void> resolvedImageOwner;
@@ -91,6 +94,14 @@ namespace TerraEngine::Renderer::Vulkan
 		// never destroys a supplied pass. The caller proves exact compatibility.
 		VkRenderPass compatibleRenderPass = VK_NULL_HANDLE;
 		bool takeRenderPassOwnership = false;
+		// False retains the ordinary no-water DONT_CARE multisample color path.
+		bool waterStaging = false;
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// Opt-in sampled HDR on the original Water framebuffer for the edge probe.
+		bool observeWaterSamples = false;
+#endif
+		// Copied from the retained compatible-pass owner, never guessed from VkRenderPass.
+		bool compatibleRenderPassWaterStaging = false;
 		std::span<const std::uint32_t> identityShader;
 		std::span<const std::uint32_t> hiZSeedShader;
 		std::optional<CameraRasterRateAttachment> shadingRate;

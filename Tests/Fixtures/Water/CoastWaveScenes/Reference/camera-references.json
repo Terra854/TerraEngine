@@ -1,0 +1,176 @@
+{
+  "fixedExtentIntent": [
+    1280,
+    720
+  ],
+  "nearPlaneMetres": 0.1,
+  "poses": [
+    {
+      "actualPoseSequence": null,
+      "capture": null,
+      "consumedFrameId": null,
+      "farPlaneMetres": 500,
+      "focus": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -6,
+          0,
+          0
+        ]
+      },
+      "id": "near-shore",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -28,
+          9,
+          18
+        ]
+      },
+      "verticalFovDegrees": 60
+    },
+    {
+      "actualPoseSequence": null,
+      "capture": null,
+      "consumedFrameId": null,
+      "farPlaneMetres": 300,
+      "focus": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          0,
+          0
+        ]
+      },
+      "id": "crest-close",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -16,
+          4,
+          10
+        ]
+      },
+      "verticalFovDegrees": 45
+    },
+    {
+      "actualPoseSequence": null,
+      "capture": null,
+      "consumedFrameId": null,
+      "farPlaneMetres": 600,
+      "focus": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -25,
+          0,
+          0
+        ]
+      },
+      "id": "shore-wide",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -85,
+          35,
+          65
+        ]
+      },
+      "verticalFovDegrees": 55
+    },
+    {
+      "actualPoseSequence": null,
+      "capture": null,
+      "consumedFrameId": null,
+      "farPlaneMetres": 500,
+      "focus": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -70,
+          0,
+          0
+        ]
+      },
+      "id": "deep-long",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -120,
+          14,
+          28
+        ]
+      },
+      "verticalFovDegrees": 50
+    },
+    {
+      "actualPoseSequence": null,
+      "capture": null,
+      "consumedFrameId": null,
+      "farPlaneMetres": 300,
+      "focus": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -85,
+          0,
+          0
+        ]
+      },
+      "id": "deep-short",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -120,
+          7,
+          16
+        ]
+      },
+      "verticalFovDegrees": 45
+    }
+  ],
+  "rules": [
+    "Explicit ordinary Scene or actual normal gameplay camera only",
+    "Exact native pose/settings/target/generations and accepted+completed frame, no latest-frame proximity joins",
+    "No resampling to claim declared extent; incompatible actual viewport remains Unverified"
+  ],
+  "schemaVersion": 1,
+  "status": "CanonicalInputReferencesOnly"
+}

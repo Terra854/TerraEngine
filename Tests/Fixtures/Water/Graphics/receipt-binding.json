@@ -1,0 +1,87 @@
+{
+  "capabilityOutcomes": {
+    "CapabilityLimited": "Actual unsupported typed reason plus preserved or qualified usable fallback capture; retain original requested row",
+    "Failed": "Accepted row with missing/corrupt surface, wrong owner, wrong sample/resolve, validation error, completed eligible-but-zero-coarse VRS, invalid history or mismatched output",
+    "Supported": "Only exact qualified view/resources/shaders and real completed operation prove support",
+    "Unverified": "No decisive capability/native/phase/event/display proof; never guessed zeros or synthetic unsupported"
+  },
+  "existingManagedSignatures": [
+    "Graphics.ForCamera(Camera camera)",
+    "GraphicsSettingsTarget.WithView(uint viewType,uint outputKind,uint outputId,ulong lifetimeGeneration)",
+    "Graphics.ReadSettings(GraphicsSettingsTarget target=default)",
+    "Graphics.ApplySettings(ReadOnlySpan<GraphicsSettingValue> values,GraphicsSettingsTarget target=default,ulong expectedRevision=0)",
+    "Graphics.ReadRequest(ulong requestId)",
+    "Graphics.DiscoverSettings(GraphicsSettingsTarget target=default)"
+  ],
+  "fixtureId": "water-graphics-receipt-binding-v1",
+  "fourSampleBinding": "Physical4\u00d7 color/depth/identity and actual sample0 readback; if motion active require same sample0/current+accepted previous phase. Color average is not depth/identity/motion average.",
+  "identityFields": [
+    "runNonce/bootId/host/caseId/requestId/sequence/hostManifest hash",
+    "actual cameraUUID/scene/object/component/binding/view-lifetime/outputKind/viewType/outputId",
+    "project/Play/renderer/backend resource generations",
+    "effectiveRevision/appliedFrame/publishedFrame and native sampled frame/publicationIndex",
+    "Water body/attachment/authored/surface publication generations and epoch/tick/phase",
+    "actual current/accepted previous camera matrices, canonical origins and Water owner; CPU diagnostic previous is not rendered history",
+    "physical VulkanUUID/vendor/device/driver and actual queried feature/format/usage/sample/rate pair",
+    "raster/Water/processing/display target generations in separate namespaces",
+    "source command acceptance + actual covering fence epoch completion + readback and display serials; do not alias counter namespaces",
+    "actual capture stage/encoding/source extent and raw bytes/hash; no deterministic fallback/dedicated relabel"
+  ],
+  "movingProducerBinding": "No installed moving-Water API or crest ID is assumed. T045 binding must use finalized actual native wave/interaction/event owner and applied tick; otherwise those scenarios remain Unverified.",
+  "normalHostProcedure": [
+    "Acquire actual sole authored Camera component and copied native camera lifetime via ForCamera; never construct a native lifetime from authored UUID",
+    "Read exact camera snapshot; select actual returned view identity. WithView is permitted only with actual published view fields, never manifest guesses",
+    "Freeze discovery and native device/view/sample qualification for that exact owner. All24 requests remain in evidence including unknown/unsupported",
+    "Read before snapshot and expectedRevision immediately before request",
+    "Submit all five explicitly typed fields atomically, including Off/same-value fields. Preserve returned requestId/sequence/source/affected setting footprint",
+    "Poll ReadRequest(sameRequestId). Submitted/Accepted/PendingRebuild retain old usable state; no rendered activation claim",
+    "Applied: ReadSettings(exactTarget) must match EffectiveRevision, publishedFrame>=AppliedFrameId and exact actual requested values/extent/sample owner",
+    "Bind native completed view with same settings/body/camera/view/backend/renderer and Water epoch/tick/phase; accepted receipt alone never proves GPU",
+    "Editor: match actual main GameView sampled display submit and first panel update at/after publication, with matching C# provenance for affected fields. Capture prior compatible untouched preview override state independently",
+    "Rejected: preserve typed reason, previous effective values/lifetime, actual usable retained/qualified output and continued real Water phase if moving producer active",
+    "Freeze each normal host manifest/case before collection and correlate exact requestId. Project/Play/view replacement requires a new admitted target and new row attempt, never silent target reuse"
+  ],
+  "sceneProcedure": [
+    "Read actual scene_view.graphics.get lifecycle/view/revision/spatialModeMask, independently of Game camera discovery",
+    "Freeze every set bit for six known candidate AA values; require30s route+20picks for every actually advertised mode",
+    "Use scene_view.graphics.request exact lifecycle/view/baseRevision and AA id64 uint only (allowed optional controls65/67/72 separately). Game upscaling/VRS ids must not be sent to Scene owner",
+    "Poll scene_view.graphics.receipt by actual decimal graphicsRequestId, then get effective Scene snapshot and actual native source sample/extent/AA",
+    "No C# Scene targeting API is invented; record this MCP request provenance separately from managed normal-camera requests"
+  ],
+  "schemaVersion": 1,
+  "scriptProvided": false,
+  "settingBatch": [
+    {
+      "id": 64,
+      "kind": "Unsigned32",
+      "name": "AntiAliasingMode",
+      "wireKind": 1
+    },
+    {
+      "id": 89,
+      "kind": "Unsigned32",
+      "name": "UpscalingMode",
+      "wireKind": 1
+    },
+    {
+      "id": 66,
+      "kind": "Scalar",
+      "name": "InternalResolutionScale",
+      "wireKind": 3
+    },
+    {
+      "id": 90,
+      "kind": "Scalar",
+      "name": "UpscalingSharpness",
+      "wireKind": 3
+    },
+    {
+      "id": 13,
+      "kind": "Boolean",
+      "name": "VariableRateShading",
+      "wireKind": 0
+    }
+  ],
+  "sharedEvidenceSchema": "Tests/Fixtures/Water/acceptance-manifest.json#/evidenceProtocol/schema",
+  "status": "DefinitionOnly"
+}

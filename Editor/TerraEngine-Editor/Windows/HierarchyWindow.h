@@ -5,6 +5,8 @@
 
 #pragma once
 #include "../Framework/EditorWindow.h"
+#include "WaterAuthoringHandles.h"
+namespace TerraEngine::Scene { struct EditorTransactionCompletion; }
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -21,11 +23,15 @@ class MainEditorSubsystem;
 class HierarchyWindow : public EditorWindow {
 public:
 	HierarchyWindow(MainEditorSubsystem* owner);
+	void ObserveWaterAuthoringCompletion(const TerraEngine::Scene::EditorTransactionCompletion&);
 	
 protected:
 	virtual void OnGui() override;
 
 private:
+	void QueueWaterPreset(TerraEngine::Water::WaterPreset);
+	std::optional<TerraEngine::Editor::WaterAuthoring::PendingSelection> m_WaterCreation;
+	std::string m_WaterCreationStatus;
 	struct VisibleHierarchyRow;
 	void DrawEntityNode(
 		entt::entity obj,

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "water-coast-beat-group-measurements-v1",
+  "kind": "MeasuredBeatGroups",
+  "acceptance": "Unverified",
+  "gravityMetresPerSecondSquared": 9.80665,
+  "referenceDepthMetres": 80,
+  "maximumBracketSeconds": 0.25,
+  "maximumFitRmsMetres": 1e-07,
+  "minimumPeakAmplitudeFraction": 0.95,
+  "maximumObservationSeconds": 30,
+  "controls": [
+    {
+      "id": "long",
+      "sourceScenario": "deep-long",
+      "components": [
+        {
+          "crossWaveNumber": 0.24870941840919192,
+          "angularFrequency": 1.561731800932062,
+          "amplitudeMetres": 0.15,
+          "phaseRadians": 24.87094184091919
+        },
+        {
+          "crossWaveNumber": 0.2748893571891069,
+          "angularFrequency": 1.6418720153162227,
+          "amplitudeMetres": 0.15,
+          "phaseRadians": 27.48893571891069
+        }
+      ]
+    },
+    {
+      "id": "short",
+      "sourceScenario": "deep-short",
+      "components": [
+        {
+          "crossWaveNumber": 0.9948376736367677,
+          "angularFrequency": 3.123463601864124,
+          "amplitudeMetres": 0.15,
+          "phaseRadians": 99.48376736367676
+        },
+        {
+          "crossWaveNumber": 1.0995574287564276,
+          "angularFrequency": 3.2837440306324455,
+          "amplitudeMetres": 0.15,
+          "phaseRadians": 109.95574287564276
+        }
+      ]
+    }
+  ],
+  "envelopeRequest": {
+    "id": "packet",
+    "minimumCrossShoreMetres": -148,
+    "spacingMetres": 0.125,
+    "sampleCount": 961,
+    "alongshoreMetres": 0,
+    "sectionsCrossShoreMetres": [
+      -90,
+      -70
+    ]
+  },
+  "measurement": "Actual narrowband periodic beat envelopes; not a finite localized pulse. Fit real accepted combined-field samples independently; theoretical delta-omega/delta-k is scheduling support only. Original harmonic fixtures untouched.",
+  "nativeSampleCount": 15
+}

@@ -253,6 +253,8 @@ namespace
 			return { ".teposteffect" };
 		case AssetType::PostProcessShaderStage:
 			return { ".tspf" };
+		case AssetType::WaterShoreDepth:
+			return { ".tewaterdepth" };
 		}
 
 		return {};
@@ -2985,6 +2987,9 @@ void ResourceManager::ClearCaches()
 		physicsMaterialPaths.pathToId.clear();
 		physicsMaterialPaths.idToPath.clear();
 	}
+	// Clear invalidates every registered depth while the generation
+	// sequence keeps older retained Worker requests distinguishable.
+	waterShoreDepthPaths.clear();
 	{
 		std::unique_lock lock(cookedColliderPaths.mutex);
 		cookedColliderPaths.pathToId.clear();
@@ -3250,6 +3255,9 @@ void ResourceManager::DeleteResource(const TerraEngine::UUID& id, AssetType type
 	case AssetType::PostProcessEffect:
 		removeFromCache(postProcessEffectCache);
 		break;
+	case AssetType::WaterShoreDepth:
+		waterShoreDepthPaths.erase(id);
+		break;
 	case AssetType::PostProcessShaderStage: {
 		removeFromCache(shaderCache);
 		std::unique_lock lock(postProcessShaderStagePaths.mutex);
@@ -3286,7 +3294,7 @@ void ResourceManager::DeleteResource(const TerraEngine::UUID& id, AssetType type
 		&& type != AssetType::AnimationController && type != AssetType::AnimationMask
 		&& type != AssetType::RetargetProfile && type != AssetType::MotionDatabase
 		&& type != AssetType::RagdollProfile && type != AssetType::PostProcessProfile
-		&& type != AssetType::PostProcessEffect && type != AssetType::PostProcessShaderStage)
+		&& type != AssetType::PostProcessEffect && type != AssetType::PostProcessShaderStage && type != AssetType::WaterShoreDepth)
 		deleteBackend = true;
 	{
 		std::unique_lock lock(m_ResidencyMutex);
@@ -4804,6 +4812,17 @@ void ResourceManager::RegisterAssetPath(const TerraEngine::UUID& id, const std::
 {
 	RequestDeliveries deliveries;
 	std::unique_lock gate(m_PublicationGate);
+	if (type == AssetType::WaterShoreDepth)
+	{
+		if (id == TerraEngine::EMPTY_UUID || path.empty() || !HasNativeExtensionForAssetType(path, type)
+			|| nextWaterShoreDepthGeneration == std::numeric_limits<std::uint64_t>::max())
+			return;
+		const auto resolved = (path.is_absolute() ? path : assetRoot / path).lexically_normal();
+		// Registration follows the existing checked cooked-asset publication.
+		// A reimport takes a new generation even at the same canonical path.
+		waterShoreDepthPaths.insert_or_assign(id, std::pair{resolved, nextWaterShoreDepthGeneration++});
+		return;
+	}
 	InvalidateIdentityLocked(type == AssetType::PostProcessShaderStage ? ResourceKind::Shader
 		: static_cast<ResourceKind>(static_cast<std::uint32_t>(type)), id, deliveries);
 	const std::filesystem::path resolvedPath = (path.is_absolute() ? path : assetRoot / path).lexically_normal();
@@ -4859,9 +4878,40 @@ void ResourceManager::RegisterAssetPath(const TerraEngine::UUID& id, const std::
 	DeliverRequests(std::move(deliveries));
 }
 
+std::optional<TerraEngine::Water::WaterShoreDepthRequest> ResourceManager::CaptureWaterShoreDepth(
+	const TerraEngine::UUID& id) const
+{
+	TerraEngine::Water::WaterShoreDepthRequest result;
+	{
+		std::lock_guard gate(m_PublicationGate);
+		const auto found = waterShoreDepthPaths.find(id);
+		if (found == waterShoreDepthPaths.end())
+			return std::nullopt;
+		result.assetId = id;
+		result.nativePath = found->second.first;
+		result.generation = found->second.second;
+		result.logicalPath = ContentMount::NormalizeLogicalPath(result.nativePath.lexically_relative(assetRoot).generic_string());
+		result.mounted = IsExportRuntime() || ContentMount::Instance().IsMounted();
+	}
+	if (!result.mounted)
+		return result;
+	auto& mount = ContentMount::Instance();
+	result.archivePath = mount.GetArchivePath();
+	const auto entry = mount.FindEntry(result.logicalPath);
+	if (!entry || result.archivePath.empty())
+		return std::nullopt;
+	result.entryHash = entry->entryHash;
+	result.entryBytes = entry->logicalSize;
+	return result;
+}
+
 std::filesystem::path ResourceManager::GetRegisteredAssetPath(const TerraEngine::UUID& id, AssetType type) const
 {
 	if(id == TerraEngine::EMPTY_UUID) return {};
+	if(type == AssetType::WaterShoreDepth) {
+		const auto captured = CaptureWaterShoreDepth(id);
+		return captured ? captured->nativePath : std::filesystem::path{};
+	}
 	if(type == AssetType::PostProcessShaderStage) {
 		std::shared_lock lock(postProcessShaderStagePaths.mutex);
 		const auto found = postProcessShaderStagePaths.idToPath.find(id);

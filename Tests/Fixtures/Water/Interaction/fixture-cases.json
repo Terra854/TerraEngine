@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "status": "InputOnly",
+  "independentSceneLifetimeRequired": true,
+  "cases": [
+    {
+      "id": "continuous-contact",
+      "scene": "project/Assets/Scenes/continuous-contact.tescene",
+      "route": "routes/continuous-contact.json",
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Kinematic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    },
+    {
+      "id": "dive-force-release-fast",
+      "scene": "project/Assets/Scenes/dive-force-release-fast.tescene",
+      "route": null,
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Dynamic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": true,
+      "runtimeResult": null
+    },
+    {
+      "id": "dive-force-release-slow",
+      "scene": "project/Assets/Scenes/dive-force-release-slow.tescene",
+      "route": null,
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Dynamic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": true,
+      "runtimeResult": null
+    },
+    {
+      "id": "drift-river",
+      "scene": "project/Assets/Scenes/drift-river.tescene",
+      "route": null,
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Dynamic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": true,
+      "runtimeResult": null
+    },
+    {
+      "id": "fast-dive",
+      "scene": "project/Assets/Scenes/fast-dive.tescene",
+      "route": "routes/fast-dive.json",
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Kinematic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    },
+    {
+      "id": "fast-substep-crossing",
+      "scene": "project/Assets/Scenes/fast-substep-crossing.tescene",
+      "route": "routes/fast-substep-crossing.json",
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Kinematic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    },
+    {
+      "id": "float-still",
+      "scene": "project/Assets/Scenes/float-still.tescene",
+      "route": null,
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Dynamic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": true,
+      "runtimeResult": null
+    },
+    {
+      "id": "sampling-cutout",
+      "scene": "project/Assets/Scenes/sampling-cutout.tescene",
+      "route": null,
+      "queryFile": "sampling-negative.json",
+      "durationLogicalTicks": 1800,
+      "actorMotion": null,
+      "surfaceContactOptIn": false,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    },
+    {
+      "id": "sampling-still",
+      "scene": "project/Assets/Scenes/sampling-still.tescene",
+      "route": null,
+      "queryFile": "sampling-100.json",
+      "durationLogicalTicks": 1800,
+      "actorMotion": null,
+      "surfaceContactOptIn": false,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    },
+    {
+      "id": "slow-dive",
+      "scene": "project/Assets/Scenes/slow-dive.tescene",
+      "route": "routes/slow-dive.json",
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Kinematic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    },
+    {
+      "id": "turning-wake-fast",
+      "scene": "project/Assets/Scenes/turning-wake-fast.tescene",
+      "route": "routes/turning-wake-fast.json",
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Kinematic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    },
+    {
+      "id": "turning-wake-slow",
+      "scene": "project/Assets/Scenes/turning-wake-slow.tescene",
+      "route": "routes/turning-wake-slow.json",
+      "queryFile": null,
+      "durationLogicalTicks": 1800,
+      "actorMotion": "Kinematic",
+      "surfaceContactOptIn": true,
+      "physicsForcesOptIn": false,
+      "runtimeResult": null
+    }
+  ]
+}

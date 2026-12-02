@@ -1,0 +1,165 @@
+{
+  "files": [
+    {
+      "bytes": 112754,
+      "path": "camera-routes.json",
+      "sha256": "a32eaa3e5a92309f92f552d41d0bf0b1d4c14b1caa5a65927ba0f7147273ea18"
+    },
+    {
+      "bytes": 1255,
+      "path": "fixture-manifest.json",
+      "sha256": "306303db5e08ee11dcf0fd78c18b8d5783070ce6a7f47c935b39d6c1dc8a2359"
+    },
+    {
+      "bytes": 747,
+      "path": "lake-marks.json",
+      "sha256": "c64c942cbf39925943c525d7964ffc13797a91c5d269a5af03ea3c326901f9f9"
+    },
+    {
+      "bytes": 826,
+      "path": "ocean-input-recipe.json",
+      "sha256": "0616b647d3faa9a06fc0596e103aaa6f212999fdf914259e6d58aaba579069dc"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial0.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial0.tmat.meta",
+      "sha256": "002d521108154c7cbfdfdb1779b31416c8a264364dda08b8b98caf22ead47d4a"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial1.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial1.tmat.meta",
+      "sha256": "368893146c572a91a578328b6f94d1fd5bd7ac7e4cf41cee7f8e56b03edd3be0"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial2.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial2.tmat.meta",
+      "sha256": "73afe6ff5ceab05c92c44ec9dcb2bce9b53a9af393636626bc21c6afc6d09c9f"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/CoastMaterial3.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+    },
+    {
+      "bytes": 206,
+      "path": "project/Assets/CoastMaterial3.tmat.meta",
+      "sha256": "4534f15210326864a7d216ab3e66b9e725e6af08d5d03823405765c24d9371e6"
+    },
+    {
+      "bytes": 475,
+      "path": "project/Assets/CoastUnitBox.obj",
+      "sha256": "f3699d334196602dbdc87c183c15677c83af54f3b743f4a1dbba81e8aa136d77"
+    },
+    {
+      "bytes": 197,
+      "path": "project/Assets/CoastUnitBox.obj.meta",
+      "sha256": "2fdb9b4d69b202d7abe3a6aef70279b7e5eb90e983473a17283c4076d60e199f"
+    },
+    {
+      "bytes": 2008,
+      "path": "project/Assets/LakeShoreRing.obj",
+      "sha256": "c7dfd91058aa49f511fa82481d6e4e6eb46aa66f6ba08ad90d127ca7dcaf5476"
+    },
+    {
+      "bytes": 199,
+      "path": "project/Assets/LakeShoreRing.obj.meta",
+      "sha256": "32e8407a813677e981118b49373107c175728fc675371dcc9299cee44e62e1cc"
+    },
+    {
+      "bytes": 6016,
+      "path": "project/Assets/Scenes/CurvedRiver-Disabled.tescene",
+      "sha256": "5f96b29861e65cd0eaedc045ec1a8f8d14672ec9ada90d48b364348b74c3be42"
+    },
+    {
+      "bytes": 6006,
+      "path": "project/Assets/Scenes/CurvedRiver.tescene",
+      "sha256": "37039398a51f24e119bc5014e19c0c8d3cf3b8cb6475065a52d4092083c9c5fc"
+    },
+    {
+      "bytes": 10362,
+      "path": "project/Assets/Scenes/LakeIsland-Disabled.tescene",
+      "sha256": "788dfbb5c53a2e3a34f2728d5df1a2781c9c0410e6ba9bcf4f43e97a4c9c33f4"
+    },
+    {
+      "bytes": 10341,
+      "path": "project/Assets/Scenes/LakeIsland.tescene",
+      "sha256": "f22d8c2247942ba5c27c553870e2fcfed3806ff2890736d6b7c8cb5b7e07288a"
+    },
+    {
+      "bytes": 5800,
+      "path": "project/Assets/Scenes/OceanExclusion-Disabled.tescene",
+      "sha256": "58f391c8f2a2b14954c7b34cc45f3277c6f7b588dcef33af09ed9eb7bad9a21d"
+    },
+    {
+      "bytes": 5790,
+      "path": "project/Assets/Scenes/OceanExclusion.tescene",
+      "sha256": "bd52ecf66103bd7da091ab82b2dcd9b4deec031fd100f38ed4fea6b25c528509"
+    },
+    {
+      "bytes": 924,
+      "path": "project/Assets/ShallowBeach.obj",
+      "sha256": "8dd1b3c46c3207c9caa0cfb4a49735595001286548963265d230ae8ec62b583d"
+    },
+    {
+      "bytes": 197,
+      "path": "project/Assets/ShallowBeach.obj.meta",
+      "sha256": "683abb50fee4e8fd7cab4de5b5d852d44658604e2ba75031106fb708cb757aa1"
+    },
+    {
+      "bytes": 534,
+      "path": "project/BuildProfiles/coast-lake-validation.json",
+      "sha256": "132386b1ecdb622c05a0d93c84c6521df804f17d95a2f1dfb0ecf8aa32cc2b97"
+    },
+    {
+      "bytes": 545,
+      "path": "project/BuildProfiles/coast-ocean-validation.json",
+      "sha256": "83d2d6e978cbb175ac63ec0016f0486ea9e698017186802f1e8de2260bdb7508"
+    },
+    {
+      "bytes": 539,
+      "path": "project/BuildProfiles/coast-river-validation.json",
+      "sha256": "f0af4c703db19e14932daedc5ba59b338d15fc36d56dae7017450355607d3a6a"
+    },
+    {
+      "bytes": 145,
+      "path": "project/game.json",
+      "sha256": "3c8e0d826ceaad3f4b912314219287890877be750c70b023b44f9b10eff3e6fc"
+    },
+    {
+      "bytes": 61,
+      "path": "project/ProjectSettings/ProjectSettings.terra",
+      "sha256": "de0d8ac06f0a90562d9cc24434dd3ddea0ace19552ed6bd3871b43ec2b5cfd48"
+    },
+    {
+      "bytes": 5136,
+      "path": "README.md",
+      "sha256": "2f9e67f6c12739bd0e1d3a0e78563c93ee084ace42805e6a8a4707048deacdaa"
+    },
+    {
+      "bytes": 1818,
+      "path": "river-input-recipe.json",
+      "sha256": "015ae3e9ce08b0612fa1af53f471b46f3b88be9e732a7131e7064980349e2fe0"
+    },
+    {
+      "bytes": 2308,
+      "path": "wave-reference-recipes.json",
+      "sha256": "ce9003a912802a34d2893c997f0c53f3802030517b87d9cc717afbaff1f0b3f9"
+    }
+  ],
+  "schemaVersion": 1
+}

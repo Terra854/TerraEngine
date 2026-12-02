@@ -13,6 +13,7 @@
 #include <functional>
 #include <string_view>
 
+#include "VulkanPhysicalDeviceFacts.h"
 #include "VulkanPresentationLifecycle.h"
 #include "VulkanEmptyFramePolicy.h"
 #include "VulkanReadbackValidation.h"
@@ -148,6 +149,8 @@ public:
 	LightingDiagnosticsSnapshot GetLatestLightingDiagnostics(RenderViewType viewType) const override;
 	RenderSnapshotDiagnosticsSnapshot GetLatestRenderSnapshotDiagnostics() const override;
 	TerraEngine::Renderer::RendererRecoverySnapshot GetLatestRendererRecoverySnapshot() const override;
+	// Explicit selected-adapter metadata query; not part of per-frame polling.
+	std::optional<TerraEngine::Renderer::Vulkan::PhysicalDeviceFacts> ReadPhysicalDeviceFacts() const;
 	std::uint64_t GetBackendResourceGeneration() const override;
 	void PublishRendererRecoverySnapshot(TerraEngine::Renderer::RendererRecoverySnapshot snapshot) override;
 	struct LiveGpuSubmissionBoundary

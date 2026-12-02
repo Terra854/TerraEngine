@@ -58,7 +58,18 @@
 
 using json = nlohmann::json;
 
+#include "Water/WaterShoreDepthAsset.h"
+
 namespace {
+	bool ValidateCookedWaterDepth(const std::filesystem::path& path, const TerraEngine::UUID& id)
+	{
+		// Validate the bounded authoring envelope before staged publication.
+		// Runtime capture obtains its own actual generation from ResourceManager.
+		const TerraEngine::Water::WaterShoreDepthRequest candidate{id, 1u, path};
+		const auto decoded = TerraEngine::Water::LoadWaterShoreDepthAsset(candidate);
+		return decoded.status == TerraEngine::Water::WaterShoreDepthAssetStatus::Decoded;
+	}
+
 	std::optional<AssetType> RuntimeAssetTypeForCookedPostProcessImporter(std::string_view importer)
 	{
 		if(importer == "PostProcessProfileImporter") return AssetType::PostProcessProfile;
@@ -628,6 +639,8 @@ namespace {
 		{
 			return true;
 		}
+		if(metadata.importerName == "WaterShoreDepthImporter")
+			return ValidateCookedWaterDepth(buildRoot / metadata.compiledPath, metadata.guid);
 		if(RuntimeAssetTypeForCookedPostProcessImporter(metadata.importerName))
 			return CheckCookedPostProcessSource(buildRoot / metadata.compiledPath, metadata.importerName, metadata.guid).Passed();
 		if (metadata.importerName == TerraEngine::Editor::Assets::kShaderSourceSetImporter)
@@ -2265,6 +2278,14 @@ void AssetDatabase::ImportAssetInternal(const std::filesystem::path& sourcePath,
 			}
 		}
 	}
+	else if (importerName == "WaterShoreDepthImporter" && !metadataValid)
+	{
+		// Give a new loose depth source its own stable UUID when creating the
+		// sidecar. The staged worker still checks the complete candidate again.
+		const auto source = TerraEngine::Water::InspectWaterShoreDepthAssetSource(absSourcePath);
+		if (source.status == TerraEngine::Water::WaterShoreDepthAssetStatus::Decoded)
+			metadata.guid = source.input->identity.assetId;
+	}
 	else if(importerName == "TerrainImporter")
 	{
 		// TerrainComponent persists the descriptor UUID, so metadata must use that
@@ -2490,7 +2511,8 @@ void AssetDatabase::RegisterImportedAsset(const AssetMetadata& metadata, const s
 		else if (metadata.importerName == "MaterialImporter") { type = AssetType::Material; known = true; }
 
 		else if (metadata.importerName == "ShaderImporter") { type = AssetType::ShaderCollection; known = true; }
-		else if (metadata.importerName == "PhysicsMaterialImporter") { type = AssetType::PhysicsMaterial; known = true; }
+		else if (metadata.importerName == "WaterShoreDepthImporter") { type = AssetType::WaterShoreDepth; known = true; }
+	else if (metadata.importerName == "PhysicsMaterialImporter") { type = AssetType::PhysicsMaterial; known = true; }
 		else if (metadata.importerName == "PhysicsColliderRecipeImporter"
 			|| metadata.importerName == "CookedColliderImporter") { type = AssetType::CookedCollider; known = true; }
 		else if(metadata.importerName == "AudioClipImporter") { type = AssetType::AudioClip; known = true; }
@@ -3741,6 +3763,7 @@ std::string AssetDatabase::GetImporterName(const std::filesystem::path& filePath
 	if (ext == ".teposteffect") return "PostProcessEffectImporter";
 	// Physics material JSON, authored collider recipes, and compiled collider
 	// envelopes use distinct importers so a move/rename retains their .meta GUID.
+	if (ext == ".tewaterdepth") return "WaterShoreDepthImporter";
 	if (ext == ".tephysmat") return "PhysicsMaterialImporter";
 	if (ext == ".tecollider") return "PhysicsColliderRecipeImporter";
 	if (ext == ".tepcoll") return "CookedColliderImporter";
@@ -4642,7 +4665,8 @@ bool AssetDatabase::CompileAsset(const AssetMetadata& metadata, const std::share
 		}
 		return true;
 	}
-	else if(metadata.importerName == "PhysicsMaterialImporter" || metadata.importerName == "CookedColliderImporter"
+	else if(metadata.importerName == "WaterShoreDepthImporter" || metadata.importerName == "PhysicsMaterialImporter"
+		|| metadata.importerName == "CookedColliderImporter"
 		|| RuntimeAssetTypeForCookedAnimationImporter(metadata.importerName).has_value()
 		|| RuntimeAssetTypeForCookedPostProcessImporter(metadata.importerName).has_value()) {
 		// Cooked animation assets are already versioned runtime envelopes. Copy
@@ -4655,6 +4679,11 @@ bool AssetDatabase::CompileAsset(const AssetMetadata& metadata, const std::share
 		if(error) return false;
 		std::filesystem::copy_file(fullSourcePath, stagedPath, std::filesystem::copy_options::overwrite_existing, error);
 		if(error) return false;
+		if(metadata.importerName == "WaterShoreDepthImporter" && !ValidateCookedWaterDepth(stagedPath, metadata.guid)) {
+			std::filesystem::remove(stagedPath, error);
+			TERRAENGINE_LOG(LogLevel::Error, "Water depth asset rejected, retaining the prior cooked owner: " << fullSourcePath);
+			return false;
+		}
 		if(RuntimeAssetTypeForCookedPostProcessImporter(metadata.importerName)) {
 			const auto checked = CheckCookedPostProcessSource(stagedPath, metadata.importerName, metadata.guid);
 			if(!checked.Passed()) {
@@ -4763,6 +4792,7 @@ void AssetDatabase::RemoveAsset(const std::filesystem::path& sourcePath) {
 		else if (metadata.importerName == "MaterialImporter") { type = AssetType::Material; knownResource = true; }
 
 		else if (metadata.importerName == "ShaderImporter" || metadata.importerName == TerraEngine::Editor::Assets::kShaderCollectionImporter) { type = AssetType::ShaderCollection; knownResource = true; }
+	else if (metadata.importerName == "WaterShoreDepthImporter") { type = AssetType::WaterShoreDepth; knownResource = true; }
 	else if (metadata.importerName == "PhysicsMaterialImporter") { type = AssetType::PhysicsMaterial; knownResource = true; }
 	else if (metadata.importerName == "TerrainImporter") { type = AssetType::Terrain; knownResource = true; }
 		else if (metadata.importerName == "PhysicsColliderRecipeImporter"

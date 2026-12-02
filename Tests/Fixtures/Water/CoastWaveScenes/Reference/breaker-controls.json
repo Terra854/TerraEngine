@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "status": "AuthoredPositiveSpectrumControl",
+  "acceptanceGrade": "Unverified",
+  "scenario": "shore-oblique-breakers",
+  "disabledScenario": "shore-oblique-breakers-Disabled",
+  "sourceScenario": "shore-oblique-windy",
+  "sameSwellDepthCameraAndLimits": true,
+  "changes": {
+    "secondWindAmplitudeMetres": 0.2,
+    "secondWindDirection": [
+      0.5,
+      -0.8660254037844386
+    ]
+  },
+  "comparisonSeconds": 30,
+  "actualNativeSpillEvents": null,
+  "actualNativeFoamCoverage": null,
+  "required": "Join real fixed-location crest observations, native spill geometry and transported optical foam with exact publication/time/frame ownership; authored spectrum alone is not acceptance.",
+  "note": "A crossing short-wave band provides a positive principal-curvature source control. This is an additive case, not a replacement for original calm/windy comparisons or a physical wind-speed setting."
+}

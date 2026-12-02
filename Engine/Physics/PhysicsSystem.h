@@ -19,6 +19,11 @@
 #include <string>
 #include <vector>
 
+namespace TerraEngine::Water {
+	struct WaterPhysicsRuntimeInput; struct WaterPhysicsRuntimeOutput; struct WaterPhysicsFrameBinding;
+	struct WaterActorIdentity;struct WaterActorProviderRow;struct WaterActorAdmissionRow;
+}
+
 namespace TerraEngine::Physics {
 	// The token can only be named by a successful, recovery-tagged ragdoll
 	// Deactivate result. Physics retains the immutable pose and old lease; a
@@ -113,6 +118,18 @@ namespace TerraEngine::Physics {
 		// Editor-hosted engines create a fresh world only for Play Mode. Exported
 		// runtimes auto-start one during initialization and use the same pipeline.
 		void SetEditorLifecycleControlled(bool controlled);
+		// Protected native Water ingress. Producer keeps settings/validity copied;
+		// no managed callback or live WaterSystem pointer crosses this interface.
+		bool SetWaterPhysicsInput(std::shared_ptr<const Water::WaterPhysicsRuntimeInput>);
+		void RevalidateWaterPhysicsInput();
+		std::vector<Water::WaterPhysicsFrameBinding> CaptureWaterPhysicsBindings(std::uint64_t baseWaterTick) const;
+		std::shared_ptr<const Water::WaterPhysicsRuntimeOutput> ReadWaterPhysicsOutput() const;
+		std::vector<Water::WaterActorProviderRow> CaptureWaterActorProviders(std::span<const Water::WaterActorIdentity>);
+		// WaterPublication calls after the real AfterPhysics transform flush.
+		// Validate current provider identity and its acknowledged ECS revision,
+		// rather than comparing the pre-step pose with normal Physics movement.
+		bool AreWaterActorProvidersCurrent(std::span<const Water::WaterActorAdmissionRow>) const;
+
 		bool StartWorld();
 		bool StartWorld(const PhysicsSettings& settings);
 		bool StopWorld();

@@ -170,15 +170,14 @@ namespace TerraEngine::Tests {
 
 		registry.Add("Renderer.CaptureQueue.AcceptsLargeResolutionWithoutFixedCap", [](TestContext& context) {
 			CaptureFixture fixture;
-			TerraEngine::Renderer::RenderCaptureRequest request;
-			request.requestId = "queue-large-resolution";
-			request.sourceKind = TerraEngine::Renderer::RenderCaptureSourceKind::CustomCamera;
+			// Use the synthetic capture fixture's deadline so encoding a large
+			// image under parallel test load does not stand in for a size check.
+			auto request = Request("queue-large-resolution", {4096u, 4096u});
 			request.sourceName = "Large Resolution Camera";
-			request.targetSize = glm::uvec2(4096u, 4096u);
 
 			const TerraEngine::Renderer::RenderCaptureResult result = RenderSystem::Instance().CaptureImage(request);
 
-			context.Expect(result.ok, "Large captures should not be rejected by a fixed maximum resolution policy.");
+			context.Expect(result.ok, "Large capture failed: " + result.errorCategory + " " + result.message);
 			context.ExpectEqual(4096u, result.size.x, "Large capture should preserve the requested width.");
 			context.ExpectEqual(4096u, result.size.y, "Large capture should preserve the requested height.");
 			context.Expect(result.deterministicFallback, "Headless large capture should still disclose fallback usage.");

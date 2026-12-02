@@ -224,7 +224,17 @@ void ObjectManager::FinishProtectedMutation() {
 		auto node = protectedMutation->priorPublication.extract(protectedMutation->priorPublication.begin());
 		const auto current = pendingSceneChanges.find(node.key());
 		if (current == pendingSceneChanges.end()) pendingSceneChanges.insert(std::move(node));
-		else current->second.kinds |= node.mapped().kinds;
+		else {
+			// The extracted journal predates this transaction. Its structural
+			// start wins, while the current journal keeps the final live snapshot.
+			// These inline value copies cannot allocate after destructive commit.
+			static_assert(std::is_nothrow_copy_assignable_v<TerraEngine::Scene::SceneObjectRevisionSnapshot>);
+			current->second.kinds |= node.mapped().kinds;
+			if (node.mapped().firstStructuralKind) {
+				current->second.firstStructuralKind = node.mapped().firstStructuralKind;
+				current->second.previouslyVisibleRemoved = node.mapped().previouslyVisibleRemoved;
+			}
+		}
 	}
 	auto finished = std::move(protectedMutation);
 	// Publication is complete before observers run. Callback exceptions are a
@@ -425,6 +435,13 @@ void ObjectManager::recordSceneChange(TerraEngine::Scene::SceneChangeKind kind, 
 	// The newest revision evidence is retained so a consumer never validates an
 	// earlier transform or metadata version after the protected boundary.
 	PendingSceneChange& pending = pendingSceneChanges[snapshot.objectId];
+	if (!pending.firstStructuralKind && (kind == TerraEngine::Scene::SceneChangeKind::Added
+		|| kind == TerraEngine::Scene::SceneChangeKind::Removed))
+	{
+		pending.firstStructuralKind = kind;
+		if (kind == TerraEngine::Scene::SceneChangeKind::Removed)
+			pending.previouslyVisibleRemoved = snapshot;
+	}
 	pending.snapshot = snapshot;
 	pending.kinds |= 1u << static_cast<std::uint32_t>(kind);
 }
@@ -451,9 +468,8 @@ TerraEngine::Scene::SceneChangePacket ObjectManager::PublishSceneChangePacket()
 	std::vector<entt::entity> descendantStack;
 	for (const auto& [objectId, pending] : pendingSceneChanges)
 	{
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Removed)
-			|| (!hasKind(pending, TerraEngine::Scene::SceneChangeKind::Transform)
-				&& !hasKind(pending, TerraEngine::Scene::SceneChangeKind::Hierarchy)))
+		if (!hasKind(pending, TerraEngine::Scene::SceneChangeKind::Transform)
+			&& !hasKind(pending, TerraEngine::Scene::SceneChangeKind::Hierarchy))
 		{
 			continue;
 		}
@@ -503,25 +519,36 @@ TerraEngine::Scene::SceneChangePacket ObjectManager::PublishSceneChangePacket()
 	std::vector<TerraEngine::Scene::SceneObjectRevisionSnapshot> boundsChanged;
 	for (const auto& [objectId, pending] : pendingSceneChanges)
 	{
-		(void)objectId;
-		// An object created and removed before publication was never observable,
-		// so publishing it would make consumers perform useless create/delete work.
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Added)
-			&& hasKind(pending, TerraEngine::Scene::SceneChangeKind::Removed))
+		const auto* finalSnapshot = &pending.snapshot;
+		std::optional<TerraEngine::Scene::SceneObjectRevisionSnapshot> survivor;
+		if (pending.firstStructuralKind)
 		{
-			continue;
+			// Check the surviving lifetime only after a structural edit. Ordinary
+			// transform updates keep their already captured coherent snapshot.
+			const auto live = getObject(objectId);
+			if (!live)
+			{
+				if (pending.previouslyVisibleRemoved) removed.push_back(*pending.previouslyVisibleRemoved);
+				continue; // Transient additions and removed owners have no live work.
+			}
+			survivor = captureSceneObjectRevision(*live);
+			finalSnapshot = &*survivor;
+			if (pending.firstStructuralKind == TerraEngine::Scene::SceneChangeKind::Added)
+				added.push_back(*finalSnapshot);
+			else if (pending.previouslyVisibleRemoved
+				&& pending.previouslyVisibleRemoved->lifetimeGeneration != finalSnapshot->lifetimeGeneration)
+			{
+				removed.push_back(*pending.previouslyVisibleRemoved);
+				added.push_back(*finalSnapshot);
+			}
 		}
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Removed))
-		{
-			removed.push_back(pending.snapshot);
-			continue;
-		}
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Added)) { added.push_back(pending.snapshot); }
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Metadata)) { metadataChanged.push_back(pending.snapshot); }
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Component)) { componentChanged.push_back(pending.snapshot); }
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Transform)) { transformChanged.push_back(pending.snapshot); }
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Hierarchy)) { hierarchyChanged.push_back(pending.snapshot); }
-		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Bounds)) { boundsChanged.push_back(pending.snapshot); }
+		// Renaming away and back can preserve the exact lifetime. In that case
+		// only its genuine nonstructural edits survive; no false remove/add pair.
+		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Metadata)) { metadataChanged.push_back(*finalSnapshot); }
+		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Component)) { componentChanged.push_back(*finalSnapshot); }
+		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Transform)) { transformChanged.push_back(*finalSnapshot); }
+		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Hierarchy)) { hierarchyChanged.push_back(*finalSnapshot); }
+		if (hasKind(pending, TerraEngine::Scene::SceneChangeKind::Bounds)) { boundsChanged.push_back(*finalSnapshot); }
 	}
 	for (const auto& [objectId, snapshot] : propagatedDescendants)
 	{
@@ -1861,18 +1888,23 @@ void ObjectManager::UpdateObjectUUID(const Object& object, const TerraEngine::UU
 	notifySpatialObjectDirty(entity);
 	notifyHierarchyDirty();
 	const TerraEngine::Scene::SceneObjectRevisionSnapshot newSnapshot = captureSceneObjectRevision(makeHandle(entity));
-	if (auto pending = pendingSceneChanges.find(oldSnapshot.objectId); pending != pendingSceneChanges.end())
+	if (oldSnapshot.objectId == newSnapshot.objectId) return;
+	const auto pending = pendingSceneChanges.find(oldSnapshot.objectId);
+	if (pending != pendingSceneChanges.end()
+		&& pending->second.firstStructuralKind == TerraEngine::Scene::SceneChangeKind::Added)
 	{
-		// Deserialization commonly replaces a temporary creation UUID before the
-		// first publication. Preserve its pending categories under the authored
-		// identity so no transient UUID escapes an immutable packet.
-		PendingSceneChange moved = std::move(pending->second);
+		// A deserializer's temporary creation UUID was never visible. Transfer
+		// its categories, but merge with an existing destination retirement;
+		// overwriting that journal would erase a previously published lifetime.
+		const auto kinds = pending->second.kinds;
 		pendingSceneChanges.erase(pending);
-		moved.snapshot = newSnapshot;
-		pendingSceneChanges[newSnapshot.objectId] = std::move(moved);
+		recordSceneChange(TerraEngine::Scene::SceneChangeKind::Added, newSnapshot);
+		pendingSceneChanges.at(newSnapshot.objectId).kinds |= kinds;
 	}
 	else
 	{
+		// An edited published owner is still published: moving its UUID must
+		// retire the old key even when it already has pending metadata changes.
 		recordSceneChange(TerraEngine::Scene::SceneChangeKind::Removed, oldSnapshot);
 		recordSceneChange(TerraEngine::Scene::SceneChangeKind::Added, newSnapshot);
 	}

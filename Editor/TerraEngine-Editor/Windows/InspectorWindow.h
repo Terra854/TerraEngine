@@ -28,6 +28,10 @@ namespace TerraEngine::Animation { struct AnimationClipAsset; }
 
 struct ComponentAccessFunctions;
 struct PostProcessInspectorState;
+struct WaterInspectorState;
+struct WaterControlInspectorState;
+namespace TerraEngine::Editor::WaterControlAuthoring {enum class Kind;}
+namespace TerraEngine::Scene { struct EditorTransactionCompletion; }
 
 class InspectorWindow : public EditorWindow {
 public:
@@ -37,6 +41,7 @@ public:
 
 	InspectorWindow(MainEditorSubsystem* owner);
 	~InspectorWindow() override;
+	void ObserveWaterAuthoringCompletion(const TerraEngine::Scene::EditorTransactionCompletion&);
 	
 	// Reports whether a drag control in the inspector is active this frame for cursor wrapping.
 
@@ -83,6 +88,11 @@ private:
 	void DrawTextureInspector(const std::filesystem::path& path);
 	void DrawPostProcessProfileBinding(const std::string& component, const std::string& property, entt::entity object, const TerraEngine::UUID& value);
 	void DrawPostProcessVolumeInspector(entt::entity object);
+	void DrawWaterBodyInspector(entt::entity object);
+	void QueueWaterMembership(entt::entity object,bool add);
+	void QueueWaterControlMembership(entt::entity,TerraEngine::Editor::WaterControlAuthoring::Kind,bool add);
+	void DrawWaterInteractionInspector(entt::entity);
+	void DrawWaterSourceInspector(entt::entity);
 	void DrawCameraPostProcessInspector(entt::entity object);
 	void DrawPostProcessAssetInspector(const std::filesystem::path& path);
 	std::unique_ptr<PostProcessInspectorState> m_PostProcessInspector;
@@ -144,6 +154,8 @@ private:
 	std::uint64_t m_AnimatorFrameRangeClipGeneration = 0U;
 	std::optional<std::uint32_t> m_AnimatorFrameRangeMaximum;
 
+	std::unique_ptr<WaterInspectorState> m_WaterInspector;
+	std::unique_ptr<WaterControlInspectorState> m_WaterControlInspector;
 	char m_TagInputBuffer[256] = "";
 	char m_LayerInputBuffer[256] = "";
 };

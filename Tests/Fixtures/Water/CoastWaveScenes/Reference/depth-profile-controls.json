@@ -1,0 +1,76 @@
+{
+  "actualRuntimeDepthSamples": null,
+  "asset": "Assets/ShoreCrossX.tewaterdepth",
+  "assetId": "e5100000000000000000000000000001",
+  "breakingBandIntentWorldX": [
+    -8,
+    -2
+  ],
+  "depthContourNormalWorldXZ": [
+    1,
+    0
+  ],
+  "gridOrder": "row-major index=z*width+x; width increases worldX, height increases worldZ",
+  "incomingPositiveXObliqueDirection": [
+    0.8660254037844387,
+    0.49999999999999994
+  ],
+  "inlandDryExclusion": [
+    [
+      0,
+      -80
+    ],
+    [
+      200,
+      -80
+    ],
+    [
+      200,
+      80
+    ],
+    [
+      0,
+      80
+    ]
+  ],
+  "originPolicy": "canonical world axis field; y only anchors resource, positive values are metres below authored waterline",
+  "profileWorldXDepthMetres": [
+    [
+      -200,
+      25
+    ],
+    [
+      -100,
+      20
+    ],
+    [
+      -35,
+      5
+    ],
+    [
+      -8,
+      1.2
+    ],
+    [
+      0,
+      0.2
+    ],
+    [
+      40,
+      0.2
+    ]
+  ],
+  "schemaVersion": 1,
+  "status": "AuthoredMetricControls",
+  "uniformAlongWorldZ": true,
+  "wetTestExtent": {
+    "worldX": [
+      -200,
+      -0.1
+    ],
+    "worldZ": [
+      -80,
+      80
+    ]
+  }
+}

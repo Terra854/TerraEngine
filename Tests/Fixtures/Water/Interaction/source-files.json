@@ -1,0 +1,150 @@
+{
+  "files": [
+    {
+      "bytes": 3604,
+      "path": "evidence-protocol.json",
+      "sha256": "800e44556c3a16a890ce323094365305bb55b8916fc6310e3872d1f3a896e8bb"
+    },
+    {
+      "bytes": 2754,
+      "path": "fixture-manifest.json",
+      "sha256": "fdd688ef65c04f7252bc82c21663a59daa43d2088e7727a312aae9bd2116c3a9"
+    },
+    {
+      "bytes": 2800,
+      "path": "float-drift-recipes.json",
+      "sha256": "65c2db4b9e267577131cb83f5c49221e4f94c19a875ac365c24debcebf5fa256"
+    },
+    {
+      "bytes": 37156,
+      "path": "opt-in-recipes.json",
+      "sha256": "01659b2cd80bcd288707c8f3ef854ba9fd36acabe65029868bc3abcedd5d0aaf"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial0.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial0.tmat.meta",
+      "sha256": "5a70d1fc60271a7677d37e2c7c526546d3fb9833295336b586cff5043063c308"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial1.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial1.tmat.meta",
+      "sha256": "5825bdacd5e5913605b7d624ba949e73e953c3562a8b50651768a96fe9c459f0"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial2.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial2.tmat.meta",
+      "sha256": "80595348907c774806784f96442f22c7c24ac77f52bd226f46ed9e3f1b780d9f"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial3.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial3.tmat.meta",
+      "sha256": "b2b82b8702672322a9da23c6ee3892304b626860cfbdb1f6fd840f4df197c7c2"
+    },
+    {
+      "bytes": 474,
+      "path": "project/Assets/PoolUnitBox.obj",
+      "sha256": "d12ba71749be0e784995c7dbfd3ec8f791f1b2a62df0a42ac7b3dd4ac344a8f2"
+    },
+    {
+      "bytes": 195,
+      "path": "project/Assets/PoolUnitBox.obj.meta",
+      "sha256": "97784952615b880d5ff34564779b2e1f8e19ec8600e119b64127e0b9543d5fbf"
+    },
+    {
+      "bytes": 15169,
+      "path": "project/Assets/Scenes/InteractionPool.tescene",
+      "sha256": "efae14c490a2cb951c2b6c2912df63b10a0d10536509c5a4e0a33eb8513cc7b7"
+    },
+    {
+      "bytes": 15170,
+      "path": "project/Assets/Scenes/InteractionPoolDisabled.tescene",
+      "sha256": "71ac1fed27ed96f3445c6c0e811b665aab3bba23baed09f5de86ed2e4cdfb022"
+    },
+    {
+      "bytes": 584,
+      "path": "project/BuildProfiles/pool-validation.json",
+      "sha256": "2bb3bbbea13ba89ee57d36b8b6bf4d5e15470817ab9fc53342c5575dd9d41e82"
+    },
+    {
+      "bytes": 173,
+      "path": "project/game.json",
+      "sha256": "4f35f2e1358521f5b8d02c9c4aa42fcfd0427df2d6b2e62ae2dfbd1c969c5d5a"
+    },
+    {
+      "bytes": 68,
+      "path": "project/ProjectSettings/ProjectSettings.terra",
+      "sha256": "163b942fb385b704897376f6057da6a978d4e716f98c668ca099dae4a3934957"
+    },
+    {
+      "bytes": 1287,
+      "path": "provider-schedule-recipe.json",
+      "sha256": "ddc2862e6f2018d7dbcc15f69667bf84cf5c30ac2f4e690106a39e253ff66007"
+    },
+    {
+      "bytes": 5280,
+      "path": "README.md",
+      "sha256": "d94efbe651db1c933b9bddcff5aff6c7f227b63ce76b058c485e5fb768994513"
+    },
+    {
+      "bytes": 2631,
+      "path": "retirement-recipe.json",
+      "sha256": "19690ce93b54bdd23268efaec584cc80998f2394b7d82605cddc75f0bec0a9a2"
+    },
+    {
+      "bytes": 458465,
+      "path": "routes/continuous-contact.json",
+      "sha256": "785f27108f23f282899f6b592c3de68f3bf7c10016211f4a8af46b71cda44699"
+    },
+    {
+      "bytes": 448209,
+      "path": "routes/fast-dive.json",
+      "sha256": "9571e5105145614a0329d9e6926d3a4e294eca6b0a69e347f7870c67b0a51a78"
+    },
+    {
+      "bytes": 450507,
+      "path": "routes/slow-dive.json",
+      "sha256": "a3d2128350080e3bb7d7d16215c4b87352fec783ccff379cf9cb799e1191499c"
+    },
+    {
+      "bytes": 605281,
+      "path": "routes/turning-wake-fast.json",
+      "sha256": "73249b0af03ef2340eec693a80546a021d463537ec63ab58bf1a2d1122207a34"
+    },
+    {
+      "bytes": 609096,
+      "path": "routes/turning-wake-slow.json",
+      "sha256": "1c3a3161b81e433fb79e2b21f700ae5efadac45d21b9d822c692b5297144aea3"
+    },
+    {
+      "bytes": 55272,
+      "path": "sampling-100.json",
+      "sha256": "c4ddb3b3cf89237d702e861299fee56f58cc0323178038cc9d35e49ea21e3a41"
+    },
+    {
+      "bytes": 1989,
+      "path": "sampling-negative.json",
+      "sha256": "14d3ca7f06f6b247caee2db26e47f3482e4f2becb1e754de66b32628342468b9"
+    }
+  ],
+  "schemaVersion": 1
+}

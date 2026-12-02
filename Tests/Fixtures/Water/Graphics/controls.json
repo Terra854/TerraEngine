@@ -1,0 +1,19 @@
+{
+  "additionalQuality": "Hold all other actual settings unchanged and retain their values/hash",
+  "bloom": false,
+  "camera": "Original sole perspective camera60deg,near0.1,far200",
+  "colorComparison": "linear BT.709 after recorded source/delivered transfer decode",
+  "controlsActivation": "Required actual effective typed publication; this JSON is not a settings receipt",
+  "exposureMode": "Legacy",
+  "fixedExposureEV": 0,
+  "fixtureId": "water-graphics-controls-v1",
+  "grading": false,
+  "grain": false,
+  "overlays": false,
+  "pickingOverlays": false,
+  "productionRoute": "mesh-only",
+  "schemaVersion": 1,
+  "sharpness": 0.0,
+  "toneMode": "Legacy",
+  "waterGeometry": "Exact authored8x6Pool with real1.4x1.4cutout; no source-faked moving displacement"
+}

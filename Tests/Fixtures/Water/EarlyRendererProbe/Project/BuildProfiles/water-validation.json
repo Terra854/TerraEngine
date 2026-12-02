@@ -1,0 +1,20 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": true,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "water-validation",
+  "includeDebugSymbols": true,
+  "includedScenes": [
+    "Scenes/EarlyWater-Disabled.tescene",
+    "Scenes/OpaquePreparationOnly.tescene",
+    "Scenes/EarlyWater-CutoutWitness.tescene"
+  ],
+  "name": "water-validation",
+  "outputDirectory": "Builds/water-validation",
+  "platform": "windows",
+  "startupScene": "Scenes/EarlyWater.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

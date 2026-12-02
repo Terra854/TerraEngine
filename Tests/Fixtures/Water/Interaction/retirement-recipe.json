@@ -1,0 +1,55 @@
+{
+  "acceptanceGrade": "Unverified",
+  "cases": [
+    {
+      "captureBefore": true,
+      "id": "retire-interactor",
+      "nativeMutationRequest": null,
+      "operationIntent": "remove/recreate exact interactor with same UUID and changed object/interaction generation",
+      "required": "stale packet rejected atomically; no force/contact/wake on replacement; no false exit against retired Water owner; retain unaffected owners",
+      "retireBetween": "worker preparation and protected commit"
+    },
+    {
+      "captureBefore": true,
+      "id": "retire-water",
+      "nativeMutationRequest": null,
+      "operationIntent": "remove/recreate exact Water component",
+      "required": "stale packet rejected atomically; no force/contact/wake on replacement; no false exit against retired Water owner; retain unaffected owners",
+      "retireBetween": "worker preparation and protected commit"
+    },
+    {
+      "captureBefore": true,
+      "id": "retire-scene",
+      "nativeMutationRequest": null,
+      "operationIntent": "close/reopen original scene",
+      "required": "stale packet rejected atomically; no force/contact/wake on replacement; no false exit against retired Water owner; retain unaffected owners",
+      "retireBetween": "worker preparation and protected commit"
+    },
+    {
+      "captureBefore": true,
+      "id": "retire-provider",
+      "nativeMutationRequest": null,
+      "operationIntent": "replace world/frame/body retaining slot values but changed generations",
+      "required": "stale packet rejected atomically; no force/contact/wake on replacement; no false exit against retired Water owner; retain unaffected owners",
+      "retireBetween": "worker preparation and protected commit"
+    },
+    {
+      "captureBefore": true,
+      "id": "disable-contact",
+      "nativeMutationRequest": null,
+      "operationIntent": "disable contact independent of forces",
+      "required": "stale packet rejected atomically; no force/contact/wake on replacement; no false exit against retired Water owner; retain unaffected owners",
+      "retireBetween": "worker preparation and protected commit"
+    },
+    {
+      "captureBefore": true,
+      "id": "teleport-reset",
+      "nativeMutationRequest": null,
+      "operationIntent": "explicit teleport/reset; never turn discontinuity into swept speed",
+      "required": "stale packet rejected atomically; no force/contact/wake on replacement; no false exit against retired Water owner; retain unaffected owners",
+      "retireBetween": "worker preparation and protected commit"
+    }
+  ],
+  "schemaVersion": 1,
+  "status": "ActionsNotBoundToRuntimeApi"
+}

@@ -10,6 +10,16 @@ list(FILTER TERRAENGINE_EDITOR_ANIMATION_TEST_SOURCES EXCLUDE REGEX
 
 add_executable(TerraEngine-EditorTests
 	EditorTests.cpp
+	Water/WaterPoolAuthoringTests.cpp
+	Water/WaterGraphicsSettingsTests.cpp
+	Water/WaterSourceInteractionAuthoringTests.cpp
+	${CMAKE_SOURCE_DIR}/Editor/TerraEngine-Editor/Windows/WaterAuthoringHandles.cpp
+	${CMAKE_SOURCE_DIR}/Editor/TerraEngine-Editor/Windows/WaterAuthoringControls.cpp
+	${CMAKE_SOURCE_DIR}/Editor/TerraEngine-Editor/Windows/WaterOutdoorAuthoringControls.cpp
+	${CMAKE_SOURCE_DIR}/Editor/TerraEngine-Editor/Windows/WaterWaveAuthoringControls.cpp
+	${CMAKE_SOURCE_DIR}/Editor/TerraEngine-Editor/Windows/WaterQualityControls.cpp
+	${CMAKE_SOURCE_DIR}/Editor/TerraEngine-Editor/Windows/WaterInteractionSourceControls.cpp
+	${CMAKE_SOURCE_DIR}/Editor/TerraEngine-Editor/Windows/WaterOutdoorAuthoringHandles.cpp
 	Scene/EditorTransactionReceiptBatchTests.cpp
 	Export/ExportLifecycleTests.cpp
 	# Lifecycle recovery cases use the same production gate and watcher paths.
@@ -493,7 +503,18 @@ endif()
 
 add_test(NAME Editor.ExportUnitTests COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
 set_tests_properties(Editor.ExportUnitTests PROPERTIES LABELS "Editor"
-	ENVIRONMENT "TERRAENGINE_TEST_EXCLUDE_FILTER=Editor.ExportLifecycle,Editor.AssetDiscoveryRecovery,Editor.AssetImportAdmission,Editor.ExportArtifactValidation,Editor.ExportRetention"
+	ENVIRONMENT "TERRAENGINE_TEST_EXCLUDE_FILTER=Editor.ExportLifecycle,Editor.AssetDiscoveryRecovery,Editor.AssetImportAdmission,Editor.ExportArtifactValidation,Editor.ExportRetention,Editor.Water.,Water.Graphics."
+)
+
+add_test(NAME Editor.Water.PoolAuthoring COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
+set_tests_properties(Editor.Water.PoolAuthoring PROPERTIES
+	LABELS "Editor;Water;Scene"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Editor.Water."
+)
+add_test(NAME Editor.Water.GraphicsSettings COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)
+set_tests_properties(Editor.Water.GraphicsSettings PROPERTIES
+	LABELS "Editor;Water;Renderer"
+	ENVIRONMENT "TERRAENGINE_TEST_FILTER=Water.Graphics."
 )
 
 add_test(NAME Editor.HeadlessExport COMMAND $<TARGET_FILE:TerraEngine-EditorTests>)

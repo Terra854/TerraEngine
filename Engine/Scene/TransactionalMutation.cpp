@@ -6,6 +6,9 @@
 #include "Components/Transform.h"
 #include "Components/AudioSourceComponent.h"
 #include "Components/CameraComponent.h"
+#include "Components/WaterBodyComponent.h"
+#include "Components/WaterInteractionComponent.h"
+#include "Components/WaterSourceComponent.h"
 #include "Components/ScriptComponent.h"
 #include "Components/AnimatorComponent.h"
 #include "Components/NavigationAgentComponent.h"
@@ -468,6 +471,55 @@ namespace TerraEngine::Scene {
 						result.status = TransactionStatus::Conflicted;
 						AddConflict(result, TransactionConflictReason::HierarchyConflict, observation.objectId, 0, "Observed parent transform revision changed.", observation.parentTransformRevision, parentTransformRevision);
 					}
+				}
+			}
+
+			// Expected-value rows are native typed read conditions, not setters. A
+			// mismatch rejects before opening the journal; the second preflight
+			// checks again after all detached candidate preparation has completed.
+			if(transaction.readSet.componentValues.size() > transaction.budget.maxWriteCount) {
+				result.status = TransactionStatus::Rejected;
+				AddConflict(result, TransactionConflictReason::CommitBudgetRejection, TerraEngine::EMPTY_UUID, 0,
+					"Authored read conditions exceed the configured transaction budget.");
+				return result;
+			}
+			for(const auto& observation : transaction.readSet.componentValues) {
+				if(observation.objectId == TerraEngine::EMPTY_UUID || observation.sceneGeneration == 0u
+					|| observation.objectGeneration == 0u || observation.componentGeneration == 0u
+					|| observation.componentName.empty() || !observation.expected) {
+					result.status = TransactionStatus::Rejected;
+					AddConflict(result, TransactionConflictReason::InvalidPayload, observation.objectId, 0,
+						"Authored read condition requires a complete copied component baseline.");
+					continue;
+				}
+				const auto object = objects.getObject(observation.objectId);
+				if(objects.GetSceneGeneration() != observation.sceneGeneration || !object
+					|| objects.getObjectLifetimeGeneration(*object) != observation.objectGeneration
+					|| objects.getObjectComponentGeneration(*object) != observation.componentGeneration) {
+					result.status = TransactionStatus::Conflicted;
+					AddConflict(result, TransactionConflictReason::ComponentVersionMismatch, observation.objectId, 0,
+						"Authored read condition belongs to a replaced scene, object or component attachment.",
+						0, 0, observation.componentName);
+					continue;
+				}
+				ComponentAccessFunctions access;
+				{ std::lock_guard lock(ComponentAccessRegistryMutex());
+					const auto found = ComponentAccessRegistry().find(observation.componentName);
+					if(found != ComponentAccessRegistry().end()) access = found->second;
+				}
+				if(!access.entityHasComponent || !access.capturePrepared || !access.matchesPrepared) {
+					result.status = TransactionStatus::Rejected;
+					AddConflict(result, TransactionConflictReason::InvalidPayload, observation.objectId, 0,
+						"Component does not support exact authored read conditions.", 0, 0, observation.componentName);
+					continue;
+				}
+				// Release the access registry lock before acquiring a component lock.
+				const auto current = access.entityHasComponent(objects.getRegistry(), object->EntityId())
+					? access.capturePrepared(objects.getRegistry(), object->EntityId()) : nullptr;
+				if(!current || !access.matchesPrepared(*observation.expected, *current)) {
+					result.status = TransactionStatus::Conflicted;
+					AddConflict(result, TransactionConflictReason::ComponentVersionMismatch, observation.objectId, 0,
+						"Authored component values changed after the edit began.", 0, 0, observation.componentName);
 				}
 			}
 
@@ -1021,6 +1073,15 @@ namespace TerraEngine::Scene {
 		return *this;
 	}
 
+	TransactionalMutationBuilder& TransactionalMutationBuilder::ExpectAuthoredComponentValue(TransactionAuthoredComponentObservation observation)
+	{
+		// Copy before appending. If copying/allocating fails, the builder has not
+		// admitted a weaker or partially populated expected-value condition.
+		if(observation.expected) observation.expected = observation.expected->Copy();
+		transaction.readSet.componentValues.push_back(std::move(observation));
+		return *this;
+	}
+
 	TransactionalMutationBuilder& TransactionalMutationBuilder::ObserveObject(ObjectManager& objects, TerraEngine::UUID objectId)
 	{
 		if (const std::optional<Object> object = objects.getObject(objectId))
@@ -1443,6 +1504,15 @@ namespace TerraEngine::Scene {
 			// Later setters copy the preceding candidate, preserving multiple edits
 			// to one component and leaving unrelated runtime fields intact.
 			std::unordered_map<std::string, std::shared_ptr<PreparedComponentValue>> authored;
+			// Retain only opted-in dirty candidates, keyed by stable object/component.
+			// Remove/re-add resets this entry so an earlier incarnation cannot qualify
+			// or reject its replacement. No live component is touched here.
+			struct CompleteCandidateCheck {
+				std::string key;
+				std::function<bool(const PreparedComponentValue&, std::string&)> validate;
+				std::size_t operationIndex;
+			};
+			std::vector<CompleteCandidateCheck> completeChecks;
 			std::unordered_map<std::string, std::string> aliases;
 			auto authoredKey = [&](const TransactionObjectRef& ref) {
 				const auto key = MakeObjectRefKey(ref);
@@ -1475,6 +1545,9 @@ namespace TerraEngine::Scene {
 						? access.capturePrepared(objects.getRegistry(), live->EntityId()) : nullptr;
 				}
 				std::string reason;
+				if (access.validatePrepared && (op.kind == TransactionWriteKind::RemoveComponent || op.kind == TransactionWriteKind::AddComponent)) {
+					std::erase_if(completeChecks, [&](const auto& check) { return check.key == key; });
+				}
 				if (op.kind == TransactionWriteKind::RemoveComponent) { authored[key].reset(); continue; }
 				if (op.kind == TransactionWriteKind::AddComponent) {
 					authored[key] = restoredComponents[index] ? restoredComponents[index]->Copy() : access.decodePrepared(nlohmann::json::object(), reason);
@@ -1488,6 +1561,18 @@ namespace TerraEngine::Scene {
 					: access.prepareDetachedProperty(*authored[key], op.propertyName, op.propertyValue, reason);
 				if (!preparedWrites[index]) throw std::invalid_argument("Detached authored preparation failed: " + reason);
 				authored[key] = preparedWrites[index];
+				if (access.validatePrepared) {
+					const auto existing = std::find_if(completeChecks.begin(), completeChecks.end(), [&](const auto& check) { return check.key == key; });
+					if (existing == completeChecks.end()) completeChecks.push_back({key, access.validatePrepared, index});
+					else existing->operationIndex = index;
+				}
+			}
+			for (const auto& check : completeChecks) {
+				applyingIndex = check.operationIndex;
+				const auto candidate = authored.find(check.key);
+				std::string reason;
+				if (candidate != authored.end() && candidate->second && !check.validate(*candidate->second, reason))
+					throw std::invalid_argument("Complete authored candidate rejected: " + reason);
 			}
 			// Recheck observations after detached setters and before opening live
 			// storage. Protected ownership prevents writes between this and commit.
@@ -1910,6 +1995,15 @@ namespace TerraEngine::Scene {
 						// A value edit, including a same-value authored edit, supersedes
 						// runtime settings without replacing the source or managed facade.
 						objects.notifyObjectComponentValueChanged(*target, AudioSourceComponent::kComponentName);
+					} else if (operation.componentName == WaterBodyComponent::kComponentName) {
+						// A durable Water edit advances its authored token while
+						// retaining the exact component attachment and managed owner.
+						objects.notifyObjectComponentValueChanged(*target, WaterBodyComponent::kComponentName);
+					} else if (operation.componentName == WaterInteractionComponent::kComponentName
+						|| operation.componentName == WaterSourceComponent::kComponentName) {
+						// Keep the exact component attachment when editing runtime
+						// intent. A queued change advances only the value revision.
+						objects.notifyObjectComponentValueChanged(*target, operation.componentName);
 					} else if (operation.componentName == CameraComponent::kComponentName && operation.propertyName == "PostProcessProfileId") {
 						// Assigning a profile changes authored values while preserving
 						// the running camera and its exact managed/render view binding.
@@ -2093,6 +2187,7 @@ namespace TerraEngine::Scene {
 			}
 
 			flattened.readSet.objects.insert(flattened.readSet.objects.end(), chunk.readSet.objects.begin(), chunk.readSet.objects.end());
+			flattened.readSet.componentValues.insert(flattened.readSet.componentValues.end(), chunk.readSet.componentValues.begin(), chunk.readSet.componentValues.end());
 			flattened.writeSet.operations.insert(flattened.writeSet.operations.end(), chunk.writeSet.operations.begin(), chunk.writeSet.operations.end());
 		}
 		flattened.budget.maxWriteCount = totalWrites;
@@ -2143,6 +2238,7 @@ namespace TerraEngine::Scene {
 			if (flattened.readSet.sceneRevision == 0U) flattened.readSet.sceneRevision = chunk.readSet.sceneRevision;
 			totalWrites += LogicalWriteCount(chunk);
 			flattened.readSet.objects.insert(flattened.readSet.objects.end(), chunk.readSet.objects.begin(), chunk.readSet.objects.end());
+			flattened.readSet.componentValues.insert(flattened.readSet.componentValues.end(), chunk.readSet.componentValues.begin(), chunk.readSet.componentValues.end());
 			flattened.writeSet.operations.insert(flattened.writeSet.operations.end(), chunk.writeSet.operations.begin(), chunk.writeSet.operations.end());
 		}
 		flattened.budget.maxWriteCount = totalWrites;

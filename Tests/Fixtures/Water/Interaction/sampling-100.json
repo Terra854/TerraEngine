@@ -1,0 +1,3011 @@
+{
+  "schemaVersion": 1,
+  "status": "InputOnly",
+  "scene": "project/Assets/Scenes/sampling-still.tescene",
+  "points": [
+    {
+      "id": "still-000",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-001",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-002",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-003",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-004",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-005",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-006",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-007",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-008",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-009",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          -9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-010",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-011",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-012",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-013",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-014",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-015",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-016",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-017",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-018",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-019",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          -7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-020",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-021",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-022",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-023",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-024",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-025",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-026",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-027",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-028",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-029",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          -5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-030",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-031",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-032",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-033",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-034",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-035",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-036",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-037",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-038",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-039",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          -3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-040",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-041",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-042",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-043",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-044",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-045",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-046",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-047",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-048",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-049",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          -1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-050",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-051",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-052",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-053",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-054",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-055",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-056",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-057",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-058",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-059",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          1
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-060",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-061",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-062",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-063",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-064",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-065",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-066",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-067",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-068",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-069",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          3
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-070",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-071",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-072",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-073",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-074",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-075",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-076",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-077",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-078",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-079",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          5
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-080",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-081",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-082",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-083",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-084",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-085",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-086",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-087",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-088",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-089",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          7
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-090",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -9,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-091",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -7,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-092",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -5,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-093",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -3,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-094",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          -1,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-095",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          1,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-096",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          3,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-097",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          5,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-098",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          7,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "still-099",
+      "domain": "Surface",
+      "position": {
+        "cell": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "offsetMetres": [
+          9,
+          1,
+          9
+        ]
+      },
+      "authoredExpectedWet": true,
+      "analyticStillReference": {
+        "surfaceYMetres": 0,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "meanCurrentMetresPerSecond": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "observeFixedTicks": 1800,
+  "minimumBoundaryClearanceMetres": 0.1,
+  "requiredStillBandMetres": 0.001,
+  "acceptanceResult": null
+}

@@ -6,6 +6,7 @@
 #include "Core/Logger/Logger.h"
 #include "Utilities/AtomicFileWrite.h"
 #include "Renderer/RenderTypes.h"
+#include "Renderer/Graph/RenderFramePublication.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <charconv>
@@ -133,6 +134,45 @@ namespace TerraEngine::TestSupport::EditorPrecedence
 				{"effectiveRevision", std::to_string(r.effectiveRevision)}, {"appliedFrameId", std::to_string(r.appliedFrameId)},
 				{"affectedSettings", r.affectedSettings}, {"detail", r.detail}};
 		}
+		Json SealedPublication(const PanelObservationContext& context, const std::shared_ptr<const GraphicsSettingsSnapshot>& expected)
+		{
+			if(!context.sealedPublication || !context.sealedPublication->publication || !expected) return nullptr;
+			const auto& proof = *context.sealedPublication;
+			const auto& root = *proof.publication;
+			if(proof.publicationIndex >= root.presentationInputs.size()) return nullptr;
+			const auto& view = root.presentationInputs[proof.publicationIndex];
+			if(view.graphicsSettings != expected || expected->lifecycle.rendererSessionGeneration != root.rendererSessionGeneration
+				|| expected->lifecycle.backendResourceGeneration != root.backendResourceGeneration) return nullptr;
+			Json bodies = Json::array();
+			if(root.waterPublication.current)
+				for(const auto& patch : view.waterPatches)
+				{
+					if(patch.bodyIndex >= root.waterPublication.current->bodies.size()) return nullptr;
+					const auto& body = root.waterPublication.current->bodies[patch.bodyIndex];
+					if(!body) return nullptr;
+					bodies.push_back({{"bodyIndex", patch.bodyIndex}, {"objectId", ToHexString(body->identity.objectId)},
+						{"sceneGeneration", std::to_string(body->identity.sceneGeneration)}, {"objectGeneration", std::to_string(body->identity.objectGeneration)},
+						{"componentGeneration", std::to_string(body->componentGeneration)}, {"authoredRevision", std::to_string(body->identity.authoredRevision)},
+						{"transformRevision", std::to_string(body->transformRevision)}});
+				}
+			const auto water = [](const auto& state)->Json { return state ? Json{{"sceneGeneration", std::to_string(state->sceneGeneration)},
+				{"revision", std::to_string(state->publicationRevision)}, {"epoch", std::to_string(state->time.epoch)}, {"tick", std::to_string(state->time.tick)}} : Json(nullptr); };
+			return {{"proofScope", "SealedCpuPublication"}, {"frameId", std::to_string(root.frameId)}, {"publicationIndex", proof.publicationIndex},
+				{"renderer", std::to_string(root.rendererSessionGeneration)}, {"backend", std::to_string(root.backendResourceGeneration)},
+				{"referenceViewId", std::to_string(view.referenceFrame.viewId)}, {"target", Target({GraphicsScope::Camera, view.graphicsCamera, view.graphicsView})},
+				{"settingsRevision", std::to_string(expected->revision)}, {"settingsSnapshotFrameId", std::to_string(expected->publishedFrameId)},
+				{"lifecycle", Lifecycle(expected->lifecycle)}, {"internalExtent", {expected->internalWidth, expected->internalHeight}},
+				{"outputExtent", {expected->outputWidth, expected->outputHeight}}, {"waterDemand", view.RequiresWaterStaging()}, {"waterBodies", std::move(bodies)},
+				{"waterCurrent", water(root.waterPublication.current)}, {"producerPreviousWater", water(root.waterPublication.previous)},
+				{"queueSubmission", nullptr}, {"gpuCompletion", nullptr}};
+		}
+		bool SameAcceptedSettings(const std::shared_ptr<const GraphicsSettingsSnapshot>& a, const std::shared_ptr<const GraphicsSettingsSnapshot>& b)
+		{
+			return a && b && a->lifecycle == b->lifecycle && a->target == b->target && a->revision == b->revision
+				&& a->values == b->values && a->sampleCount == b->sampleCount && a->internalWidth == b->internalWidth
+				&& a->internalHeight == b->internalHeight && a->outputWidth == b->outputWidth && a->outputHeight == b->outputHeight
+				&& a->postProcessResourceGeneration == b->postProcessResourceGeneration;
+		}
 		bool NoCameraReadModel(const Json& command, const std::shared_ptr<const GameViewGraphicsSettingsState>& state,
 			const std::shared_ptr<const GraphicsSettingsSnapshot>& game)
 		{
@@ -159,7 +199,11 @@ namespace TerraEngine::TestSupport::EditorPrecedence
 		std::filesystem::path root;
 		std::string run, boot;
 		Json command, before, panel{{"exists", false}, {"open", false}};
-		std::deque<Json> firstUpdates;
+		struct FirstUpdate { Json record; std::shared_ptr<const GraphicsSettingsSnapshot> owner; };
+		std::deque<FirstUpdate> firstUpdates;
+		std::deque<Json> pendingUpdates;
+		std::shared_ptr<const GraphicsSettingsSnapshot> lastAcceptedGame;
+		std::shared_ptr<const GameViewGraphicsSettingsState> lastAcceptedPreview;
 		std::uint64_t lastCommand = 0;
 		std::uint64_t lastObservationError = 0;
 		std::uint64_t authorizedProject = 0;
@@ -294,7 +338,7 @@ namespace TerraEngine::TestSupport::EditorPrecedence
 	void Bridge::Observe(const std::shared_ptr<const GameViewGraphicsSettingsState>& state,
 		const std::shared_ptr<const GraphicsSettingsSnapshot>& game, bool backendAvailable, bool drawn, bool open,
 		std::uint64_t serial, bool first, std::vector<PanelField> fields, const std::optional<GraphicsRequestReceipt>& previewReceipt,
-		const std::optional<GraphicsRequestReceipt>& managedReceipt)
+		const std::optional<GraphicsRequestReceipt>& managedReceipt, const PanelObservationContext& context)
 	{
 		try
 		{
@@ -307,10 +351,47 @@ namespace TerraEngine::TestSupport::EditorPrecedence
 				impl->panel = {{"exists", true}, {"open", open}, {"updateSerial", std::to_string(serial)},
 					{"previewRevision", state ? std::to_string(state->revision) : "0"}, {"gameRevision", game ? std::to_string(game->revision) : "0"},
 					{"firstAfterPublication", first}, {"fields", std::move(rows)}};
-				if(first && state && state->effective) { impl->firstUpdates.push_back({{"effectiveRevision", std::to_string(state->effective->revision)},
-					{"target", state->target ? Target(*state->target) : Json(nullptr)}, {"panel", impl->panel}}); if(impl->firstUpdates.size() > 256) impl->firstUpdates.pop_front(); }
+				if(first && state && state->effective) { impl->firstUpdates.push_back({Json{{"effectiveRevision", std::to_string(state->effective->revision)},
+					{"target", state->target ? Target(*state->target) : Json(nullptr)}, {"panel", impl->panel}}, state->effective}); if(impl->firstUpdates.size() > 256) impl->firstUpdates.pop_front(); }
 			}
 			else { impl->panel["open"] = open; impl->panel["firstAfterPublication"] = false; }
+			// The first panel serial remains immutable. A later UI update can add
+			// an exact retained CPU consumption owner for the same settings pointer;
+			// neither a nearby frame nor matching numeric revisions suffice.
+			const Json sealed = SealedPublication(context, state ? state->effective : nullptr);
+			if(!sealed.is_null())
+			{
+				impl->panel["sealedPublication"] = sealed;
+				for(auto& first : impl->firstUpdates)
+					if(state && first.owner == state->effective && first.record["target"] == (state->target ? Target(*state->target) : Json(nullptr))
+						&& !first.record["panel"].contains("sealedPublication")) first.record["panel"]["sealedPublication"] = sealed;
+			}
+			Json scene = {{"proofScope", "RetainedAcceptedSettings"}, {"available", bool(context.sceneEffective && context.sceneView && context.sceneLifecycle && context.sceneRevision)},
+				{"effective", Snapshot(context.sceneEffective)}, {"target", context.sceneView ? Target({GraphicsScope::Camera, {}, context.sceneView}) : Json(nullptr)},
+				{"localRevision", context.sceneRevision ? Json(std::to_string(*context.sceneRevision)) : Json(nullptr)},
+				{"lifecycle", context.sceneLifecycle ? Lifecycle(*context.sceneLifecycle) : Json(nullptr)}, {"currentDisplay", nullptr}};
+			impl->panel["sceneSettings"] = scene;
+			const bool pendingManaged = context.pendingSettings && context.pendingReceipt && context.pendingIntent
+				&& context.pendingIntent->provenance.origin == GraphicsRequestOrigin::ManagedGameplay
+				&& context.pendingReceipt->requestId == context.pendingIntent->requestId
+				&& context.pendingReceipt->state != GraphicsRequestState::Applied && context.pendingReceipt->state != GraphicsRequestState::Rejected
+				&& context.pendingReceipt->state != GraphicsRequestState::Cancelled && context.pendingReceipt->state != GraphicsRequestState::RestartRequired;
+			if(drawn && pendingManaged && state && state->effective && game)
+			{
+				const bool reference = impl->lastAcceptedGame && impl->lastAcceptedPreview && context.pendingIntent->target.scope == GraphicsScope::Game
+					&& impl->lastAcceptedGame->revision == context.pendingBaseRevision && impl->lastAcceptedGame->lifecycle == context.pendingIntent->lifecycle;
+				const bool preserved = reference && SameAcceptedSettings(impl->lastAcceptedGame, game)
+					&& SameAcceptedSettings(impl->lastAcceptedPreview->effective, state->effective)
+					&& Preview(impl->lastAcceptedPreview)["overrides"] == Preview(state)["overrides"]
+					&& Preview(impl->lastAcceptedPreview)["sources"] == Preview(state)["sources"];
+				impl->pendingUpdates.push_back({{"proofScope", "ActualPendingPanelSample"}, {"requestId", std::to_string(context.pendingReceipt->requestId)},
+					{"receipt", Receipt(*context.pendingReceipt)}, {"baseRevision", std::to_string(context.pendingBaseRevision)},
+					{"panelUpdateSerial", std::to_string(serial)}, {"referenceAvailable", reference}, {"acceptedValuesPreserved", reference ? Json(preserved) : Json(nullptr)},
+					{"game", Snapshot(game)}, {"preview", Preview(state)}, {"candidate", Snapshot(context.pendingSettings)}, {"sceneSettings", scene}, {"sealedPublication", sealed}});
+				if(impl->pendingUpdates.size() > 16) impl->pendingUpdates.pop_front();
+			}
+			else if(drawn && game && state && state->effective && state->status != GameViewGraphicsStatus::Pending)
+			{ impl->lastAcceptedGame = game; impl->lastAcceptedPreview = state; }
 			if(impl->command.is_null()) return;
 			const auto action = impl->command.value("action", "");
 			bool ready = !impl->failure.empty() || action == "displayedCameraSuspend" || action == "displayedCameraRestore";
@@ -325,14 +406,18 @@ namespace TerraEngine::TestSupport::EditorPrecedence
 			if(managedAvailable && managedReceipt && managedReceipt->state != GraphicsRequestState::Applied
 				&& managedReceipt->state != GraphicsRequestState::Rejected && managedReceipt->state != GraphicsRequestState::Cancelled
 				&& managedReceipt->state != GraphicsRequestState::RestartRequired) return;
+			// An Applied receipt can precede the renderer's next sealed frame.
+			// Keep the command pending until its exact effective owner is consumed;
+			// the retained first panel serial is enriched without being re-labelled.
+			if(managedReceipt && managedReceipt->state == GraphicsRequestState::Applied && state && state->effective && sealed.is_null()) return;
 			const bool unsupported = action == "displayedCameraSuspend" || action == "displayedCameraRestore";
 			const bool waitingObserved = !backendAvailable && NoCameraReadModel(impl->command, state, game)
 				&& impl->authorizedProject == state->projectGeneration && !impl->authorizedTarget.is_null();
 			const auto status = unsupported || (!backendAvailable && !waitingObserved) || !managedAvailable ? "Unverified" : !impl->failure.empty() ? "Rejected" : "Observed";
 			Json panel = impl->panel;
 			if(state && state->effective) for(auto it = impl->firstUpdates.rbegin(); it != impl->firstUpdates.rend(); ++it)
-				if((*it)["effectiveRevision"] == std::to_string(state->effective->revision) && (*it)["target"] == (state->target ? Target(*state->target) : Json(nullptr)))
-				{ panel["firstPublicationUpdate"] = (*it)["panel"]; break; }
+				if(it->owner == state->effective && it->record["target"] == (state->target ? Target(*state->target) : Json(nullptr)))
+				{ panel["firstPublicationUpdate"] = it->record["panel"]; break; }
 			Json evidence{{"schemaVersion", 1}, {"fixtureId", "game-view-graphics-precedence-evidence-v1"}, {"runNonce", impl->run}, {"bootId", impl->boot},
 				{"hostType", "EditorGameView"}, {"commandId", impl->command["commandId"]}, {"caseId", impl->command.value("caseId", "")},
 				{"action", action}, {"backendAvailable", backendAvailable}, {"status", status},
@@ -342,6 +427,11 @@ namespace TerraEngine::TestSupport::EditorPrecedence
 				{"commandDisposition", unsupported ? "No production camera operator path is exposed by this bridge." : !impl->failure.empty() ? impl->failure
 					: waitingObserved ? "Real WaitingForCamera read model only; no rendered frame is claimed." : "Real popup/native owner observation"},
 				{"before", impl->before}, {"after", {{"game", Snapshot(game)}, {"preview", Preview(state)}, {"panel", panel}}}};
+			evidence["pendingPanelObservations"] = Json::array();
+			if(managedReceipt) for(const auto& row : impl->pendingUpdates)
+				if(row["requestId"] == std::to_string(managedReceipt->requestId)) evidence["pendingPanelObservations"].push_back(row);
+			evidence["pendingObservationScope"] = "Bounded actual UI samples only; absent/truncated samples do not prove the whole pending interval";
+			evidence["sceneSettings"] = scene;
 			if(previewReceipt) evidence["previewReceipt"] = Receipt(*previewReceipt);
 			if(managedReceipt) evidence["managedReceipt"] = Receipt(*managedReceipt);
 			if(waitingObserved) evidence["priorDisplayedTargetAuthorization"] = impl->authorizedTarget;

@@ -1,0 +1,2084 @@
+{
+  "caseIdentity": [
+    "host",
+    "caseId"
+  ],
+  "controlsSha256": "33706c7303a0b21d9fcb797a1944458d33f62dbc3b031b8b8f88baf9205e43ac",
+  "extentAdmissionPolicy": "Declared640x360 is an input requirement, not a current window receipt. Require the actual ordinary host target; never resample/dedicate/relabel. If unavailable, retain Unverified and agree a new pinned extent revision before native collection.",
+  "fixtureId": "water-graphics-camera-matrix-v1",
+  "hosts": [
+    "EditorGameView",
+    "ExportedRuntime"
+  ],
+  "nativeExecution": "NotStarted",
+  "requestedAttempts": 48,
+  "rows": [
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-off-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-off-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-fxaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-fxaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-smaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-smaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-cmaa2-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-cmaa2-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-msaa4-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-msaa4-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-taa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-taa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-off-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-off-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-fxaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-fxaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-smaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-smaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-cmaa2-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-cmaa2-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-msaa4-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-msaa4-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-taa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-taa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "EditorGameView",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-off-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-off-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-fxaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-fxaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-smaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-smaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-cmaa2-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-cmaa2-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-msaa4-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-msaa4-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": false,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 0,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-taa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "native-taa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        640,
+        360
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 1.0,
+        "sharpness": 0.0,
+        "upscalingMode": 0,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-off-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-off-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 0,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-fxaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-fxaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 1,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-smaa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-smaa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 2,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-cmaa2-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-cmaa2-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 3,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 1,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-msaa4-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-msaa4-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": true,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 4,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 4,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-taa-rate-off",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": false,
+      "positiveOpaqueCoarseRequired": false,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": false
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    },
+    {
+      "additionalTemporalAccumulationAllowed": false,
+      "cameraObjectId": "bd000000000000000000000000000001",
+      "capabilityRecord": null,
+      "caseId": "temporal-taa-rate-on",
+      "expectedOutcome": "Unresolved",
+      "fourSampleObligations": false,
+      "host": "ExportedRuntime",
+      "internalExtent": [
+        320,
+        180
+      ],
+      "motionRequired": true,
+      "outputExtent": [
+        640,
+        360
+      ],
+      "positiveFineWaterRequired": true,
+      "positiveOpaqueCoarseRequired": true,
+      "references": [
+        "same-mode-current-only",
+        "same-mode-settled",
+        "AAOff-same-upscale-rate"
+      ],
+      "requested": {
+        "aaMode": 5,
+        "internalScale": 0.5,
+        "sharpness": 0.0,
+        "upscalingMode": 1,
+        "vrsEnabled": true
+      },
+      "requiredRoutes": [
+        "fixed",
+        "moving",
+        "waterline-exits"
+      ],
+      "sampleCount": 1,
+      "sourceScene": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "spatialFilterCount": 0,
+      "status": "DefinitionOnly",
+      "temporalResolveCount": 1,
+      "waterObjectId": "be000000000000000000000000000001"
+    }
+  ],
+  "rowsPerHost": 24,
+  "schemaVersion": 1,
+  "status": "DefinitionOnly"
+}

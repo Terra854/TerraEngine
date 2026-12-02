@@ -1,0 +1,79 @@
+{
+  "candidatePixels": "Derive bounded grid from exact consumed camera/projection/raster before sample result; never reuse archived fixed viewport pixels",
+  "candidateWorldEdgeSites": [
+    [
+      -0.08,
+      0,
+      1.9
+    ],
+    [
+      0.08,
+      0,
+      1.9
+    ],
+    [
+      -4,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      0
+    ],
+    [
+      -0.7,
+      0,
+      0
+    ]
+  ],
+  "dryControl": {
+    "disabledScene": "Project/Assets/Scenes/GraphicsDisabled.tescene",
+    "equality": "Disabled vs no-body exact paired native RGB with same controls/pose/lighting; absence of wet receipt is not completed zero-work proof",
+    "noBodyScene": "Project/Assets/Scenes/GraphicsNoWater.tescene",
+    "work": "Actual completed no-stage/no-target/zero-dispatch primary and independent borrower retirement"
+  },
+  "fixtureId": "water-graphics-coverage-v1",
+  "foregroundObjectId": "bc000000000000000000000000000003",
+  "physicalFourSampleProof": [
+    "Actual color/depth/identity attachments4x and formats/usages",
+    "Real standard sample locations/subpixel precision or exact qualified alternative",
+    "At least one actual mixed foreground/Water pixel; known physical sample0 and all four sample records",
+    "Final color average under actual supported resolve policy",
+    "Depth/identity/motion keep coherent ordered sample0, never averaged",
+    "Motion if produced shares current/previous Water phase and camera/origin; zero confidence when owner invalid",
+    "Opaque lighting/HiZ depth independent of finalWater-visible depth"
+  ],
+  "rateProof": {
+    "opaqueEligibleObjectId": "bc000000000000000000000000000004",
+    "opaqueWorldInterior": [
+      [
+        -5,
+        2,
+        -4.3
+      ],
+      [
+        5,
+        2,
+        -4.3
+      ],
+      [
+        5,
+        4,
+        -4.3
+      ],
+      [
+        -5,
+        4,
+        -4.3
+      ]
+    ],
+    "required": "Actual positive eligible/coarse shader fragment observations on exact rate/sample pair and completed command",
+    "scopePins": "Generate new source/profile/projection/body/mesh owner mask pins before rates; do not reuse old scene hashes",
+    "waterSensitive": "Actual Water-attributed positive fine invocations, zero sensitive coarse; opaque witness cannot substitute"
+  },
+  "scene": "Project/Assets/Scenes/GraphicsWet.tescene",
+  "schemaVersion": 1,
+  "status": "DefinitionOnly",
+  "waterObjectId": "be000000000000000000000000000001"
+}

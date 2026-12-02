@@ -19,6 +19,7 @@
 #if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
 #include "Tests/Support/PostProcessing/GameViewGraphicsFixtureControls.h"
 #include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
+#include "Tests/Support/Water/WaterNativeTrace.h"
 #endif
 #include <algorithm>
 #include <array>
@@ -122,6 +123,15 @@ GameViewWindow::GameViewWindow(MainEditorSubsystem* owner)
 	m_AspectRatios.push_back({ "Stand. (4:3)", 4.0f, 3.0f, false });
 }
 
+// Closing the window ends its bounded diagnostics subscription immediately.
+// No immutable scene owner is kept solely because the popup stopped drawing.
+bool GameViewWindow::OnCloseRequested()
+{
+	RenderSystem::Instance().RequestGraphicsViewPublicationEvidence({});
+	m_GraphicsEvidenceSettings.reset();
+	return true;
+}
+
 void GameViewWindow::OnBeforeBegin()
 {
 #if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
@@ -136,8 +146,12 @@ void GameViewWindow::OnBeforeBegin()
 		std::error_code error;
 		const bool matrix = matrixRoot && std::filesystem::path(matrixRoot).is_absolute()
 			&& std::filesystem::is_directory(matrixRoot, error) && !error;
+		const auto* waterRoot = TerraEngine::TestSupport::WaterNativeTrace::OutputRoot();
+		error.clear();
+		const bool water = waterRoot && std::filesystem::path(waterRoot).is_absolute()
+			&& std::filesystem::is_directory(waterRoot, error) && !error;
 		const bool playing = RenderSystem::Instance().GetGraphicsSettingsLifecycleSnapshot().playSessionGeneration != 0;
-		if((matrix || m_EditorPrecedenceBridge || TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled()) && playing)
+		if((matrix || water || m_EditorPrecedenceBridge || TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled()) && playing)
 		{
 			// Select the actual docked tab after Play has installed its layout.
 			// An earlier focus request can be lost when the editor opens a project.
@@ -282,7 +296,8 @@ void GameViewWindow::OnGui() {
 #if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
 	const bool matrixHost = TerraEngine::TestSupport::IsGameViewGraphicsMatrixHost("EditorGameView");
 	const auto replay = TerraEngine::TestSupport::ReadGameViewGraphicsReplayPermit();
-	const bool fixedValidationExtent = matrixHost || bool(m_EditorPrecedenceBridge) || TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled();
+	const bool fixedValidationExtent = matrixHost || bool(m_EditorPrecedenceBridge) ||
+		TerraEngine::TestSupport::IsGameViewGraphicsReplayEnabled() || TerraEngine::TestSupport::WaterNativeTrace::OutputRoot();
 	const auto validationExtent = replay ? replay->outputExtent : glm::uvec2{640u, 360u};
 	if (fixedValidationExtent)
 	{
@@ -559,10 +574,27 @@ void GameViewWindow::DrawGraphicsPopup()
 		const auto previewId = m_EditorPrecedenceBridge->PreviewReceiptId(), managedId = m_EditorPrecedenceBridge->ManagedReceiptId();
 		const bool backend = renderer.GetContext() && observed && observed->effective && observed->qualifiedBackendGeneration != 0
 			&& observed->qualifiedBackendGeneration == observed->lifecycle.backendResourceGeneration && observed->effective->publishedFrameId != 0;
+		// This joins the drawn panel to retained immutable CPU owners only.
+		// Queue/fence/display proof must still come from the native recorder.
+		PanelObservationContext context;
+		if(observed && observed->effective)
+			context.sealedPublication = renderer.FindGraphicsViewPublicationEvidence(observed->effective, observed->target);
+		if(auto pending = renderer.GetPendingGraphicsSettingsResourcePreparation())
+		{
+			context.pendingSettings = std::make_shared<const GraphicsSettingsSnapshot>(std::move(pending->snapshot));
+			context.pendingReceipt = renderer.GetGraphicsSettingsReceipt(pending->requestId);
+			context.pendingBaseRevision = pending->baseRevision;
+			context.pendingIntent = std::move(pending->acceptedIntent);
+		}
+		if(const auto scene = renderer.ReadSceneViewGraphicsSettings())
+		{
+			context.sceneEffective = scene->effective; context.sceneView = scene->view; context.sceneLifecycle = scene->lifecycle;
+			context.sceneRevision = scene->revision;
+		}
 		m_EditorPrecedenceBridge->Observe(observed, renderer.GetGraphicsSettingsSnapshot(), backend, drawn,
 			open, m_EditorPrecedenceUpdateSerial, first, std::move(fields),
 			previewId ? renderer.ReadGameViewGraphicsSettingsReceipt(previewId) : std::nullopt,
-			managedId ? renderer.GetGraphicsSettingsReceipt(managedId) : std::nullopt);
+			managedId ? renderer.GetGraphicsSettingsReceipt(managedId) : std::nullopt, context);
 	};
 #endif
 	const bool openGraphics = ImGui::Button("Graphics");
@@ -572,6 +604,20 @@ void GameViewWindow::DrawGraphicsPopup()
 #endif
 		) ImGui::OpenPopup("GameViewGraphics");
 	const bool popupOpen=ImGui::IsPopupOpen("GameViewGraphics");
+	// Subscribe only while this diagnostics popup (or its opt-in test observer)
+	// needs an exact settings-to-publication association. Closed ordinary UI
+	// releases the bounded retained roots instead of keeping world data alive.
+	const auto observedSettings = renderer.ReadGameViewGraphicsSettings();
+	bool retainPublication = popupOpen;
+#if defined(TERRAENGINE_EDITOR_PRECEDENCE_VALIDATION)
+	retainPublication = retainPublication || bool(m_EditorPrecedenceBridge);
+#endif
+	const auto evidenceSettings = retainPublication && observedSettings ? observedSettings->effective : nullptr;
+	if(m_GraphicsEvidenceSettings.lock() != evidenceSettings)
+	{
+		renderer.RequestGraphicsViewPublicationEvidence(evidenceSettings);
+		m_GraphicsEvidenceSettings = evidenceSettings;
+	}
 	// Consume the dismissing click too, even when ImGui closed the popup at
 	// frame start; that click must never activate gameplay beneath the panel.
 	m_GraphicsPointerBlocked=m_GraphicsPopupWasOpen || popupOpen;
@@ -736,6 +782,10 @@ void GameViewWindow::DrawGraphicsPopup()
 	const std::array<GraphicsValue,2> upscaling{0u,1u}, switches{false,true};
 	ImGui::Separator();
 	drawChoice(GraphicsSettingId::UpscalingMode,"Upscaling",upscaling);
+	// Scale is coupled to upscaling, but its accepted value and source must
+	// remain visible when C# changes it independently of the option selector.
+	ImGui::TextUnformatted("Internal resolution scale");
+	drawSource(GraphicsSettingId::InternalResolutionScale);
 	drawChoice(GraphicsSettingId::AntiAliasingMode,"Anti-Aliasing",aa);
 	drawChoice(GraphicsSettingId::VariableRateShading,"Variable Rate Shading",switches);
 

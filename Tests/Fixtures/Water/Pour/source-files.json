@@ -1,0 +1,262 @@
+{
+  "files": [
+    {
+      "bytes": 2753,
+      "path": "collider-reference.json",
+      "sha256": "2bea2334f4139906f2da1d6ddb33cab3abfe1e7871f8e9b45d8c2284a49d183d"
+    },
+    {
+      "bytes": 5927,
+      "path": "contact-marks.json",
+      "sha256": "2aeba7498636c8914cd3f260bd8830177d64b10f0111d52e9528b2dffcd2c899"
+    },
+    {
+      "bytes": 5550,
+      "path": "fixture-manifest.json",
+      "sha256": "c69cd1e97d01f07a78ea9d650e9a81c61524d727a93298dd259f412eb560df96"
+    },
+    {
+      "bytes": 2579,
+      "path": "lifecycle-protocol.json",
+      "sha256": "8d9517f546f96229a456e304dbf3c95efb3ae85d5b90d87fa75f7eb0f5f80fe6"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial0.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial0.tmat.meta",
+      "sha256": "5a70d1fc60271a7677d37e2c7c526546d3fb9833295336b586cff5043063c308"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial1.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial1.tmat.meta",
+      "sha256": "5825bdacd5e5913605b7d624ba949e73e953c3562a8b50651768a96fe9c459f0"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial2.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial2.tmat.meta",
+      "sha256": "80595348907c774806784f96442f22c7c24ac77f52bd226f46ed9e3f1b780d9f"
+    },
+    {
+      "bytes": 100,
+      "path": "project/Assets/PoolMaterial3.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+    },
+    {
+      "bytes": 204,
+      "path": "project/Assets/PoolMaterial3.tmat.meta",
+      "sha256": "b2b82b8702672322a9da23c6ee3892304b626860cfbdb1f6fd840f4df197c7c2"
+    },
+    {
+      "bytes": 474,
+      "path": "project/Assets/PoolUnitBox.obj",
+      "sha256": "d12ba71749be0e784995c7dbfd3ec8f791f1b2a62df0a42ac7b3dd4ac344a8f2"
+    },
+    {
+      "bytes": 195,
+      "path": "project/Assets/PoolUnitBox.obj.meta",
+      "sha256": "97784952615b880d5ff34564779b2e1f8e19ec8600e119b64127e0b9543d5fbf"
+    },
+    {
+      "bytes": 48795,
+      "path": "project/Assets/Scenes/PourBlockedBeforeWater.tescene",
+      "sha256": "cc350ce572d89f5348ae3333c4037a04395bd1d3279fac5b46738d360f7c4c87"
+    },
+    {
+      "bytes": 48787,
+      "path": "project/Assets/Scenes/PourCutoutMiss.tescene",
+      "sha256": "f91ab9a8c830366942b5642e714657362639cc622fb2ce083c7f2a33ebaacc73"
+    },
+    {
+      "bytes": 48793,
+      "path": "project/Assets/Scenes/PourDisabledReceiver.tescene",
+      "sha256": "ada9b37f63cb5f5853bac7b886c40f53a930d67061e638c6166a5677fe106c17"
+    },
+    {
+      "bytes": 48792,
+      "path": "project/Assets/Scenes/PourDryGroundMiss.tescene",
+      "sha256": "a21349569c40bd2979d19e6f8640eb1e02eb1fbdc0b3d280b04357be8a6b6dda"
+    },
+    {
+      "bytes": 48795,
+      "path": "project/Assets/Scenes/PourFixed1.tescene",
+      "sha256": "f7c0af4ccae6908c619359761a1d46ce11185580c716896fae92fb3dc1225174"
+    },
+    {
+      "bytes": 48793,
+      "path": "project/Assets/Scenes/PourFixed2.tescene",
+      "sha256": "2d2c68bf092e138928c3a57567cadd97d63dd6edf6e64fde6dccce4c37706802"
+    },
+    {
+      "bytes": 48793,
+      "path": "project/Assets/Scenes/PourFixed3.tescene",
+      "sha256": "9f7448783ada08c472d2413d6060374c658424ce7edf0dc1c6e2ca640c1f2e98"
+    },
+    {
+      "bytes": 48791,
+      "path": "project/Assets/Scenes/PourFixed4.tescene",
+      "sha256": "1972e9fa37d6c5a6a252730dd5ab94a8abc8eefea8a46bd23ada21e480c393a1"
+    },
+    {
+      "bytes": 48791,
+      "path": "project/Assets/Scenes/PourFixed5.tescene",
+      "sha256": "f2abb94a5bddedaab13ab7b64f4b9f39d9d29eb029076cff23be3c7fd1e09b49"
+    },
+    {
+      "bytes": 48796,
+      "path": "project/Assets/Scenes/PourSourceDisabled.tescene",
+      "sha256": "9eab9c6a4291674c91e44eca6c14c9a7f96f672a112df7631a312ce284de3751"
+    },
+    {
+      "bytes": 48792,
+      "path": "project/Assets/Scenes/PourStopReopen.tescene",
+      "sha256": "865fca5cc51d4e1885bbaa72a1fe4dad70467db1ba3ba57f71264bb3b5e4eac7"
+    },
+    {
+      "bytes": 48894,
+      "path": "project/Assets/Scenes/PourTipped1.tescene",
+      "sha256": "93e7326ec0d895d5b03a6bdf8dd7bb78128fadcba33d1d9e332e8b62c44a022d"
+    },
+    {
+      "bytes": 48892,
+      "path": "project/Assets/Scenes/PourTipped2.tescene",
+      "sha256": "dd85f1f8acfda527d09c212629890e84fb9d3b577e08fc2ac9aa57b1e58bd95b"
+    },
+    {
+      "bytes": 48894,
+      "path": "project/Assets/Scenes/PourTipped3.tescene",
+      "sha256": "27fa90c4eebbd1127a921af322ff781db3d232611ac00f4558b651d0631f1adf"
+    },
+    {
+      "bytes": 48890,
+      "path": "project/Assets/Scenes/PourTipped4.tescene",
+      "sha256": "7060798028d159f98b01e1abf1854fb1e3354af945431025cb0801e44724d73c"
+    },
+    {
+      "bytes": 48894,
+      "path": "project/Assets/Scenes/PourTipped5.tescene",
+      "sha256": "2ec2e65f7d6590d2b244f11870f4d77194fce13e47726e84dd38906522bba17b"
+    },
+    {
+      "bytes": 505,
+      "path": "project/BuildProfiles/PourBlockedBeforeWater.json",
+      "sha256": "8297ce686c910f909c7dfdc5db39d151421896ad8f1fd7bfc85d2202cffb9e96"
+    },
+    {
+      "bytes": 473,
+      "path": "project/BuildProfiles/PourCutoutMiss.json",
+      "sha256": "7d4d3b359c1656ef30fe9323c955034d4b1f63f0c1e702474c699bbb5a16804b"
+    },
+    {
+      "bytes": 497,
+      "path": "project/BuildProfiles/PourDisabledReceiver.json",
+      "sha256": "0164093d5df75c66beb99b36da0be3ee9ab2e59ba46781931baf030e5df00906"
+    },
+    {
+      "bytes": 485,
+      "path": "project/BuildProfiles/PourDryGroundMiss.json",
+      "sha256": "90730f4fc827241192b740b01dd373cdf254d8f7578a622ee9af2c4826fd0e1d"
+    },
+    {
+      "bytes": 457,
+      "path": "project/BuildProfiles/PourFixed1.json",
+      "sha256": "fc0607ca6379cdd7450e2ca6fadeeea1f52df6da4f74ff576047bed94cd78518"
+    },
+    {
+      "bytes": 457,
+      "path": "project/BuildProfiles/PourFixed2.json",
+      "sha256": "e2a68a842f87c09dffdd0e9d11f375fd7fdbf22903ef8f1d60d3be38d8fb9796"
+    },
+    {
+      "bytes": 457,
+      "path": "project/BuildProfiles/PourFixed3.json",
+      "sha256": "b9e90db6c0e93bb08e21a9b8c5a3d997bac276d4f8a4b423fa73ed1f54bdb141"
+    },
+    {
+      "bytes": 457,
+      "path": "project/BuildProfiles/PourFixed4.json",
+      "sha256": "6db666c6142af10692bac3811520730d01457b48411211a5dbf47ec02cd00c58"
+    },
+    {
+      "bytes": 457,
+      "path": "project/BuildProfiles/PourFixed5.json",
+      "sha256": "18c609ad105c0011e64f1274805c52133398fee44b73454437e4a8201e8fed66"
+    },
+    {
+      "bytes": 489,
+      "path": "project/BuildProfiles/PourSourceDisabled.json",
+      "sha256": "c1e794fa6ac28c64433b791dfbf290e5876734d8112f7a31d1e0632ad70686c8"
+    },
+    {
+      "bytes": 473,
+      "path": "project/BuildProfiles/PourStopReopen.json",
+      "sha256": "6f8480b31b7faa910c27b8ae05ebdc637d9f59098bc2086d106bbb0ed97a1fcd"
+    },
+    {
+      "bytes": 461,
+      "path": "project/BuildProfiles/PourTipped1.json",
+      "sha256": "0344daf090235246e3a281dc46a04924f50a1dff9933581931dbdd54d18ebfa0"
+    },
+    {
+      "bytes": 461,
+      "path": "project/BuildProfiles/PourTipped2.json",
+      "sha256": "a4ef7f7191d7e827b97dea47cc2b21ec427542dc76490c8c0ab76dd3d29c4e32"
+    },
+    {
+      "bytes": 461,
+      "path": "project/BuildProfiles/PourTipped3.json",
+      "sha256": "7e67e4738d0f92bcc7486f0d173e575bfd436d4c7f34bba3af2ac39639d930bb"
+    },
+    {
+      "bytes": 461,
+      "path": "project/BuildProfiles/PourTipped4.json",
+      "sha256": "6cc9ffce08de9c018aae28261d219695d1330080eea820ad28f9b0f10dbcda9d"
+    },
+    {
+      "bytes": 461,
+      "path": "project/BuildProfiles/PourTipped5.json",
+      "sha256": "57d5e4467c9854a81bf13ae43037502e84bcc2ef92e3f057f3dc95f8eb3bd958"
+    },
+    {
+      "bytes": 159,
+      "path": "project/game.json",
+      "sha256": "0d95562a0a241bd4423c41e802ad9227af4359eb73ce677b061f3d7b62c7658d"
+    },
+    {
+      "bytes": 59,
+      "path": "project/ProjectSettings/ProjectSettings.terra",
+      "sha256": "ff43352ce6f59b13e18e01d783acdb4f733c79de1a9a9114b9ce7bf17dd943e2"
+    },
+    {
+      "bytes": 4119,
+      "path": "README.md",
+      "sha256": "528779a42094c1a1d225cc1c4c2d8d8381c2c24155ce6d5309748e9713baa083"
+    },
+    {
+      "bytes": 39650,
+      "path": "source-recipe.json",
+      "sha256": "bbbd29cd26c1ce43569204e614165c882160df878a03017d90e47379ce9fcaa6"
+    },
+    {
+      "bytes": 378,
+      "path": "unverified-result-template.json",
+      "sha256": "deeea3ab2f092bc7d2d9cbd456489dadb48677ece3e18df7586da22d64bcedbd"
+    }
+  ],
+  "fixtureId": "water-pour-source-original-v1",
+  "schemaVersion": 1,
+  "scope": "Authored source only; no runtime observations, imports or cooked assets"
+}

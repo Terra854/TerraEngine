@@ -1,0 +1,63 @@
+{
+  "actualAdvertisedModes": null,
+  "advertisedModeDiscovery": {
+    "field": "spatialModeMask",
+    "freezeAdvertisedSetBeforeRun": true,
+    "lifecycleAndViewMustMatch": true,
+    "missingDiscovery": "Unverified, never assume all six or silently skip required advertised modes",
+    "operation": "scene_view.graphics.get"
+  },
+  "candidateModes": [
+    {
+      "aaMode": 0,
+      "label": "off",
+      "sampleCount": 1
+    },
+    {
+      "aaMode": 1,
+      "label": "fxaa",
+      "sampleCount": 1
+    },
+    {
+      "aaMode": 2,
+      "label": "smaa",
+      "sampleCount": 1
+    },
+    {
+      "aaMode": 3,
+      "label": "cmaa2",
+      "sampleCount": 1
+    },
+    {
+      "aaMode": 4,
+      "label": "msaa4",
+      "sampleCount": 4
+    },
+    {
+      "aaMode": 5,
+      "label": "taa",
+      "sampleCount": 1
+    }
+  ],
+  "fixtureId": "water-graphics-scene-aa-v1",
+  "host": "SceneView",
+  "nativeExecution": "NotStarted",
+  "requiredPerAdvertisedMode": {
+    "cameraRoute": "waterline-exits30seconds",
+    "graphicsRequestIds": [
+      64
+    ],
+    "nativeExtent": "Scene actual target extent; no independent upscale/VRS setting requested",
+    "pickCount": 20,
+    "pickManifest": "selection-sweep.json",
+    "requiredChecks": [
+      "No missing surfaces/unintended underwater transitions",
+      "Exact body/foreground/dry-hole pick owner for every point",
+      "Actual native AA/sample/extent and epoch/target lifetime",
+      "Scene raster/extent remain independent of Game/Export changes"
+    ]
+  },
+  "schemaVersion": 1,
+  "scope": "Independent Scene owner; never reuse Game capability or typed camera receipt",
+  "status": "DefinitionOnly"
+}

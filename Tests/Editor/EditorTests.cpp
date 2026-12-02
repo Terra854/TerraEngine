@@ -5,6 +5,9 @@
 
 namespace TerraEngine::EditorTests {
 	void RegisterEditorTransactionReceiptBatchTests(TestRegistry& registry);
+	void RegisterWaterPoolAuthoringTests(TestRegistry& registry);
+	void RegisterWaterGraphicsSettingsTests(TestRegistry& registry);
+	void RegisterWaterSourceInteractionAuthoringTests(TestRegistry& registry);
 #ifdef TERRAENGINE_HAS_CONTENT_ARCHIVE_SAFETY_TESTS
 	// Conditional registration keeps staged source integration honest: a new
 	// acceptance group cannot silently succeed before its cases are linked.
@@ -288,6 +291,9 @@ namespace TerraEngine::EditorTests {
 int main() {
 	TerraEngine::EditorTests::TestRegistry registry;
 	TerraEngine::EditorTests::RegisterEditorTransactionReceiptBatchTests(registry);
+	TerraEngine::EditorTests::RegisterWaterPoolAuthoringTests(registry);
+	TerraEngine::EditorTests::RegisterWaterGraphicsSettingsTests(registry);
+	TerraEngine::EditorTests::RegisterWaterSourceInteractionAuthoringTests(registry);
 #ifdef TERRAENGINE_HAS_CONTENT_ARCHIVE_SAFETY_TESTS
 	TerraEngine::EditorTests::RegisterContentArchiveSafetyTests(registry);
 #endif

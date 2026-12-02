@@ -1,0 +1,637 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "Original Plunge Pool Acceptance Disabled Reference",
+  "objects": [
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000a",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              2.4,
+              0.2,
+              3.4
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              -1.6,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                -1.6,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              2.4,
+              0.2,
+              3.4
+            ]
+          }
+        }
+      },
+      "name": "PlungeFloor",
+      "uuid": "c40000000000000000000000000003e9"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              2.2,
+              1.7,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              -0.65,
+              -1.6
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                -0.65,
+                -1.6
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              2.2,
+              1.7,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "PlungeWall0",
+      "uuid": "c40000000000000000000000000003ea"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              1.7,
+              3.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              1.1,
+              -0.65,
+              0.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                1.1,
+                -0.65,
+                0.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              1.7,
+              3.2
+            ]
+          }
+        }
+      },
+      "name": "PlungeWall1",
+      "uuid": "c40000000000000000000000000003eb"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              2.2,
+              1.7,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              -0.65,
+              1.6
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                -0.65,
+                1.6
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              2.2,
+              1.7,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "PlungeWall2",
+      "uuid": "c40000000000000000000000000003ec"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              1.7,
+              3.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -1.1,
+              -0.65,
+              0.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -1.1,
+                -0.65,
+                0.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              1.7,
+              3.2
+            ]
+          }
+        }
+      },
+      "name": "PlungeWall3",
+      "uuid": "c40000000000000000000000000003ed"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.0,
+              0.6,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.3,
+              -1.2000000000000002
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.3,
+                -1.2000000000000002
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.0,
+              0.6,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "OpaqueForegroundReference",
+      "uuid": "c40000000000000000000000000003ee"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.03,
+              0.75
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -0.5,
+              -1.485,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -0.5,
+                -1.485,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.03,
+              0.75
+            ]
+          }
+        }
+      },
+      "name": "SubmergedContrast-0.25",
+      "uuid": "c40000000000000000000000000003ef"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.03,
+              0.75
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.5,
+              -1.485,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.5,
+                -1.485,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.03,
+              0.75
+            ]
+          }
+        }
+      },
+      "name": "SubmergedContrast0.25",
+      "uuid": "c40000000000000000000000000003f0"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.3,
+              3,
+              0.3
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              1.7,
+              1.5,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                1.7,
+                1.5,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.3,
+              3,
+              0.3
+            ]
+          }
+        }
+      },
+      "name": "ReflectionReferencePost",
+      "uuid": "c40000000000000000000000000003f1"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 200,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 60
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              1.6875,
+              3.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                1.6875,
+                3.0
+              ]
+            },
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "PlungeCamera",
+      "uuid": "c3000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": false,
+          "boundary": {
+            "bottomDepthMetres": 1.5,
+            "cutouts": [],
+            "outer": [],
+            "poolSizeMetres": [
+              2.0,
+              3.0
+            ],
+            "waterlineMetres": 0.0,
+            "yawRadians": 0.0
+          },
+          "preset": 0,
+          "priority": 0,
+          "schemaVersion": 1
+        }
+      },
+      "name": "PlungeWater",
+      "uuid": "c2000000000000000000000000000001"
+    }
+  ]
+}

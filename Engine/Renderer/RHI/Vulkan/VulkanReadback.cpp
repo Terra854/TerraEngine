@@ -259,8 +259,10 @@ TerraEngine::Renderer::RenderCaptureResult VulkanContext::ReadbackCapture(const 
 			if(request.imageStage == RenderCaptureImageStage::Raw
 				|| request.imageStage == RenderCaptureImageStage::Processed)
 			{
-				const auto& image = request.imageStage == RenderCaptureImageStage::Raw
-					? bundle->sceneColor : bundle->processing[bundle->passes->finalProcessingImage];
+				const auto* selectedImage = request.imageStage == RenderCaptureImageStage::Raw
+					? &bundle->sceneColor : TerraEngine::Renderer::Vulkan::ReadPostProcessProcessedImage(*bundle);
+				if(!selectedImage) continue;
+				const auto& image = *selectedImage;
 				sourceImage = image.image;
 				sourceFormat = image.format;
 				sourceLayout = image.layout;

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "status": "Unverified",
+  "nativeResults": null,
+  "liveAuthoringLimits": {
+    "samplePointsMaximum": 256,
+    "sampleLocalCoordinateMaximumMetres": 1000000,
+    "maxBodyLinearVelocity": 128,
+    "maxBodyAngularVelocity": 100,
+    "physicsMaxSubsteps": 4,
+    "waterLogicalTicksCapacity": 8,
+    "waterConsumerCapacity": 32,
+    "waterParticipantCapacity": 256,
+    "waterForceTermCapacity": 2048
+  },
+  "noLiveSerializedControls": [
+    "displacedVolume",
+    "density",
+    "buoyancyCoefficient",
+    "dragCoefficient",
+    "maximumPointForce",
+    "hysteresis",
+    "maximumSweepIntervals"
+  ],
+  "pendingNativeGates": [
+    "WaterSystem currently passes empty actor/source lists to PrepareWaterRuntimeOwner",
+    "WaterRuntimeKernel::CreateObserver returns null; needsForces rejects NotReady",
+    "actual provider continuous-trajectory authority unavailable",
+    "same-substep source-level contact transition reduction and visual mark publication unverified"
+  ],
+  "motionPolicy": {
+    "dynamic": [
+      "float-still",
+      "drift-river",
+      "dive-force-release-slow",
+      "dive-force-release-fast"
+    ],
+    "dynamicAfterRelease": "No prescribed pose or per-tick velocity correction; must measure actual completed provider states",
+    "kinematic": "Contact-only actual deferred SetKinematicTarget intents; Water forces unsupported for non-dynamic bodies",
+    "animatedOrSceneTransformOnly": "Not a qualified rigid-provider path; cannot assert swept contact from scene endpoint transforms"
+  },
+  "physicalFixtureIntent": {
+    "actorMassKilograms": 1,
+    "boxHalfExtentsMetres": [
+      0.05,
+      0.1,
+      0.05
+    ],
+    "boxVolumeCubicMetres": 0.002,
+    "representedFluidVolumeControlAuthored": false,
+    "note": "Geometry and mass do not authorize or configure the not-yet-live represented-volume/drag law."
+  }
+}

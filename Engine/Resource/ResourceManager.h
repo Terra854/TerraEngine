@@ -38,6 +38,7 @@
 #include "Scene/SpatialBounds.h"
 #include "ThreadPool/ThreadPool.h"
 #include "Utilities/UUID.h"
+#include "Water/WaterShoreDepthRequest.h"
 
 // Forward declarations keep this header lightweight and avoid forcing every
 // includer to pull the binary format structs; the concrete loaders include
@@ -101,7 +102,9 @@ enum class AssetType : std::uint32_t {
 	PostProcessProfile = 15U,
 	PostProcessEffect = 16U,
 	// An individual compiled stage is distinct from a shader collection.
-	PostProcessShaderStage = 17U
+	PostProcessShaderStage = 17U,
+	// Stable address for a checked native Water depth field.
+	WaterShoreDepth = 18U
 };
 
 constexpr bool IsAnimationAssetType(AssetType type) noexcept
@@ -712,6 +715,10 @@ public:
 	// central GUID registry to resolve a cooked/material asset without a path in
 	// scene data. The returned path is the exact registered runtime artifact.
 	std::filesystem::path GetRegisteredAssetPath(const TerraEngine::UUID& id, AssetType type) const;
+	// Capture the actual registered content owner at the protected Water
+	// boundary. A worker may read that immutable path/mount receipt later.
+	[[nodiscard]] std::optional<TerraEngine::Water::WaterShoreDepthRequest>
+		CaptureWaterShoreDepth(const TerraEngine::UUID& id) const;
 	// Navigation companions use a separate typed registry because they are
 	// checked CPU geometry attached directly to an eligible mesh/collider asset,
 	// not renderer state or authored navigation-source metadata. Logical mounted
@@ -1444,6 +1451,9 @@ private:
 
 
 	AssetPathRegistry physicsMaterialPaths;
+	// The main publication gate protects paths and monotone stamps together.
+	std::unordered_map<TerraEngine::UUID, std::pair<std::filesystem::path, std::uint64_t>> waterShoreDepthPaths;
+	std::uint64_t nextWaterShoreDepthGeneration = 1u;
 	AssetPathRegistry cookedColliderPaths;
 	// Audio uses shared immutable generations rather than raw cache pointers:
 	// provider packets can retain a generation past a protected reload boundary.

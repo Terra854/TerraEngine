@@ -1,0 +1,16 @@
+# Keep the original Wavefront fixture inputs and their stable asset IDs.
+!/EarlyRendererProbe/Project/Assets/*.obj
+!/EarlyRendererProbe/Project/Assets/*.meta
+!/Pool/project/Assets/*.obj
+!/Pool/project/Assets/*.meta
+!/Graphics/Project/Assets/*.obj
+!/Graphics/Project/Assets/*.meta
+!/Graphics/coverage-and-dry.json
+!/Pour/project/Assets/*.obj
+!/Pour/project/Assets/*.meta
+!/Coast/project/Assets/*.obj
+!/Coast/project/Assets/*.meta
+!/CoastWaveScenes/project/Assets/*.obj
+!/CoastWaveScenes/project/Assets/*.meta
+!/Interaction/project/Assets/*.obj
+!/Interaction/project/Assets/*.meta

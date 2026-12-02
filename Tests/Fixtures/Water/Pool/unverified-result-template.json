@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "fixtureFamily": "water-pool-behavior-evidence-v1",
+  "fixtureId": "pool-plunge",
+  "status": "Unverified",
+  "runNonce": "replace-on-real-run",
+  "host": "SceneView",
+  "adapter": null,
+  "installation": null,
+  "frames": [],
+  "samples": [],
+  "events": [],
+  "checks": [
+    {
+      "id": "author-place-fit-save",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    },
+    {
+      "id": "dimensions-persistence-export",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    },
+    {
+      "id": "boundary-and-volume",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    },
+    {
+      "id": "native-camera-route",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    },
+    {
+      "id": "pick20-and-undo",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    },
+    {
+      "id": "still30",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    },
+    {
+      "id": "disturbance-reflection-settle",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    },
+    {
+      "id": "depth-normal-parity",
+      "status": "Unverified",
+      "reason": "No actual native/human evidence collected",
+      "evidence": []
+    }
+  ]
+}

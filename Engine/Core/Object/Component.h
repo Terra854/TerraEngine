@@ -211,6 +211,12 @@ struct ComponentAccessFunctions
 		std::string_view, const TerraEngine::Reflection::Variant&, std::string&)> prepareDetachedProperty;
 	std::function<std::shared_ptr<PreparedComponentValue>(const PreparedComponentValue&,
 		std::string_view, std::string&)> prepareDetachedScriptBinding;
+	// Optional whole-candidate check runs after the ordered detached edits.
+	// Components without this opt-in keep their existing preparation cost.
+	std::function<bool(const PreparedComponentValue&, std::string&)> validatePrepared;
+	// Optional authored-only comparison for immutable expected-value read rows.
+	// It performs no setters, geometry preparation or live-state notification.
+	std::function<bool(const PreparedComponentValue&, const PreparedComponentValue&)> matchesPrepared;
 	// Declarations are copied during component type registration. The editor can
 	// publish them later without naming this component in a central dispatcher.
 	std::vector<ComponentAutomationDeclaration> automationDeclarations;
@@ -275,6 +281,24 @@ void RegisterComponentAccess(const std::string& name)
 		&& std::is_nothrow_move_assignable_v<ComponentType>
 		&& std::is_nothrow_destructible_v<ComponentType>) {
 		if (optedIn) {
+			if constexpr (requires(const ComponentType& candidate, std::string& reason) {
+				ComponentType::ValidateCompleteAuthored(candidate, reason);
+			}) {
+				functions.validatePrepared = [](const PreparedComponentValue& prepared, std::string& reason) {
+					const auto* typed = dynamic_cast<const TypedPreparedComponentValue<ComponentType>*>(&prepared);
+					if (!typed) { reason = "Complete authored candidate type mismatch."; return false; }
+					return ComponentType::ValidateCompleteAuthored(typed->value, reason);
+				};
+			}
+			if constexpr (requires(const ComponentType& a, const ComponentType& b) {
+				{ ComponentType::MatchesAuthoredValues(a, b) } noexcept -> std::same_as<bool>;
+			}) {
+				functions.matchesPrepared = [](const PreparedComponentValue& expected, const PreparedComponentValue& current) {
+					const auto* a = dynamic_cast<const TypedPreparedComponentValue<ComponentType>*>(&expected);
+					const auto* b = dynamic_cast<const TypedPreparedComponentValue<ComponentType>*>(&current);
+					return a && b && ComponentType::MatchesAuthoredValues(a->value, b->value);
+				};
+			}
 			functions.capturePrepared = [](entt::registry& registry, entt::entity entity) {
 				const auto& source = registry.get<ComponentType>(entity);
 				auto lock = source.acquireReadLock();

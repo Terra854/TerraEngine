@@ -91,11 +91,12 @@ namespace TerraEngine::Renderer::Vulkan
 			|| (request.targets->samples!=VK_SAMPLE_COUNT_1_BIT && request.targets->samples!=VK_SAMPLE_COUNT_4_BIT)
 			|| (request.targets->samples==VK_SAMPLE_COUNT_4_BIT && (!request.targets->sourceDepthOwner
 				|| !request.targets->sampleZeroPipeline || !request.targets->rasterTotalMotion.image))
-			|| !request.setLayouts[0] || !request.setLayouts[1] || !request.setLayouts[2]
+			|| (request.setLayoutCount != 2u && request.setLayoutCount != 3u)
+			|| !request.setLayouts[0] || !request.setLayouts[1] || (request.setLayoutCount == 3u && !request.setLayouts[2])
 			|| (request.cullMode & ~VkCullModeFlags(VK_CULL_MODE_FRONT_AND_BACK))
 			|| (request.frontFace != VK_FRONT_FACE_CLOCKWISE && request.frontFace != VK_FRONT_FACE_COUNTER_CLOCKWISE))
 		{
-			reason = "Motion pipeline requires exact live targets, three layouts, and valid source raster state.";
+			reason = "Motion pipeline requires exact live targets, matching immutable layouts, and valid source raster state.";
 			return {};
 		}
 		// Both shipping geometry variants are mesh shaders. Validate the
@@ -109,7 +110,7 @@ namespace TerraEngine::Renderer::Vulkan
 		result->device = device;
 		result->targets = request.targets;
 		VkPipelineLayoutCreateInfo layout{ VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO };
-		layout.setLayoutCount = static_cast<std::uint32_t>(request.setLayouts.size());
+		layout.setLayoutCount = request.setLayoutCount;
 		layout.pSetLayouts = request.setLayouts.data();
 		layout.pushConstantRangeCount = static_cast<std::uint32_t>(request.pushConstants.size());
 		layout.pPushConstantRanges = request.pushConstants.data();

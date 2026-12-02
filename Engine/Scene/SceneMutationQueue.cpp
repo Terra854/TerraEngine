@@ -346,6 +346,9 @@ namespace TerraEngine::Scene {
 
 	void SceneMutationQueue::EnqueueTransaction(Transaction transaction)
 	{
+		// Only the owned receiver ingress may use this namespace. Ordinary managed
+		// JSON cannot forge a producer request ID and consume its terminal result.
+		if(transaction.id.starts_with("managed-request/"))throw std::invalid_argument("Managed owned transaction namespace is reserved.");
 		std::scoped_lock lock(requestsMutex);
 		if (transaction.id.empty())
 		{
@@ -354,6 +357,33 @@ namespace TerraEngine::Scene {
 		transactions.push_back(std::move(transaction));
 	}
 
+	bool SceneMutationQueue::EnqueueManagedTransaction(Transaction transaction,std::shared_ptr<ManagedTransactionResultReceiver> receiver)
+	{
+		if(!receiver||!transaction.id.starts_with("managed-request/")||transaction.origin!=TransactionOrigin::ManagedCallback||transaction.originName.empty()||transaction.id.empty()||transaction.mode!=TransactionMode::Commit)return false;
+		static_assert(std::is_nothrow_move_constructible_v<Transaction>);
+		ManagedResultEntry entry{transaction.id,transaction.originName,std::move(receiver)};
+		std::scoped_lock lock(requestsMutex);
+		if(managedResults.size()>=256||std::any_of(managedResults.begin(),managedResults.end(),[&](const auto& row){return row.transactionId==entry.transactionId;}))return false;
+		// Both reserves can fail without changing queue membership. Moving each
+		// fully built row afterward cannot allocate its strings/owned payload.
+		transactions.reserve(transactions.size()+1);managedResults.reserve(managedResults.size()+1);
+		managedResults.push_back(std::move(entry));transactions.push_back(std::move(transaction));return true;
+	}
+	void SceneMutationQueue::RetainManagedTransactionReceipt(const Transaction& transaction,const TransactionResult& result) noexcept
+	{
+		if(transaction.origin!=TransactionOrigin::ManagedCallback||result.transactionId!=transaction.id||result.status==TransactionStatus::Pending)return;
+		const auto found=std::find_if(managedResults.begin(),managedResults.end(),[&](const auto& entry){return entry.transactionId==transaction.id&&entry.producer==transaction.originName;});
+		if(found==managedResults.end())return;
+		// Receiver locks only its preallocated slot. It must not acquire its
+		// producer store lock or reenter this queue while requestsMutex is held.
+		found->receiver->Observe(result);managedResults.erase(found);
+	}
+	void SceneMutationQueue::CancelManagedTransactionReceipt(const Transaction& transaction) noexcept
+	{
+		if(transaction.origin!=TransactionOrigin::ManagedCallback)return;
+		const auto found=std::find_if(managedResults.begin(),managedResults.end(),[&](const auto& entry){return entry.transactionId==transaction.id&&entry.producer==transaction.originName;});
+		if(found!=managedResults.end()){found->receiver->Cancel(found->transactionId);managedResults.erase(found);}
+	}
 	void SceneMutationQueue::EnqueuePublicationGroup(TransactionPublicationGroup group)
 	{
 		std::scoped_lock lock(requestsMutex);
@@ -607,8 +637,10 @@ namespace TerraEngine::Scene {
 		completedPublicationGroupResults.reserve(completedPublicationGroupResults.size() + publicationGroups.size());
 		completedNavigationSourceMutationReceipts.reserve(completedNavigationSourceMutationReceipts.size() + navigationSourceMutationIntents.size());
 		for (auto& transaction : transactions) {
+			CancelManagedTransactionReceipt(transaction);
 			auto result = CanceledExecutionResult(transaction);
 			RetainAutomationTransactionReceipt(transaction, result);
+			RetainManagedTransactionReceipt(transaction,result);
 			AccumulateTransactionDiagnostics(transactionDiagnostics, transaction, result);
 			SettleProducerReceipts(result, navigationSourceMutationIntents, completedNavigationSourceMutationReceipts, nextNavigationSourceChangeSequence);
 			if (transaction.origin == TransactionOrigin::Editor && (!transaction.undoGroupName.empty() || transaction.originName == "UndoRedoReplay"))
@@ -645,6 +677,10 @@ namespace TerraEngine::Scene {
 	void SceneMutationQueue::Clear()
 	{
 		std::scoped_lock lock(requestsMutex);
+		// Clear is a protected queue boundary, not a silent disappearance of
+		// admitted managed requests. Fixed-size receiver cancellation cannot allocate.
+		for(auto& entry:managedResults)entry.receiver->Cancel(entry.transactionId);
+		managedResults.clear();
 		requests.clear();
 		workerBuffers.clear();
 		transactions.clear();
@@ -836,6 +872,7 @@ namespace TerraEngine::Scene {
 								? "Typed spatial envelope was rejected before generic cohort publication." : preflight.message;
 							else {
 								generic.readSet.objects.insert(generic.readSet.objects.end(), request.typedSpatialTransaction->readSet.objects.begin(), request.typedSpatialTransaction->readSet.objects.end());
+								generic.readSet.componentValues.insert(generic.readSet.componentValues.end(), request.typedSpatialTransaction->readSet.componentValues.begin(), request.typedSpatialTransaction->readSet.componentValues.end());
 								generic.writeSet.operations.insert(generic.writeSet.operations.end(), request.typedSpatialTransaction->writeSet.operations.begin(), request.typedSpatialTransaction->writeSet.operations.end());
 							}
 						}
@@ -1112,8 +1149,10 @@ namespace TerraEngine::Scene {
 		}
 		auto retain = [&](std::size_t index, TransactionResult result, bool producerSettlement) {
 			std::scoped_lock lock(requestsMutex);
+			RetainManagedTransactionReceipt(pending[index],result);
 			AccumulateTransactionDiagnostics(transactionDiagnostics, pending[index], result);
 			RetainAutomationTransactionReceipt(pending[index], result);
+
 			if (producerSettlement) SettleProducerReceipts(result, navigationSourceMutationIntents,
 				completedNavigationSourceMutationReceipts, nextNavigationSourceChangeSequence);
 			if (pending[index].origin == TransactionOrigin::Editor
@@ -1130,6 +1169,7 @@ namespace TerraEngine::Scene {
 				// terminally cancel the detached remainder before propagating failure.
 				{
 					std::scoped_lock lock(requestsMutex);
+					RetainManagedTransactionReceipt(pending[index],failure.committedResult);
 					for (const auto& earlier : results) SettleProducerReceipts(earlier, navigationSourceMutationIntents,
 						completedNavigationSourceMutationReceipts, nextNavigationSourceChangeSequence);
 				}
@@ -1143,6 +1183,9 @@ namespace TerraEngine::Scene {
 				// transaction is consumed; unstarted work still receives cancellation.
 				{
 					std::scoped_lock lock(requestsMutex);
+					const auto failed=std::find_if(managedResults.begin(),managedResults.end(),[&](const auto& entry){return pending[index].origin==TransactionOrigin::ManagedCallback&&entry.transactionId==pending[index].id&&entry.producer==pending[index].originName;});
+					if(failed!=managedResults.end()){failed->receiver->Abandon(failed->transactionId);managedResults.erase(failed);}
+
 					for (const auto& earlier : results) SettleProducerReceipts(earlier, navigationSourceMutationIntents,
 						completedNavigationSourceMutationReceipts, nextNavigationSourceChangeSequence);
 				}
@@ -1150,6 +1193,9 @@ namespace TerraEngine::Scene {
 				pending.clear();
 				throw;
 			}
+			// The source sink is already reserved and can record the owned actual
+			// result before legacy diagnostic/history result copies may allocate.
+			{std::scoped_lock lock(requestsMutex);RetainManagedTransactionReceipt(pending[index],result);}
 			retain(index, result, false);
 			results.push_back(std::move(result));
 		}

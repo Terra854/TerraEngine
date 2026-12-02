@@ -1,0 +1,59 @@
+{
+  "anchorMetres": [
+    -80,
+    0,
+    40
+  ],
+  "cameraId": "d3000000000000000000000000000001",
+  "coordinateInputsOnly": true,
+  "dryLocalXZ": [
+    [
+      -0.5,
+      0.5
+    ],
+    [
+      -4,
+      3
+    ],
+    [
+      3,
+      -2
+    ],
+    [
+      40,
+      0
+    ],
+    [
+      0,
+      30
+    ]
+  ],
+  "fixtureId": "lake-island",
+  "minimumBoundaryMarginMetres": 0.1,
+  "nativeSamplingPickingAndVolume": "Unverified",
+  "neighborBodyId": "d2000000000000000000000000000002",
+  "schemaVersion": 1,
+  "waterBodyId": "d2000000000000000000000000000001",
+  "wetLocalXZ": [
+    [
+      -20,
+      -10
+    ],
+    [
+      20,
+      0
+    ],
+    [
+      -15,
+      10
+    ],
+    [
+      0,
+      -15
+    ],
+    [
+      10,
+      10
+    ]
+  ]
+}

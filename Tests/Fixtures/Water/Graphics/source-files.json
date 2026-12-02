@@ -1,0 +1,246 @@
+{
+  "files": [
+    {
+      "bytes": 1803,
+      "path": "camera-input.json",
+      "sha256": "a618133c3a937881f72eab72db52fbf1f387b6afd60c3bbe4867628c534c7eee"
+    },
+    {
+      "bytes": 59198,
+      "path": "camera-matrix.json",
+      "sha256": "3970b3e6c7f01e22bf68651249af0f1feba33dbb3fe96714d62ac1801d16ea30"
+    },
+    {
+      "bytes": 1099916,
+      "path": "camera-routes.json",
+      "sha256": "444b8ce6c0c2eb287498e48d4391bb9c74679d4d0f97fd95459033d4af67633d"
+    },
+    {
+      "bytes": 767,
+      "path": "controls.json",
+      "sha256": "308e16ea1f95ca42cd48e880c1c5f4a617fbf79cf9802f8107eb8679cd6694b6"
+    },
+    {
+      "bytes": 2442,
+      "path": "coverage-and-dry.json",
+      "sha256": "4dc22674f7693e37a12daea6f6ebbcd9ab39874bf007525d4959ec3b513c4ab4"
+    },
+    {
+      "bytes": 1315,
+      "path": "fixture-manifest.json",
+      "sha256": "582b24eda91451e9188e776e53619f282712117c8f460e5ea072416cea3b3add"
+    },
+    {
+      "bytes": 2982,
+      "path": "high-contrast-reference.json",
+      "sha256": "cb109a01aa5910dcd3bae25f41187b0e4e977dbffc1a491f7a9dae5bee215d28"
+    },
+    {
+      "bytes": 1627,
+      "path": "history-controls.json",
+      "sha256": "c6d1589592898f630825dd3cafc33ff9a2cd300c9f19ee6b12922ee6ee789a8d"
+    },
+    {
+      "bytes": 527,
+      "path": "Project/Assets/DryIsland.obj",
+      "sha256": "0c9fe5c68ad4cf7d77048c33e273c2c2b85b80adabc8658d44b783a126076931"
+    },
+    {
+      "bytes": 197,
+      "path": "Project/Assets/DryIsland.obj.meta",
+      "sha256": "c85ba9d6db47e5f9abc8884e4b8724c4e4997c68032173c0252e9aa828eafd85"
+    },
+    {
+      "bytes": 100,
+      "path": "Project/Assets/DryIsland.tmat",
+      "sha256": "f2e41af7baee55c5f089912897490f476b4cc474a358b4f07ae4184c29cc1c3b"
+    },
+    {
+      "bytes": 202,
+      "path": "Project/Assets/DryIsland.tmat.meta",
+      "sha256": "8cf33b436657e28607b2384827bfcfbaf45719176c1785bdf129eaa136bcaf4e"
+    },
+    {
+      "bytes": 487,
+      "path": "Project/Assets/EligibleBackground.obj",
+      "sha256": "5f946a6e0c551d8f6dae64a8fc9d40f90b32b1f9df1cb5e5090851417d1bde56"
+    },
+    {
+      "bytes": 215,
+      "path": "Project/Assets/EligibleBackground.obj.meta",
+      "sha256": "e74e30c99b64ba044dfd12f33cad01e3c95c0bbd22f91c68341b71ec27814bfc"
+    },
+    {
+      "bytes": 100,
+      "path": "Project/Assets/EligibleBackground.tmat",
+      "sha256": "63bf1776ca991a15a2ef38de2a9d4d93f3aafc7e08b77408434725a6d5fea750"
+    },
+    {
+      "bytes": 220,
+      "path": "Project/Assets/EligibleBackground.tmat.meta",
+      "sha256": "998d99a67af46e119570fa4fd716a712f8eb73f6dd13d8f759b4d404c71e1cab"
+    },
+    {
+      "bytes": 100,
+      "path": "Project/Assets/HighContrastBright.tmat",
+      "sha256": "a0feb02cf6483ddd5f41f0e1c6298448ebc99eaefc5c220822d25029c801b6b3"
+    },
+    {
+      "bytes": 214,
+      "path": "Project/Assets/HighContrastBright.tmat.meta",
+      "sha256": "02ac8d998ff97afecf529bbf8e5f76bae1ac32ad8eb0e6dd904b9934b6942e50"
+    },
+    {
+      "bytes": 100,
+      "path": "Project/Assets/HighContrastDark.tmat",
+      "sha256": "85084d2ef16c86af6fc8c9e2e41bb105ead13a3f6fe0f1c0a77ff22ab5448f04"
+    },
+    {
+      "bytes": 210,
+      "path": "Project/Assets/HighContrastDark.tmat.meta",
+      "sha256": "cf0d67ea8906f44928504e1788f6e3739effee824f1d7e2d9f22bbc76333b236"
+    },
+    {
+      "bytes": 100,
+      "path": "Project/Assets/HighContrastGray.tmat",
+      "sha256": "3abc66a41e0fae06036ffa90e1395bb32c167a1530e1dad86e13e22af8eee259"
+    },
+    {
+      "bytes": 210,
+      "path": "Project/Assets/HighContrastGray.tmat.meta",
+      "sha256": "518350eb3f52951f672997f14c22cd4807f5a8d3f0be94f11a22d2cd0b2f2593"
+    },
+    {
+      "bytes": 515,
+      "path": "Project/Assets/PoolFloor.obj",
+      "sha256": "e8b65bd91d10755ed2d2d75e20117568f65f3a1cfff27c55dbf33e8e2e1cd770"
+    },
+    {
+      "bytes": 197,
+      "path": "Project/Assets/PoolFloor.obj.meta",
+      "sha256": "6b22271820f080acbe09178480537cdb5ea56f224ce5189da95f116e4342b24e"
+    },
+    {
+      "bytes": 100,
+      "path": "Project/Assets/PoolFloor.tmat",
+      "sha256": "b8b83624ede33756e4387a80ac09685cd25ac44378d974683ba82a8b27e336a3"
+    },
+    {
+      "bytes": 202,
+      "path": "Project/Assets/PoolFloor.tmat.meta",
+      "sha256": "bc4c4fbdc8861eea05fd7ca38f500f82e59059e02daf53216b1d764a3269d7f0"
+    },
+    {
+      "bytes": 8507,
+      "path": "Project/Assets/Scenes/EarlyWater-CutoutWitness.tescene",
+      "sha256": "76ad50323245204e123f1cd4c01d44c4e60995e63423188f715723bd1c3a634e"
+    },
+    {
+      "bytes": 8668,
+      "path": "Project/Assets/Scenes/EarlyWater-Disabled.tescene",
+      "sha256": "7c73cb6b1dc2378187b597dddb1af1867f4e4cf104f2da442967ff94c138c400"
+    },
+    {
+      "bytes": 8671,
+      "path": "Project/Assets/Scenes/EarlyWater.tescene",
+      "sha256": "6f116824f83b1d02eaf17920b7b3b50e4c5b6917b1773c89976de54208176eda"
+    },
+    {
+      "bytes": 8129,
+      "path": "Project/Assets/Scenes/GraphicsBareHole.tescene",
+      "sha256": "87a687a4830c111b4fd4f7e140de4a1ab3ab5121425ddaac8046d4b794f534e3"
+    },
+    {
+      "bytes": 8315,
+      "path": "Project/Assets/Scenes/GraphicsCellCarry.tescene",
+      "sha256": "966d06f61cd7c07a54b61c5d7339c893fdb1fb635e2321a8d0d3444ecb69e8c5"
+    },
+    {
+      "bytes": 8292,
+      "path": "Project/Assets/Scenes/GraphicsDisabled.tescene",
+      "sha256": "9516a47c990e4db66a72273fa66d8272359d61d7a7851fd6539a6d12b1d18f1e"
+    },
+    {
+      "bytes": 6141,
+      "path": "Project/Assets/Scenes/GraphicsNoWater.tescene",
+      "sha256": "d18bcb0babe44e7276b706b37778ec8afd5b574792ab67608a0885755a9a1556"
+    },
+    {
+      "bytes": 8282,
+      "path": "Project/Assets/Scenes/GraphicsWet.tescene",
+      "sha256": "0cb94b22954d60337a6fabb0855210da153b2add153fa8c1dcfae64602a2b414"
+    },
+    {
+      "bytes": 6413,
+      "path": "Project/Assets/Scenes/OpaquePreparationOnly.tescene",
+      "sha256": "2c18d3411393adc49cbe9a37ca610066346e5398a1d7d2be2b75be5ca362318c"
+    },
+    {
+      "bytes": 515,
+      "path": "Project/Assets/ThinForeground.obj",
+      "sha256": "d7c758c06cb0fde061ee9bf3704564d87923b08e1a0183bf84c95284070a1378"
+    },
+    {
+      "bytes": 207,
+      "path": "Project/Assets/ThinForeground.obj.meta",
+      "sha256": "c1015342cc65c34a0c49d1ecb73213cd15324e42de0f35642d26c4f024953e37"
+    },
+    {
+      "bytes": 100,
+      "path": "Project/Assets/ThinForeground.tmat",
+      "sha256": "b8d0cf55fbc25b3300a67775b35df20bb6b605aad83503bdf68de273e447a450"
+    },
+    {
+      "bytes": 212,
+      "path": "Project/Assets/ThinForeground.tmat.meta",
+      "sha256": "3a4468c71d028510ea6f445cdb2b7c1d0760af7b1b7bb1a5694b3adffb37287f"
+    },
+    {
+      "bytes": 633,
+      "path": "Project/BuildProfiles/graphics-native.json",
+      "sha256": "ee19b75f4651eeb01972f81f82b7da89152d000efb485851dfe8fa7bb0361f12"
+    },
+    {
+      "bytes": 643,
+      "path": "Project/BuildProfiles/graphics-validation.json",
+      "sha256": "7a7582be3d0a00ab0a6814451d7fba412885bb47d5145e7696787b0a87078d77"
+    },
+    {
+      "bytes": 150,
+      "path": "Project/game.json",
+      "sha256": "1a610663cf46b0b1351cbb568fa22f99d1d10e3d36fcea793601415dc9ac8817"
+    },
+    {
+      "bytes": 54,
+      "path": "Project/ProjectSettings/ProjectSettings.terra",
+      "sha256": "0ce89aeadbade9bcf452b06dee8bd439da34e5c537e3f4847180ce3b753673ee"
+    },
+    {
+      "bytes": 7507,
+      "path": "README.md",
+      "sha256": "332b4ca4d38c93ccb5957483b3b6ff0e4455d6adcd3856db54d9457ecd0b0888"
+    },
+    {
+      "bytes": 5990,
+      "path": "receipt-binding.json",
+      "sha256": "e0989154b682141878d8a71197174965c1deec451917dac0e0fde9723f3588b4"
+    },
+    {
+      "bytes": 1657,
+      "path": "scene-aa.json",
+      "sha256": "d2a1535f97174392f1ac209ce0ffba52dac39e93a31d4d4ddcc319ba872f1d40"
+    },
+    {
+      "bytes": 8150,
+      "path": "selection-sweep.json",
+      "sha256": "6ccb810ffe320c2dcca95785db8b8e7224f8528a322d2b6f4cc59234cf36426f"
+    },
+    {
+      "bytes": 2030,
+      "path": "temporal-event-requirements.json",
+      "sha256": "ccbbdee0d675f6ec7cf0350f432290c995f1dbf580b03dbac988034d5311cdd1"
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": "OriginalStaticGeometryAndRequestedGraphicsInputsOnly"
+}

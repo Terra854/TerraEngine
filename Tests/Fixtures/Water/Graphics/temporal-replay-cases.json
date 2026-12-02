@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"fixtureId": "water-temporal-replay-cases-v1",
+	"status": "InputsAndEvidenceProtocol",
+	"cameraRoutesRequired": ["Fixed", "Moving"],
+	"referenceRoles": ["Candidate", "CurrentOnly", "Settled"],
+	"cases": [
+		{"id": "conserved-crest", "eventKind": "Crest", "inputFamily": "CoastWaveScenes", "nativeSelector": "TERRAENGINE_WATER_NORMAL_HISTORY_COVERAGE", "nativeDomain": "NativeCombinedWaterHistoryPlan", "isolation": "UnverifiedUntilConservedPhaseAndClosedRoiProof", "probeIdIsNotCrestIdentity": true},
+		{"id": "turning-wake", "eventKind": "Wake", "inputFamily": "Interaction", "route": "routes/turning-wake-slow.json", "actorId": "e3000000000000000000000000000002", "nativeSelector": "TERRAENGINE_WATER_EVENT_COVERAGE", "nativeDomain": "NativeCapsuleEffectPlan", "fixedStartProviderTick": "600", "captureWaterTicks": ["680", "712"]},
+		{"id": "source-pour", "eventKind": "Pour", "inputFamily": "Pour", "inputDefinition": "fixture-manifest.json", "nativeSelector": "TERRAENGINE_WATER_EVENT_COVERAGE", "nativeDomain": "NativeCapsuleEffectPlan", "identity": "Actual retained source and parcel/emission/impact sequence; authored contact marks are coordinates only"},
+		{"id": "dive-splash", "eventKind": "Splash", "inputFamily": "Interaction", "routes": ["routes/slow-dive.json", "routes/fast-dive.json"], "nativeSelector": "TERRAENGINE_WATER_EVENT_COVERAGE", "nativeDomain": "NativeCapsuleEffectPlan", "classification": "Retain actual SplashEntry/SplashExit/SplashUnclassified; never invent a signed crossing"}
+	],
+	"pairing": ["Complete native event keys and current submitted event set", "Canonical camera/matrices and actual jitter phase", "Actual modes/samples/internal-output extent/device", "Same authoritative Water publication/epoch/tick", "Normal composited color and exact command/fence-owned mask", "Independent positive settled reference"],
+	"recovery": {"maximumAcceptedViews": 3, "maximumPixelRelativeLuminanceError": 0.1, "denominator": "Actual strictly-positive settled luminance; no epsilon", "viewOrder": "Exact native accepted predecessor chain", "missingMaskRule": "Unverified; never manufacture zero bytes", "movingRule": "Native carried/reprojected anchor region required; fixed screen indices forbidden"},
+	"nativeExecution": "NotClaimedByThisManifest",
+	"highContrastReceiver": "The existing kinematic physics-only scene is not a high-contrast optical receiver; derive and pin a proper original receiver separately before final quality qualification"
+}

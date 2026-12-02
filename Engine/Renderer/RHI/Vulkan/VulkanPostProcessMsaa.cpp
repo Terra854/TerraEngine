@@ -163,7 +163,7 @@ namespace TerraEngine::Renderer::Vulkan
 	}
 
 	VkResult CreateIndexedMsaa4RenderPass(VkDevice device, const IndexedMsaa4Attachments& attachments,
-		VkRenderPass& renderPass, const CameraRasterRateAttachment* rate) noexcept
+		VkRenderPass& renderPass, const CameraRasterRateAttachment* rate, bool waterStaging) noexcept
 	{
 		using A = IndexedMsaa4Attachments;
 		if (!device || renderPass) return VK_ERROR_INITIALIZATION_FAILED;
@@ -185,7 +185,10 @@ namespace TerraEngine::Renderer::Vulkan
 			description.loadOp = i < A::ResolvedColor ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 			// Retain identity for the exact sample-zero compute resolve and
 			// depth for Hi-Z. HDR color is resolved inside the raster pass.
-			description.storeOp = i == A::Color ? VK_ATTACHMENT_STORE_OP_DONT_CARE : VK_ATTACHMENT_STORE_OP_STORE;
+			// Only approved Water staging retains four-sample HDR for a later LOAD.
+			// Opaque resolves still run here, preserving immutable refraction inputs.
+			description.storeOp = i == A::Color && !waterStaging
+				? VK_ATTACHMENT_STORE_OP_DONT_CARE : VK_ATTACHMENT_STORE_OP_STORE;
 			description.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 			description.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 			description.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -379,7 +382,7 @@ namespace TerraEngine::Renderer::Vulkan
 			Require(info.physicalDevice && info.device && info.allocator && info.extent.width && info.extent.height, "MSAA creation requires a live device/allocator and nonempty extent.");
 			Require(!info.shadingRate || QualifiesCameraRasterRateAttachment(*info.shadingRate,
 				info.device, info.extent, VK_SAMPLE_COUNT_4_BIT), "MSAA rate attachment does not match the exact retained device, extent or sample profile.");
-			const auto specification = DescribeIndexedMsaa4Attachments(info.resolvedColor.format, info.resolvedDepth.format);
+			auto specification = DescribeIndexedMsaa4Attachments(info.resolvedColor.format, info.resolvedDepth.format);
 			Require(SupportsIndexedMsaa4Attachments(info.physicalDevice, info.extent, specification), "The exact MSAA4 image formats, usages, extent or depth sample-zero resolve are unsupported.");
 			const auto borrowed = [&](const IndexedMsaa4BorrowedImage& image, VkFormat format, VkImageUsageFlags required) {
 				return image.image && image.view && image.format == format && SameExtent(image.extent, info.extent)
@@ -399,21 +402,32 @@ namespace TerraEngine::Renderer::Vulkan
 				&& properties.limits.maxComputeWorkGroupSize[1] >= 8 && properties.limits.maxComputeWorkGroupSize[2] >= 1
 				&& properties.limits.maxComputeWorkGroupCount[0] >= DispatchCount(info.extent.width)
 				&& properties.limits.maxComputeWorkGroupCount[1] >= DispatchCount(info.extent.height), "MSAA compute extent exceeds native dispatch limits.");
+			Require(!info.compatibleRenderPass || info.compatibleRenderPassWaterStaging == info.waterStaging,
+				"MSAA compatible pass does not prove the requested Water color retention policy.");
 			auto candidate = std::make_shared<IndexedMsaa4Resources>();
+			candidate->waterStaging = info.waterStaging;
 			candidate->device = info.device; candidate->allocator = info.allocator; candidate->extent = info.extent;
 			candidate->identityDestination = info.destinationIdentity; candidate->identityFinalLayout = info.identityFinalLayout;
 			candidate->shadingRate = info.shadingRate;
 			candidate->resolvedImageOwner = info.resolvedImageOwner;
 			static_cast<IndexedMsaa4BorrowedImage&>(candidate->images[A::ResolvedColor]) = info.resolvedColor;
 			static_cast<IndexedMsaa4BorrowedImage&>(candidate->images[A::ResolvedDepth]) = info.resolvedDepth;
-			for (const auto index : {A::Color, A::Identity, A::Depth, A::ResolvedIdentity, A::HiZDepthSeed}) CreatePrivateImage(*candidate, index, specification);
 			candidate->renderPass = info.compatibleRenderPass;
 			if (!candidate->renderPass)
 			{
 				Check(CreateIndexedMsaa4RenderPass(info.device, specification, candidate->renderPass,
-					info.shadingRate ? &*info.shadingRate : nullptr), "MSAA4 raster render pass creation failed.");
+					info.shadingRate ? &*info.shadingRate : nullptr, info.waterStaging), "MSAA4 raster render pass creation failed.");
 				candidate->ownsRenderPass = true;
 			}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+			// The extra usage allows reads of the ordinary stored samples. Keep
+			// rendering if the device cannot support that optional combination.
+			const auto sampleableColor = specification.usages[A::Color] | VK_IMAGE_USAGE_SAMPLED_BIT;
+			if (info.waterStaging && info.observeWaterSamples && QualifiesImage(info.physicalDevice,
+				specification.formats[A::Color], info.extent, sampleableColor, specification.samples[A::Color]))
+				specification.usages[A::Color] = sampleableColor;
+#endif
+			for (const auto index : {A::Color, A::Identity, A::Depth, A::ResolvedIdentity, A::HiZDepthSeed}) CreatePrivateImage(*candidate, index, specification);
 			std::array<VkImageView, A::RasterAttachmentCount + 1> views{};
 			for (std::size_t index = 0; index < A::RasterAttachmentCount; ++index) views[index] = candidate->images[index].view;
 			if(info.shadingRate) views.back() = info.shadingRate->view;

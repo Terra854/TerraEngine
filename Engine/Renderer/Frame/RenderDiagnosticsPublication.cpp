@@ -6,6 +6,8 @@
 #include "Profiling/ProfilerScope.h"
 // Protected backend capability diagnostics use only actual completed evidence.
 #include "RenderFrameState.h"
+#include <algorithm>
+#include <utility>
 
 namespace TerraEngine::Renderer::Frame {
 
@@ -536,6 +538,43 @@ void RenderSystem::EnrichFrameVirtualGeometryDiagnostics(const TerraEngine::Rend
 		}
 }
 
+// A popup subscribes to one immutable effective settings root. Repeated UI
+// updates do not copy world data or extend the cache beyond four owner changes.
+void RenderSystem::RequestGraphicsViewPublicationEvidence(
+	std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot> snapshot)
+{
+	decltype(graphicsPublicationEvidenceRoots) retired;
+	{
+		std::lock_guard lock(statsMutex);
+		const auto previous = graphicsPublicationEvidenceRequested.lock();
+		if(!snapshot || (previous && previous->lifecycle != snapshot->lifecycle))
+			retired.swap(graphicsPublicationEvidenceRoots);
+		graphicsPublicationEvidenceRequested = std::move(snapshot);
+	}
+	// Potentially large immutable publications are released outside statsMutex.
+}
+
+std::optional<TerraEngine::Renderer::GraphicsViewPublicationEvidence> RenderSystem::FindGraphicsViewPublicationEvidence(
+	const std::shared_ptr<const TerraEngine::Renderer::GraphicsSettings::GraphicsSettingsSnapshot>& snapshot,
+	const std::optional<TerraEngine::Renderer::GraphicsSettings::GraphicsTarget>& target) const
+{
+	if(!snapshot) return {};
+	std::lock_guard lock(statsMutex);
+	for(const auto& root : graphicsPublicationEvidenceRoots)
+	{
+		if(!root || root->rendererSessionGeneration != snapshot->lifecycle.rendererSessionGeneration
+			|| root->backendResourceGeneration != snapshot->lifecycle.backendResourceGeneration) continue;
+		for(std::size_t i = 0; i < root->presentationInputs.size(); ++i)
+		{
+			const auto& view = root->presentationInputs[i];
+			if(view.graphicsSettings != snapshot) continue;
+			if(target && (target->camera != view.graphicsCamera || target->view != view.graphicsView)) continue;
+			return TerraEngine::Renderer::GraphicsViewPublicationEvidence{root, static_cast<std::uint32_t>(i)};
+		}
+	}
+	return {};
+}
+
 // Atomically publish completed diagnostics and transfer snapshot owners under the existing stats lock.
 void RenderSystem::PublishFrameDiagnostics(TerraEngine::Renderer::RenderFrameSnapshot& renderFrameSnapshot,
 	const FrameVirtualGeometryPreparation& virtualGeometryPreparation, FrameViewBuildOutputs& outputs,
@@ -545,6 +584,7 @@ void RenderSystem::PublishFrameDiagnostics(TerraEngine::Renderer::RenderFrameSna
 	const std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication>& sealedPublication,
 	TerraEngine::Renderer::RenderDiagnosticsSummary& renderGraphDiagnostics)
 {
+	std::shared_ptr<const TerraEngine::Renderer::RenderFramePublication> retiredGraphicsEvidence;
 	auto& sceneSpatialDiagnostics = outputs.sceneSpatialDiagnostics;
 	auto& gameSpatialDiagnostics = outputs.gameSpatialDiagnostics;
 	auto& sceneVisibleCommandTelemetry = outputs.sceneVisibleCommandTelemetry;
@@ -567,6 +607,22 @@ void RenderSystem::PublishFrameDiagnostics(TerraEngine::Renderer::RenderFrameSna
 			TERRAENGINE_PROFILE_SCOPE("RenderSystem: Acquire Stats Publication Lock",
 				TerraEngine::Profiling::ProfilerModuleId::CpuEngine);
 			lock.lock();
+		}
+		// Retain only the first sealed use of a subscribed immutable root. No
+		// copy, asset lookup, body scan, or graphics work occurs while disabled.
+		if(const auto requested = graphicsPublicationEvidenceRequested.lock(); requested && sealedPublication)
+		{
+			const auto contains = [&](const auto& publication) {
+				return publication && std::any_of(publication->presentationInputs.begin(), publication->presentationInputs.end(),
+					[&](const auto& view) { return view.graphicsSettings == requested; });
+			};
+			if(contains(sealedPublication) && std::none_of(graphicsPublicationEvidenceRoots.begin(), graphicsPublicationEvidenceRoots.end(), contains))
+			{
+				retiredGraphicsEvidence = std::move(graphicsPublicationEvidenceRoots.back());
+				for(std::size_t i = graphicsPublicationEvidenceRoots.size() - 1; i > 0; --i)
+					graphicsPublicationEvidenceRoots[i] = std::move(graphicsPublicationEvidenceRoots[i - 1]);
+				graphicsPublicationEvidenceRoots[0] = sealedPublication;
+			}
 		}
 		{
 			TERRAENGINE_PROFILE_SCOPE("RenderSystem: Read Backend Render Stats",

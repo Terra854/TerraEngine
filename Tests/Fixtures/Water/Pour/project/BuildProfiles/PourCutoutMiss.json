@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "PourCutoutMiss",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "PourCutoutMiss",
+  "outputDirectory": "Builds/PourCutoutMiss",
+  "platform": "windows",
+  "startupScene": "Scenes/PourCutoutMiss.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

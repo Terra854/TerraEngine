@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "water-temporal-local-contrast-v1",
+  "status": "AuthoredInputOnly",
+  "settingsPolicy": "Preserve existing requested AA/upscaling/raster/exposure settings",
+  "appearance": {
+    "surfaceColorLinear": [
+      0.02,
+      0.02,
+      0.02
+    ],
+    "surfaceOpacity": 1.0,
+    "reflectionStrength": 0.0,
+    "refractionStrength": 0.0,
+    "causticsStrength": 0.0
+  },
+  "camera": {
+    "verticalFovDegrees": 45.0,
+    "nearPlane": 0.01
+  },
+  "cases": [
+    {
+      "eventKind": "Wake",
+      "sourceId": "e3000000000000000000000000000002",
+      "bodyId": "e3000000000000000000000000000001",
+      "originalScene": "Assets/Scenes/turning-wake-slow.tescene",
+      "cameraPositionMetres": [
+        -9.666666666666666,
+        0.3,
+        -3.45
+      ],
+      "lookAtMetres": [
+        -9.666666666666666,
+        0,
+        -4
+      ],
+      "routeRelativeTick": 80,
+      "scope": "Original prescribed kinematic contact route; fixed close camera; real shrinking age/radius only"
+    },
+    {
+      "eventKind": "Splash",
+      "sourceId": "e3000000000000000000000000000002",
+      "bodyId": "e3000000000000000000000000000001",
+      "cameraPositionMetres": [
+        -2,
+        0.3,
+        0.55
+      ],
+      "lookAtMetres": [
+        -2,
+        0,
+        0
+      ],
+      "scope": "Original selected slow/fast Dynamic dive; no scripted event timing or intensity changes. Capture tick window must match actual selected route.",
+      "originalScenes": [
+        "Assets/Scenes/dive-force-release-slow.tescene",
+        "Assets/Scenes/dive-force-release-fast.tescene"
+      ]
+    },
+    {
+      "eventKind": "Pour",
+      "sourceId": "d6000000000000000000000000000003",
+      "bodyId": "d6000000000000000000000000000001",
+      "originalScene": "Assets/Scenes/PourSourceDisabled.tescene",
+      "cameraPositionMetres": [
+        -4,
+        1.55,
+        -1.45
+      ],
+      "lookAtMetres": [
+        -4,
+        1.25,
+        -2
+      ],
+      "scope": "Actual managed Start/Flow/Stop copied authoring fixture. Same-command native Stream key is authoritative; no invented absolute emission tick."
+    },
+    {
+      "eventKind": "Crest",
+      "status": "Unverified",
+      "blocker": "Combined normal surface history is not a conserved crest mask. Requires actual phase/ordinal, both retained geometries and closed ROI exclusion."
+    }
+  ],
+  "requiredNativeFacts": [
+    "same-command normal/current-only HDR completion",
+    "actual positive per-event prior-only mask",
+    "exact native camera/settings/event identity",
+    "three accepted predecessor-linked images",
+    "same-mode independently observed settled ROI",
+    "positive settled luminance and recorded contrast"
+  ],
+  "unsupportedEvidencePolicy": "Unverified; no synthetic masks, retimed event keys or optical acceptance from input JSON"
+}

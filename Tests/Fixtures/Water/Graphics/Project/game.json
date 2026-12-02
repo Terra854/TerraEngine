@@ -1,0 +1,6 @@
+{
+  "gameId": "water-graphics-original-v1",
+  "name": "WaterGraphicsOriginal",
+  "startupScene": "Scenes/GraphicsWet.tescene",
+  "version": "1.0.0"
+}

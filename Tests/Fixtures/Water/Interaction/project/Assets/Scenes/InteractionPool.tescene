@@ -1,0 +1,693 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "InteractionPoolSourceOnly",
+  "objects": [
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000a",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              25.4,
+              0.2,
+              10.4
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              -1.35,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                -1.35,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              25.4,
+              0.2,
+              10.4
+            ]
+          }
+        }
+      },
+      "name": "SwimmingFloor",
+      "uuid": "c40000000000000000000000000007d1"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              25.2,
+              2.2,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              -0.15000000000000002,
+              -5.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                -0.15000000000000002,
+                -5.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              25.2,
+              2.2,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "SwimmingWall0",
+      "uuid": "c40000000000000000000000000007d2"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              10.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              12.6,
+              -0.15000000000000002,
+              0.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                12.6,
+                -0.15000000000000002,
+                0.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              10.2
+            ]
+          }
+        }
+      },
+      "name": "SwimmingWall1",
+      "uuid": "c40000000000000000000000000007d3"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              25.2,
+              2.2,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              -0.15000000000000002,
+              5.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                -0.15000000000000002,
+                5.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              25.2,
+              2.2,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "SwimmingWall2",
+      "uuid": "c40000000000000000000000000007d4"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              10.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -12.6,
+              -0.15000000000000002,
+              0.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -12.6,
+                -0.15000000000000002,
+                0.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              10.2
+            ]
+          }
+        }
+      },
+      "name": "SwimmingWall3",
+      "uuid": "c40000000000000000000000000007d5"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              0.6,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              1.05,
+              -4.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                1.05,
+                -4.0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              0.6,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "OpaqueForegroundReference",
+      "uuid": "c40000000000000000000000000007d6"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              5.0,
+              0.03,
+              2.5
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -6.25,
+              -1.235,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -6.25,
+                -1.235,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              5.0,
+              0.03,
+              2.5
+            ]
+          }
+        }
+      },
+      "name": "SubmergedContrast-0.25",
+      "uuid": "c40000000000000000000000000007d7"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              5.0,
+              0.03,
+              2.5
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              6.25,
+              -1.235,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                6.25,
+                -1.235,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              5.0,
+              0.03,
+              2.5
+            ]
+          }
+        }
+      },
+      "name": "SubmergedContrast0.25",
+      "uuid": "c40000000000000000000000000007d8"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.3,
+              3,
+              0.3
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              13.2,
+              2.25,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                13.2,
+                2.25,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.3,
+              3,
+              0.3
+            ]
+          }
+        }
+      },
+      "name": "ReflectionReferencePost",
+      "uuid": "c40000000000000000000000000007d9"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 200,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 60
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0.0,
+              14.8125,
+              25.0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0.0,
+                14.8125,
+                25.0
+              ]
+            },
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "SwimmingCamera",
+      "uuid": "d3000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": true,
+          "boundary": {
+            "bottomDepthMetres": 2.0,
+            "cutouts": [],
+            "outer": [],
+            "poolSizeMetres": [
+              25.0,
+              10.0
+            ],
+            "waterlineMetres": 0.75,
+            "yawRadians": 0.0
+          },
+          "preset": 0,
+          "priority": 0,
+          "schemaVersion": 1
+        }
+      },
+      "name": "InteractionPool",
+      "uuid": "d2000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000a",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.5,
+              0.25,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              1.1,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                1.1,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.5,
+              0.25,
+              1
+            ]
+          }
+        }
+      },
+      "name": "OptInPropRecipeMarker",
+      "uuid": "d4000000000000000000000000000001"
+    }
+  ]
+}

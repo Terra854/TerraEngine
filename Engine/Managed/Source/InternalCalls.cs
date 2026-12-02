@@ -1729,6 +1729,16 @@ namespace TerraEngine
 		// Navigation packets are fixed-width copied records mirrored in
 		// NavigationTypes. Managed wrappers initialise their ABI header before
 		// crossing this boundary; no provider or native container crosses it.
+
+		// Water reads copied immutable publications. These exact Pack8 records are
+		// shared with the NativeAOT LibraryImport surface, with no JSON hot path.
+		[DllImport("TerraEngine")]
+		internal static extern uint Native_Water_GetAbiVersion();
+		[DllImport("TerraEngine")]
+		internal static extern WaterStatus Native_Water_ReadPublication(ref NativeWaterPublicationSnapshot snapshot);
+		[DllImport("TerraEngine")]
+		internal static extern WaterStatus Native_Water_Sample(ref NativeWaterSampleQuery query,ref WaterSample sample);
+
 		[DllImport("TerraEngine")]
 		internal static extern uint Native_Navigation_GetAbiVersion();
 

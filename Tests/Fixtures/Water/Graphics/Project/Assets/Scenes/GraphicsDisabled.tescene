@@ -1,0 +1,393 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "Original High Contrast Water Graphics Disabled",
+  "objects": [
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "e1000000000000000000000000000003",
+          "meshId": "bb000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "PoolFloor",
+      "uuid": "bc000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "bf000000000000000000000000000002",
+          "meshId": "bb000000000000000000000000000002"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "DryIsland",
+      "uuid": "bc000000000000000000000000000002"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "e1000000000000000000000000000001",
+          "meshId": "bb000000000000000000000000000003"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "ThinForeground",
+      "uuid": "bc000000000000000000000000000003"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "e1000000000000000000000000000002",
+          "meshId": "bb000000000000000000000000000004"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "EligibleBackground",
+      "uuid": "bc000000000000000000000000000004"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 200,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 60
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              4.5,
+              8
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                4.5,
+                8
+              ]
+            },
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "ProbeCamera",
+      "uuid": "bd000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": false,
+          "boundary": {
+            "bottomDepthMetres": 2.0,
+            "cutouts": [
+              [
+                [
+                  -0.7,
+                  -0.7
+                ],
+                [
+                  -0.7,
+                  0.7
+                ],
+                [
+                  0.7,
+                  0.7
+                ],
+                [
+                  0.7,
+                  -0.7
+                ]
+              ]
+            ],
+            "outer": [
+              [
+                -4.0,
+                -3.0
+              ],
+              [
+                4.0,
+                -3.0
+              ],
+              [
+                4.0,
+                3.0
+              ],
+              [
+                -4.0,
+                3.0
+              ]
+            ],
+            "poolSizeMetres": [
+              8.0,
+              6.0
+            ],
+            "waterlineMetres": 0.0,
+            "yawRadians": 0.0
+          },
+          "preset": 0,
+          "priority": 0,
+          "schemaVersion": 1
+        }
+      },
+      "name": "AuthoredProbePool",
+      "uuid": "be000000000000000000000000000001"
+    }
+  ]
+}

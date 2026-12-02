@@ -144,7 +144,9 @@ namespace TerraEngine::Physics::Backend {
 			PhysicsWorldHandle world, std::size_t plannedStepCount) override;
 
 		PhysicsBackendResult ApplyCommand(const PhysicsCommand& command) override;
+		PhysicsBackendResult ReadWaterBodyStates(std::span<const PhysicsStepParticipant>,std::span<PhysicsBackendBodyState>) override;
 		PhysicsBackendResult Step(const PhysicsBackendStepRequest& request) override;
+		PhysicsBackendResult StepWithExternalForces(const PhysicsBackendStepRequest&,PhysicsStepExternalForces&) override;
 		PhysicsBackendQueryResult Query(const PhysicsBackendQueryRequest& request) const override;
 		PhysicsBackendResult QueryBatch(
 			std::span<const PhysicsBackendQueryRequest> requests,
@@ -177,6 +179,7 @@ namespace TerraEngine::Physics::Backend {
 		void ReportFatalProviderFailureForValidation() noexcept;
 
 	private:
+		PhysicsBackendResult StepInternal(const PhysicsBackendStepRequest&,PhysicsStepExternalForces*);
 		// QueryLocked is shared by single and batched calls. The caller holds the
 		// backend read lock so a batch does not reacquire it for every query.
 		PhysicsBackendQueryResult QueryLocked(const PhysicsBackendQueryRequest& request) const;

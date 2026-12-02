@@ -1,0 +1,6 @@
+{
+  "gameId": "water-coast-original-v1",
+  "name": "WaterCoastAcceptance",
+  "startupScene": "Scenes/LakeIsland.tescene",
+  "version": "1.0.0"
+}

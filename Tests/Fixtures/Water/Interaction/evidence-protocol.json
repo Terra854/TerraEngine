@@ -1,0 +1,100 @@
+{
+  "acceptanceGrade": "Unverified",
+  "criteria": {
+    "continuous": "waterline +/-1mm intent, zero extra entry/exit for uninterrupted contact; approved hysteresis required",
+    "dive": "same source slow/fast, exactly one disturbance per deliberate entry/exit, fast peak higher; submerged drag and zero forces after full exit",
+    "float": "30 seconds freely floating, actual height+slope response",
+    "sampling": "100/100 classification; >=95/100 aligned visible height <=.05m and normal <=10 degrees independently calm/choppy",
+    "stale": "no partial force or event acceptance after qualified owner retires",
+    "wake": "straight + turn + stop; actual faster strength > slower, no new wakes at rest relative fluid, old wake decays; zero dry disturbances"
+  },
+  "fixtureId": "water-interaction-evidence-contract-v1",
+  "missingEvidenceStatus": "Unverified",
+  "requiredKeys": {
+    "contact": [
+      "sourceGeneration",
+      "previousContactOwner",
+      "currentContactOwner",
+      "signedDistance",
+      "relativeSurfaceVelocity",
+      "relativeFluidVelocity",
+      "sweptCoverageReceipt",
+      "entryCount",
+      "exitCount",
+      "disturbanceId",
+      "emissionTick"
+    ],
+    "interaction": [
+      "objectId",
+      "sceneGeneration",
+      "objectGeneration",
+      "rigidComponentGeneration",
+      "interactionGeneration"
+    ],
+    "native": [
+      "frameId",
+      "rendererGeneration",
+      "backendGeneration",
+      "viewIdentity",
+      "sourceTargetGeneration",
+      "waterTargetGeneration",
+      "waterPublicationRevision",
+      "waterEpoch",
+      "waterTick",
+      "acceptedSubmission",
+      "coveringCompletion",
+      "sameFrameVisibleSurfaceCapture"
+    ],
+    "provider": [
+      "world.worldId",
+      "world.worldGeneration",
+      "frame",
+      "body",
+      "providerTick",
+      "fixedDeltaSeconds",
+      "forcesAccepted",
+      "completed",
+      "completedTick",
+      "prePose",
+      "postPose",
+      "preVelocity",
+      "postVelocity",
+      "forceAtPointTerms"
+    ],
+    "run": [
+      "runNonce",
+      "hostType",
+      "adapterUuid",
+      "installedArtifactManifestSha256",
+      "sceneSourceSha256",
+      "routeSha256",
+      "presetAssetId",
+      "presetRevision"
+    ],
+    "water": [
+      "sceneGeneration",
+      "publicationRevision",
+      "identity.objectId",
+      "identity.objectGeneration",
+      "identity.authoredRevision",
+      "componentGeneration",
+      "transformRevision",
+      "resources",
+      "time.epoch",
+      "time.tick"
+    ]
+  },
+  "rules": [
+    "all runtime identities initially unavailable, never fixture-assigned generations",
+    "logical Water tick and provider tick require actual mapping across primary/secondary frames, never numeric equality assumption",
+    "prepare current wet points from actual pre state, apply Newtons once to that exact step, read actual post state after completion",
+    "zero-step/pause does not advance Water; Next one fixed step; multiple substeps retain every completed tick",
+    "same C# and native queries read same retained immutable owner and supplied canonical point, not last render approximation",
+    "sample preset value and revision from actual owner; not fixture filename",
+    "complete swept coverage or Unverified, endpoint interpolation alone is not contact proof",
+    "GPU draw/readback is not force or contact receipt; force receipt is not visible wake/splash proof",
+    "unsupported secondary provider explicitly Unverified or rejected, no no-force fallback passed as simulation"
+  ],
+  "schemaVersion": 1,
+  "status": "DefinitionOnly"
+}

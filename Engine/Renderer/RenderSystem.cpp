@@ -1820,7 +1820,7 @@ RenderFrameExecution RenderSystem::BuildFrameExecution(float deltaTime)
 		PrepareFrameBackendWork(publication, capturedRoots, cpuDeformationPlan, selectedDeformation);
 		const auto dynamicPublicationEnd = std::chrono::steady_clock::now();
 
-		LowerFrameViewPublications(publication, preparedRenderSubmissions, renderFrameSnapshot);
+		LowerFrameViewPublications(publication, preparedRenderSubmissions, renderFrameSnapshot, renderGraphPasses);
 		const auto viewPublicationEnd = std::chrono::steady_clock::now();
 		pendingProfilerPublicationEvidence = FinalizeFramePublication(std::move(publication),
 			rendererPreparationSummary, renderGraphPasses, backendCapabilities, capturedRoots,
@@ -1974,6 +1974,7 @@ TerraEngine::Scheduling::SystemDeclaration RenderSystem::SchedulerDeclaration()
 		"ActivePresentationState",
 		"SceneGraph",
 		"ObjectManager",
+		"WaterPublication",
 		"UI",
 		"Resources",
 		TerraEngine::Scheduling::kResourceTerrainRenderProxies,
@@ -2004,7 +2005,13 @@ TerraEngine::Scheduling::SystemDeclaration RenderSystem::SchedulerDeclaration()
 		TerraEngine::Scheduling::kResourceAnimatedGeometryDynamicBounds,
 		TerraEngine::Scheduling::kResourceAnimatedGeometryPublications
 	};
+#if defined(TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION)
+	declaration.reads.push_back("WaterPreviewReceipts");
+#endif
 	declaration.writes = {
+#if defined(TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION)
+		"WaterPreviewRequests",
+#endif
 		"RendererEfficiencyOptions", "RendererEfficiencyEvidence",
 		"PostProcessAuthoringPublications",
 		// Protected capture may admit a deduplicated async mesh/material request;
@@ -2138,6 +2145,7 @@ std::vector<TerraEngine::Scheduling::FrameWorkloadDeclaration> RenderSystem::Dec
 		kResourceRuntimeRenderSettingsQueue, "RendererEfficiencyOptionsQueue",
 		kResourceSceneChangePublication,
 		kResourceAnimationPresentationFrame,
+		"WaterPublication",
 		kResourceVirtualGeometryPagePublications,
 		kResourceVirtualGeometryPageResidencySnapshots,
 		kResourceVirtualGeometryCounterReadbacks,
@@ -2256,6 +2264,13 @@ std::vector<TerraEngine::Scheduling::FrameWorkloadDeclaration> RenderSystem::Dec
 		kResourceVirtualGeometryGpuPacketFrameSets, kResourceVirtualGeometryGeneratedSubmissions,
 		kResourceVirtualGeometryCounterReadbacks, kResourceVirtualGeometryVisibilitySnapshots
 	};
+	// View lowering reads the sealed Water owner in production and Testing.
+	commit.reads.push_back("WaterPublication");
+#if defined(TERRAENGINE_RENDERER_EFFICIENCY_VALIDATION)
+	// The opt-in probe also queues and observes a deferred preview.
+	commit.reads.push_back("WaterPreviewReceipts");
+	commit.writes.push_back("WaterPreviewRequests");
+#endif
 	commit.reads.push_back("ShadowGroupedPreparedInputs");
 	commit.reads.push_back("ShadowGroupedPhysicalOwners");
 	commit.writes.push_back("ShadowGroupedPhysicalOwners");

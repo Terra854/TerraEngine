@@ -1,0 +1,49 @@
+{
+  "cameraMotionIsNotWaterMotion": true,
+  "fixtureId": "water-graphics-temporal-events-v1",
+  "missingProducerRule": "Keep required check Unverified; never synthesize velocity, crest ID, event time or current-only native frame",
+  "movingWaterProducerAvailable": false,
+  "physicalCoveragePolicy": "Combine reactive/current+reprojectedprevious transient masks across actual MSAA samples while retaining coherent ordered sample0 depth/identity/motion; absent current coverage must not restore invalid history.",
+  "references": [
+    "Exact current-only revealed-pixel frame at same pose/mode/Waterphase",
+    "Independent same-mode settled nonzero-luminance reference at same pose/controls"
+  ],
+  "requiredScenarios": [
+    {
+      "availability": "UnverifiedUntilActualTypedProducer",
+      "fixedAndMovingCameraRequired": true,
+      "kind": "crest",
+      "nativeEventId": null,
+      "nativeWaveOrInteractionOwner": null
+    },
+    {
+      "availability": "UnverifiedUntilActualTypedProducer",
+      "fixedAndMovingCameraRequired": true,
+      "kind": "wake",
+      "nativeEventId": null,
+      "nativeWaveOrInteractionOwner": null
+    },
+    {
+      "availability": "UnverifiedUntilActualTypedProducer",
+      "fixedAndMovingCameraRequired": true,
+      "kind": "pour",
+      "nativeEventId": null,
+      "nativeWaveOrInteractionOwner": null
+    },
+    {
+      "availability": "UnverifiedUntilActualTypedProducer",
+      "fixedAndMovingCameraRequired": true,
+      "kind": "splash",
+      "nativeEventId": null,
+      "nativeWaveOrInteractionOwner": null
+    }
+  ],
+  "schemaVersion": 1,
+  "scoring": {
+    "mask": "Predeclare current and reprojected previous transient coverage with exact event/phase owner; include MSAA coverage unions while retaining sample0 depth/motion",
+    "maximumCompletedFramesToRecover": 3,
+    "scope": "Each transient separately; no body/event substitution",
+    "vacatedLuminanceRelativeErrorMaximum": 0.1
+  },
+  "status": "DefinitionOnly"
+}

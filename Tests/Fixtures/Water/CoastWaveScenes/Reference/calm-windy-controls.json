@@ -1,0 +1,18 @@
+{
+  "acceptanceGrade": "Unverified",
+  "actualCalmWhitecaps": null,
+  "actualWindyWhitecaps": null,
+  "authoredWindSpeedField": null,
+  "calm": "shore-oblique-calm",
+  "comparisonSeconds": 30,
+  "note": "Codec authors wind components, not physical wind-speed vector. The15m/s recipe intent is unbound and cannot be claimed by these settings.",
+  "required": "Greater actually observed whitecap coverage/events with supported native wind+foam owner; no count baked into fixture",
+  "sameSwellAndDepthAndCamera": true,
+  "schemaVersion": 1,
+  "status": "AuthoredBandToggleControls",
+  "windIntentMetresPerSecond": [
+    15,
+    0
+  ],
+  "windy": "shore-oblique-windy"
+}

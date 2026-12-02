@@ -1,0 +1,2186 @@
+{
+  "format": "TerraSceneUnboundedV1",
+  "name": "PourSourceDisabled",
+  "objects": [
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": true,
+          "boundary": {
+            "bottomDepthMetres": 2.0,
+            "cutouts": [
+              [
+                [
+                  -1.0,
+                  -0.8
+                ],
+                [
+                  1.0,
+                  -0.8
+                ],
+                [
+                  1.0,
+                  0.8
+                ],
+                [
+                  -1.0,
+                  0.8
+                ]
+              ]
+            ],
+            "outer": [],
+            "poolSizeMetres": [
+              12,
+              8
+            ],
+            "waterlineMetres": 1.25,
+            "yawRadians": 0.0
+          },
+          "preset": 0,
+          "priority": 0,
+          "schemaVersion": 1
+        }
+      },
+      "name": "PourReceivingPool",
+      "uuid": "d6000000000000000000000000000001"
+    },
+    {
+      "components": {
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              9,
+              0,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                9,
+                0,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterBodyComponent": {
+          "active": false,
+          "boundary": {
+            "bottomDepthMetres": 2.0,
+            "cutouts": [],
+            "outer": [],
+            "poolSizeMetres": [
+              4,
+              4
+            ],
+            "waterlineMetres": 1.25,
+            "yawRadians": 0.0
+          },
+          "preset": 0,
+          "priority": 0,
+          "schemaVersion": 1
+        }
+      },
+      "name": "DisabledReceivingPool",
+      "uuid": "d6000000000000000000000000000002"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f2",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  6.2,
+                  0.1,
+                  4.2
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              -0.85,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                -0.85,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "MainPoolFloor",
+      "uuid": "d600000000000000000000000000000a"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f3",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  6.2,
+                  1.1,
+                  0.1
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.25,
+              -4.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.25,
+                -4.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall11",
+      "uuid": "d600000000000000000000000000000b"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f4",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  6.2,
+                  1.1,
+                  0.1
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.25,
+              4.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.25,
+                4.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall12",
+      "uuid": "d600000000000000000000000000000c"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f5",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  0.1,
+                  1.1,
+                  4.0
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -6.1,
+              0.25,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -6.1,
+                0.25,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall13",
+      "uuid": "d600000000000000000000000000000d"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f6",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  0.1,
+                  1.1,
+                  4.0
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              6.1,
+              0.25,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                6.1,
+                0.25,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall14",
+      "uuid": "d600000000000000000000000000000e"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f7",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  2.2,
+                  0.1,
+                  2.2
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              9,
+              -0.85,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                9,
+                -0.85,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "DisabledPoolFloor",
+      "uuid": "d600000000000000000000000000000f"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f8",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  0.9,
+                  0.4,
+                  0.7
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.25,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.25,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "DryCutoutPlinth",
+      "uuid": "d6000000000000000000000000000010"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003f9",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  0.6,
+                  0.125,
+                  0.6
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              3,
+              2.5,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                3,
+                2.5,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "SolidStreamBlocker",
+      "uuid": "d6000000000000000000000000000011"
+    },
+    {
+      "components": {
+        "ColliderSetComponent": {
+          "colliders": [
+            {
+              "collisionLayerId": 0,
+              "enabled": true,
+              "eventPolicy": "All",
+              "hasDebugColorOverride": false,
+              "isTrigger": false,
+              "localCenter": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "localRotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "materialId": "00000000000000000000000000000000",
+              "queryFlags": 15,
+              "recordId": "d60000000000000000000000000003fa",
+              "recordVersion": 1,
+              "shape": {
+                "halfExtents": [
+                  0.6,
+                  0.1,
+                  0.6
+                ],
+                "type": "Box"
+              },
+              "useDefaultMaterial": true,
+              "useLayerOverride": false
+            }
+          ]
+        },
+        "RigidBodyComponent": {
+          "motionType": "Static",
+          "useGravity": false
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -8,
+              0.1,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -8,
+                0.1,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "DryGroundMissBoard",
+      "uuid": "d6000000000000000000000000000012"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -4,
+              1.17,
+              -2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -4,
+                1.17,
+                -2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ]
+          }
+        }
+      },
+      "name": "WetContactMark1",
+      "uuid": "d600000000000000000000000000001f"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -4,
+              1.175,
+              -2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -4,
+                1.175,
+                -2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ]
+          }
+        }
+      },
+      "name": "WetContactCross1",
+      "uuid": "d6000000000000000000000000000029"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -2,
+              1.17,
+              2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -2,
+                1.17,
+                2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ]
+          }
+        }
+      },
+      "name": "WetContactMark2",
+      "uuid": "d6000000000000000000000000000020"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -2,
+              1.175,
+              2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -2,
+                1.175,
+                2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ]
+          }
+        }
+      },
+      "name": "WetContactCross2",
+      "uuid": "d600000000000000000000000000002a"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              2,
+              1.17,
+              -2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                2,
+                1.17,
+                -2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ]
+          }
+        }
+      },
+      "name": "WetContactMark3",
+      "uuid": "d6000000000000000000000000000021"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              2,
+              1.175,
+              -2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                2,
+                1.175,
+                -2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ]
+          }
+        }
+      },
+      "name": "WetContactCross3",
+      "uuid": "d600000000000000000000000000002b"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              4,
+              1.17,
+              2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                4,
+                1.17,
+                2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ]
+          }
+        }
+      },
+      "name": "WetContactMark4",
+      "uuid": "d6000000000000000000000000000022"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              4,
+              1.175,
+              2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                4,
+                1.175,
+                2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ]
+          }
+        }
+      },
+      "name": "WetContactCross4",
+      "uuid": "d600000000000000000000000000002c"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000c",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              1.17,
+              2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                1.17,
+                2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.22,
+              0.015,
+              0.22
+            ]
+          }
+        }
+      },
+      "name": "WetContactMark5",
+      "uuid": "d6000000000000000000000000000023"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              1.175,
+              2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                1.175,
+                2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.4,
+              0.01,
+              0.05
+            ]
+          }
+        }
+      },
+      "name": "WetContactCross5",
+      "uuid": "d600000000000000000000000000002d"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -4,
+              4.5,
+              -2
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -4,
+                4.5,
+                -2
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "WaterSourceComponent": {
+          "active": true,
+          "enabled": false,
+          "localDirection": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "localOutletMetres": [
+            0.0,
+            -0.6,
+            0.0
+          ],
+          "schemaVersion": 1,
+          "speedMetresPerSecond": 1.0,
+          "volumeFlowCubicMetresPerSecond": 0.0005
+        }
+      },
+      "name": "AuthoredWaterSource",
+      "uuid": "d6000000000000000000000000000003"
+    },
+    {
+      "components": {
+        "CameraComponent": {
+          "aspectRatio": 1.7777777777777777,
+          "farPlane": 200,
+          "nearPlane": 0.1,
+          "verticalFovDegrees": 60
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              2.5,
+              14.8125,
+              25
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                2.5,
+                14.8125,
+                25
+              ]
+            },
+            "rotation": [
+              0.9673612399524154,
+              -0.25340132485392686,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "name": "PourOverviewCamera",
+      "uuid": "d6000000000000000000000000000004"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000a",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              12.4,
+              0.2,
+              8.4
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              -0.85,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                -0.85,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              12.4,
+              0.2,
+              8.4
+            ]
+          }
+        }
+      },
+      "name": "MainPoolFloorVisualOnly",
+      "uuid": "d600000000000000000000000000200a"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              12.4,
+              2.2,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.25,
+              -4.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.25,
+                -4.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              12.4,
+              2.2,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall11VisualOnly",
+      "uuid": "d600000000000000000000000000200b"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              12.4,
+              2.2,
+              0.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.25,
+              4.1
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.25,
+                4.1
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              12.4,
+              2.2,
+              0.2
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall12VisualOnly",
+      "uuid": "d600000000000000000000000000200c"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              8
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -6.1,
+              0.25,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -6.1,
+                0.25,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              8
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall13VisualOnly",
+      "uuid": "d600000000000000000000000000200d"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              8
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              6.1,
+              0.25,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                6.1,
+                0.25,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              0.2,
+              2.2,
+              8
+            ]
+          }
+        }
+      },
+      "name": "MainPoolWall14VisualOnly",
+      "uuid": "d600000000000000000000000000200e"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000a",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              4.4,
+              0.2,
+              4.4
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              9,
+              -0.85,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                9,
+                -0.85,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              4.4,
+              0.2,
+              4.4
+            ]
+          }
+        }
+      },
+      "name": "DisabledPoolFloorVisualOnly",
+      "uuid": "d600000000000000000000000000200f"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.8,
+              0.8,
+              1.4
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              0,
+              0.25,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                0,
+                0.25,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.8,
+              0.8,
+              1.4
+            ]
+          }
+        }
+      },
+      "name": "DryCutoutPlinthVisualOnly",
+      "uuid": "d6000000000000000000000000002010"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000d",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.2,
+              0.25,
+              1.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              3,
+              2.5,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                3,
+                2.5,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.2,
+              0.25,
+              1.2
+            ]
+          }
+        }
+      },
+      "name": "SolidStreamBlockerVisualOnly",
+      "uuid": "d6000000000000000000000000002011"
+    },
+    {
+      "components": {
+        "MeshRenderComponent": {
+          "materialId": "c100000000000000000000000000000b",
+          "meshId": "c1000000000000000000000000000001"
+        },
+        "Transform": {
+          "ParentRelativePose": {
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.2,
+              0.2,
+              1.2
+            ],
+            "transformSpaceId": 0,
+            "translationMetres": [
+              -8,
+              0.1,
+              0
+            ]
+          },
+          "WorldPose": {
+            "position": {
+              "cell": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "offsetMetres": [
+                -8,
+                0.1,
+                0
+              ]
+            },
+            "rotation": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1.2,
+              0.2,
+              1.2
+            ]
+          }
+        }
+      },
+      "name": "DryGroundMissBoardVisualOnly",
+      "uuid": "d6000000000000000000000000002012"
+    }
+  ]
+}

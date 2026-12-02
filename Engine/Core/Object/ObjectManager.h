@@ -477,6 +477,11 @@ private:
 	struct PendingSceneChange {
 		TerraEngine::Scene::SceneObjectRevisionSnapshot snapshot;
 		std::uint32_t kinds = 0;
+		// The latest snapshot alone cannot distinguish an unobserved temporary
+		// object from replacement of a previously published UUID. Retain the
+		// chronological structural start and its exact old removal evidence.
+		std::optional<TerraEngine::Scene::SceneChangeKind> firstStructuralKind;
+		std::optional<TerraEngine::Scene::SceneObjectRevisionSnapshot> previouslyVisibleRemoved;
 	};
 	std::unordered_map<TerraEngine::UUID, PendingSceneChange> pendingSceneChanges;
 	// PublishSceneChangePacket atomically replaces this immutable value. A

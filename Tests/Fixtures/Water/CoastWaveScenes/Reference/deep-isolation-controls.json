@@ -1,0 +1,46 @@
+{
+  "acceptanceGrade": "Unverified",
+  "controls": [
+    "Run each isolated scenario separately with the same canonical origin, source phase convention and actual depth80",
+    "Only harmonic components exist in current codec; no envelope/group packet is fabricated",
+    "Tracking comparable actual crest phase establishes phase-speed comparison only; envelope speed requires a real supported packet/envelope producer",
+    "Never combine long and short into a single field then attribute a mixed peak to either component"
+  ],
+  "frequencyDerivation": "k=2*pi/wavelength; omega=sqrt(g*k*tanh(k*referenceDepth))",
+  "gravityMetresPerSecondSquared": 9.80665,
+  "referenceDepthMetres": 80,
+  "scenarios": [
+    {
+      "actualProfileOwner": null,
+      "angularFrequencyAuthored": 1.602303019519257,
+      "directionWorldXZ": [
+        1,
+        0
+      ],
+      "id": "deep-long",
+      "meanCurrentEnabled": false,
+      "observedCrestSpeed": null,
+      "observedGroupSpeed": null,
+      "phaseRadians": 0,
+      "sourceRows": 1,
+      "wavelengthIntentMetres": 24
+    },
+    {
+      "actualProfileOwner": null,
+      "angularFrequencyAuthored": 3.204606039038514,
+      "directionWorldXZ": [
+        1,
+        0
+      ],
+      "id": "deep-short",
+      "meanCurrentEnabled": false,
+      "observedCrestSpeed": null,
+      "observedGroupSpeed": null,
+      "phaseRadians": 0,
+      "sourceRows": 1,
+      "wavelengthIntentMetres": 6
+    }
+  ],
+  "schemaVersion": 1,
+  "status": "AuthoredIndependentInputs"
+}

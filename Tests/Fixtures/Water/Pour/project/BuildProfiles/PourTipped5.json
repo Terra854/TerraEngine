@@ -1,0 +1,16 @@
+{
+  "additionalPublishArgs": "",
+  "compressionPreset": "normal",
+  "enableManagedCompilation": false,
+  "enableRenderDebugDiagnostics": true,
+  "enableVulkanValidationLayers": true,
+  "id": "PourTipped5",
+  "includeDebugSymbols": true,
+  "includedScenes": [],
+  "name": "PourTipped5",
+  "outputDirectory": "Builds/PourTipped5",
+  "platform": "windows",
+  "startupScene": "Scenes/PourTipped5.tescene",
+  "stripNativeAotOutput": false,
+  "tepakWorkerCount": 1
+}

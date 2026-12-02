@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "water-performance-defaults-v1",
+  "acceptanceScenario": "shore-oblique-breakers",
+  "acceptance": "Unverified",
+  "policy": {
+    "outputExtent": [
+      1920,
+      1080
+    ],
+    "nativeResolution": true,
+    "aaMode": 0,
+    "vrs": false,
+    "warmSeconds": 30,
+    "measureSeconds": 60,
+    "presentMonSeconds": 62,
+    "pairsPerFixture": 3,
+    "orders": [
+      [
+        "On",
+        "Off"
+      ],
+      [
+        "Off",
+        "On"
+      ],
+      [
+        "On",
+        "Off"
+      ]
+    ]
+  },
+  "fixtures": {
+    "Pool": {
+      "scenario": "pool-plunge",
+      "on": {
+        "path": "Pool/project/Assets/Scenes/Plunge.tescene",
+        "sha256": "9cf6a040ebc235489e8224af67f8cfdc39e6249c0baf96743c0c50894655d429"
+      },
+      "off": {
+        "path": "Pool/project/Assets/Scenes/Plunge-Disabled.tescene",
+        "sha256": "9c221400d7aa78810c670a899320372c52bdb1cbe1368d79bc18adf5ee32705d"
+      },
+      "targetMedianDeltaMs": 1
+    },
+    "Coast": {
+      "scenario": "shore-oblique-breakers",
+      "on": {
+        "path": "CoastWaveScenes/project/Assets/Scenes/CoastWave-shore-oblique-breakers.tescene",
+        "sha256": "21a766fb19260b7154c763e1c8ce7936cb7fc983195fba6fe06eec2cf99b093d"
+      },
+      "off": {
+        "path": "CoastWaveScenes/project/Assets/Scenes/CoastWave-shore-oblique-breakers-Disabled.tescene",
+        "sha256": "885fa4c22c75d7b551269d7253a4146fd4d15405ccf6042a277d8d6950ef28ee"
+      },
+      "sourceManifest": {
+        "path": "CoastWaveScenes/scene-manifest.json",
+        "sha256": "bd09000abfc32972b7d2a9539e078632f2d231adf05abab59b8cf88e57830ca0"
+      },
+      "targetMedianDeltaMs": 3,
+      "qualification": "Authored oblique breaker pair with the same camera, depth, wind and optics in both variants. Visual acceptance is graded separately."
+    }
+  }
+}
