@@ -1062,18 +1062,19 @@ namespace TerraEngine::Renderer::Vulkan
 			raster.sceneColor = image(configuration.sceneColorSource);
 			raster.identity = image(configuration.sceneIdentity);
 			raster.depth = image(configuration.sceneDepth);
+			const auto index = advance();
+			raster.litColor = image(targets.processing[index]);
 			raster.sceneClear = {{0.0f, 0.0f, 0.0f, 1.0f}};
 			auto prepared = PrepareScreenSpaceRasterResources(raster);
 			if(!prepared.resources) { reason = std::move(prepared.reason); return false; }
 			resources->screenRaster = std::move(prepared.resources);
 			resources->retireScreenRaster = configuration.retireScreenRaster;
 			resources->screenRasterContext = configuration.screenRasterContext;
-			const auto index = advance();
 			ScreenSpaceLightingCreateInfo lighting;
 			lighting.physicalDevice = configuration.physicalDevice;
 			lighting.device = targets.device; lighting.allocator = targets.allocator;
 			lighting.demand = demand; lighting.raster = resources->screenRaster;
-			lighting.output = image(targets.processing[index]);
+			lighting.output = raster.litColor;
 			resources->screenLighting = PrepareScreenSpaceLightingPass(lighting, reason);
 			if(!resources->screenLighting) return false;
 		}
@@ -1278,7 +1279,7 @@ namespace TerraEngine::Renderer::Vulkan
 		PostProcessStageMarker markStage, void* markerContext,
 		const GraphicsSettings::PostProcessEffectSettings& effects, std::uint32_t seed,
 		const TemporalChainRecording* temporal, const std::shared_ptr<const RenderFramePublication>& publication,
-		std::uint32_t presentationIndex)
+		std::uint32_t presentationIndex, VkCommandBuffer screenBlend, bool rawPreview)
 	{
 		auto& raw = targets.sceneColor;
 		// Screen inputs are stamped from the matching native geometry pass
@@ -1318,6 +1319,26 @@ namespace TerraEngine::Renderer::Vulkan
 			ScreenSpaceLightingRecordedUse lighting;
 			if(RecordScreenSpaceLightingPass(command, *targets.passes->screenLighting, effects, frame, lighting, {}, marker, &forward)
 				!= ScreenSpaceLightingRecordResult::Recorded) return false;
+			if(screenBlend)
+			{
+				// Blend in scene-linear HDR before exposure and spatial AA. The
+				// raw Scene View preview instead loads its untouched scene color.
+				if(!rawPreview)
+					Transition(command, lighting.outputImage, lighting.outputState.layout, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+						VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+						VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
+				VkRenderPassBeginInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
+				pass.renderPass = raster.blendPass;
+				pass.framebuffer = rawPreview ? raster.rawBlendFramebuffer : raster.litBlendFramebuffer;
+				pass.renderArea.extent = raster.extent;
+				vkCmdBeginRenderPass(command, &pass, VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS);
+				vkCmdExecuteCommands(command, 1, &screenBlend);
+				vkCmdEndRenderPass(command);
+				if(!rawPreview)
+					Transition(command, lighting.outputImage, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, lighting.outputState.layout,
+						VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+						VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+			}
 		}
 		const auto originalSourceLayout = targets.passes->screenLighting
 			? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;

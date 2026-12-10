@@ -953,6 +953,12 @@ float4 ShadeDefaultSurface(
 	{
 		clip(finalColor.a - mat.AlphaCutoff);
 	}
+	if (mat.AlphaMode == 2u && uniforms.vrsActive != 2u)
+	{
+		// Fully transparent texels must leave the picking attachment alone.
+		// Nonzero alpha is blended continuously with the scene in the raster pass.
+		clip(finalColor.a > 0.0f ? 1.0f : -1.0f);
+	}
 	if (uniforms.vrsActive == 2u)
 	{
 		// Shadow-map rendering only needs alpha testing and a depth write. Return
@@ -1095,10 +1101,11 @@ float4 ShadeDefaultSurface(
 	{
 		const float aoStrength = saturate(frame.renderSettings2.y / 4.0f) * 4.0f;
 		const float aoQualityEnabled = frame.renderSettings2.z > 0.5f ? 1.0f : 0.0f;
-		// Use a branch instead of a zero-weight lerp so disabled/first-frame AO
-		// never samples an image whose contents are intentionally being ignored.
+		// Legacy AO belongs to the opaque receiver depth. Blended surfaces keep
+		// their authored AO but cannot read that texture at their own depth, and
+		// GTAO views do not refresh the legacy texture at all.
 		float screenOcclusion = 1.0f;
-		if (aoQualityEnabled > 0.5f)
+		if (aoQualityEnabled > 0.5f && mat.AlphaMode != 2u)
 		{
 #if !defined(TERRAENGINE_SCREEN_SPACE_OMIT_LEGACY_AO)
 			screenOcclusion = SampleScreenAmbientOcclusion(input, frame);

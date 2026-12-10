@@ -1555,9 +1555,49 @@ namespace
 		}
 	}
 
+	// The submitted draw counters and completed blended pixel must both agree.
+	void RunScreenLightingBlendCase(ContextOwner& owner, std::uint64_t& frame, Json& rows)
+	{
+		const auto geometry = TerraEngine::TestSupport::CreateScreenLightingBlendGeometry();
+		for(const bool gtao : {false, true})
+		{
+			const std::array settings{GraphicsSettingValue{GraphicsSettingId::ExposureMode, std::uint32_t{1}},
+				GraphicsSettingValue{GraphicsSettingId::GtaoEnabled, gtao},
+				GraphicsSettingValue{GraphicsSettingId::GtaoQuality, std::uint32_t{0}}};
+			const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+			for(;;)
+			{
+				owner.context.BeginFrame();
+				auto input = View(owner.context, frame, RenderViewType::Game, RenderOutputKind::GameView,
+					2u, kExtent, 0.0f, false, false, settings);
+				input.projectionMatrix = glm::orthoRH_ZO(-3.2f, 3.2f, -1.8f, 1.8f, 0.1f, 25.0f);
+				input.projectionMatrix[1][1] *= -1.0f;
+				Draw(owner, TerraEngine::TestSupport::PublishScreenLightingGeometry(geometry, std::move(input), frame,
+					owner.context.GetLatestRendererRecoverySnapshot().renderSessionGeneration, owner.context.GetBackendResourceGeneration()));
+				const auto recorded = owner.context.ReadRecordedGraphicsViews(frame);
+				if(std::any_of(recorded.begin(), recorded.end(), [&](const auto& view) {
+					return view.publicationIndex == 0u && view.indexedDrawCount == (gtao ? 1u : 0u)
+						&& view.meshTaskDrawCount == (gtao ? 3u : 4u);
+				})) break;
+				Require(std::chrono::steady_clock::now() < deadline, "Screen lighting did not admit both opaque and forward blend geometry.");
+				++frame;
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			}
+			const auto view = Read(owner.context, "screen-lighting-blend-" + std::to_string(frame),
+				RenderViewType::Game, false, frame, kExtent, RenderCaptureImageStage::Processed);
+			const auto pixel = Pixel(view, kExtent.x / 2u, kExtent.y / 2u);
+			// Blue opaque through the half-alpha far red and near green panels.
+			// White glass behind blue must not contribute to any channel.
+			ExpectColor(pixel, {0.25f, 0.5f, 0.25f}, "Glass was missing, out of order, or ignored opaque depth.");
+			const auto lastTile = Pixel(view, 200u, 50u);
+			ExpectColor(lastTile, {0.25f, 0.5f, 0.25f}, "The last tile of a full 64-vertex receiver meshlet was missing.");
+			rows.push_back({{"gtaoLow", gtao}, {"frameId", frame}, {"centerRgba", pixel}, {"lastTileRgba", lastTile}});
+			++frame;
+		}
+	}
+
 	// Exercise real ordinary indexed surfaces independently of the sky-only
-	// fallback cases. CPU materialization is bounded and immutable; native worker
-	// topology preparation is allowed to settle before a draw is considered proof.
+	// fallback cases. Native worker topology must settle before a draw is proof.
 	void RunScreenLightingGeometryCases(ContextOwner& owner, std::uint64_t& frame, Json& rows)
 	{
 		const auto capabilities=owner.context.ReadGraphicsCatalogCapabilities(false);
@@ -2065,6 +2105,7 @@ int main(int count, char** arguments)
 						RunAtmosphereAndDitherCases(owner,frame,evidence["atmosphereAndDitherCases"]);
 						RunNativeLensDirtCase(owner,frame,evidence["lensDirtCases"]);
 						RunNativeScreenLightingCases(owner,frame,evidence["screenLightingCases"]);
+						RunScreenLightingBlendCase(owner,frame,evidence["screenLightingBlendCases"]);
 						RunScreenLightingGeometryCases(owner,frame,evidence["screenLightingGeometryCases"]);
 						RunNativeMotionBlurGeometryCase(owner,frame,evidence["motionBlurGeometryCases"]);
 						for(std::uint32_t mode = 1u; mode <= 3u; ++mode)

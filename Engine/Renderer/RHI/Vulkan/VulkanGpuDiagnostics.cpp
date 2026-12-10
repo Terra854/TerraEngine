@@ -9,6 +9,7 @@
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 #include "Tests/Support/Water/WaterPerformanceGpu.h"
 #include "Tests/Support/Water/WaterNativeTrace.h"
+#include "Tests/Support/Water/WaterPerformanceReadiness.h"
 #endif
 
 namespace
@@ -422,6 +423,13 @@ void VulkanContext::Impl::ResolvePostProcessTimestampSlot(PostProcessTimestampSl
 				{"availability", unsigned(sample.availability)}, {"reason", unsigned(sample.reason)},
 				{"durationMs", sample.durationMilliseconds ? nlohmann::json(*sample.durationMilliseconds) : nlohmann::json(nullptr)}};
 		});
+	if(TerraEngine::TestSupport::WaterPerformanceGpu::Enabled() && sample.durationMilliseconds
+		&& sample.owner.view.outputKind == RenderOutputKind::MainRuntimeView
+		&& (sample.effect.stableId == "gtao" || sample.effect.stableId == "screen-space-composite"))
+		TerraEngine::TestSupport::WaterNativeTrace::Observe("runtime-lighting-gpu-completed", [&] {
+			return nlohmann::json{{"frame", sample.owner.frameId}, {"settingsRevision", sample.owner.settingsRevision},
+				{"effect", sample.effect.stableId}, {"durationMs", *sample.durationMilliseconds}};
+		});
 #endif
 	{
 		std::lock_guard lock(statsMutex);
@@ -829,6 +837,17 @@ void VulkanContext::Impl::ResolveCompletedGpuTimestamps(uint32_t frameIndex) {
 		sample.frameId = pendingGpuTimestampFrameIdsByFrame[frameIndex][viewIndex];
 		sample.latencyFrames = 1u;
 		sample.reason.clear();
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		// The ordinary view queries already span the render and post chain. A
+		// Testing capture consumes their completed values without injecting a
+		// GPU wait or requiring a foreground display timestamp.
+		if(!editorMode && viewIndex == 0u && TerraEngine::TestSupport::WaterPerformanceGpu::Enabled())
+			TerraEngine::TestSupport::WaterNativeTrace::Observe("runtime-view-gpu-completed", [&] {
+				return nlohmann::json{{"backendFrame", sample.frameId},
+					{"qpc", std::to_string(TerraEngine::TestSupport::WaterPerformance::ReadQpc())},
+					{"durationMs", sample.milliseconds}};
+			});
+#endif
 	}
 }
 
@@ -895,6 +914,15 @@ void VulkanContext::Impl::ResolveCompletedVirtualGeometryTimestamps(uint32_t fra
 						static_cast<double>(rawTicks) * static_cast<double>(gpuTimestampPeriodNanoseconds) / 1000000.0;
 					measurement.availability = TerraEngine::Renderer::BackendMeasurementAvailability::Measured;
 					measurement.reason.clear();
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+					if(!editorMode && viewIndex == 0u && TerraEngine::TestSupport::WaterPerformanceGpu::Enabled()
+						&& sample.stage == TerraEngine::Renderer::VirtualGeometryBackendStage::HardwareRaster)
+						TerraEngine::TestSupport::WaterNativeTrace::Observe("runtime-raster-gpu-completed", [&] {
+							return nlohmann::json{{"backendFrame", sample.frameNumber},
+								{"qpc", std::to_string(TerraEngine::TestSupport::WaterPerformance::ReadQpc())},
+								{"durationMs", measurement.durationMilliseconds}};
+						});
+#endif
 
 					// A receipt is stronger than timing alone: the exact live command
 					// recorded both marker boundaries, submitted with this frame slot,

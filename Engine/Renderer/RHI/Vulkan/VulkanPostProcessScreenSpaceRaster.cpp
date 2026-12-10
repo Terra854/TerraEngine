@@ -10,6 +10,9 @@ namespace TerraEngine::Renderer::Vulkan
 	{
 		// The parent retirement boundary establishes real GPU completion first.
 		// Framebuffers borrow every view, so they must disappear before images.
+		if(device && rawBlendFramebuffer) vkDestroyFramebuffer(device, rawBlendFramebuffer, nullptr);
+		if(device && litBlendFramebuffer) vkDestroyFramebuffer(device, litBlendFramebuffer, nullptr);
+		if(device && blendPass) vkDestroyRenderPass(device, blendPass, nullptr);
 		if(device && framebuffer) vkDestroyFramebuffer(device, framebuffer, nullptr);
 		if(device && renderPass) vkDestroyRenderPass(device, renderPass, nullptr);
 		for(std::size_t index = 0; index < auxiliaryAllocations.size(); ++index)
@@ -62,6 +65,69 @@ namespace TerraEngine::Renderer::Vulkan
 			attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 			attachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; attachment.finalLayout = finalLayout;
 			return attachment;
+		}
+
+		void PrepareBlendPass(ScreenSpaceRasterResources& raster, const ScreenSpaceInputImage& litColor)
+		{
+			const auto& color = raster.colors[0];
+			const auto& identity = raster.colors[1];
+			Require(litColor.image && litColor.view && litColor.image != color.image && litColor.format == color.format
+				&& SameExtent(litColor.extent, raster.extent) && litColor.samples == VK_SAMPLE_COUNT_1_BIT
+				&& (litColor.usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT),
+				"Screen lighting needs a distinct blendable HDR output matching the opaque view.");
+
+			// Keep depth read-only and retain the usual integer picking attachment.
+			// The color is already populated by the lighting compute or the raw view.
+			constexpr auto depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+			constexpr auto colorLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+			std::array attachments{
+				ColorAttachment(color.format, colorLayout), ColorAttachment(identity.format, colorLayout),
+				ColorAttachment(raster.depth.format, depthLayout)};
+			for(auto& attachment : attachments)
+			{
+				attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+				attachment.initialLayout = attachment.finalLayout;
+			}
+			const std::array<VkAttachmentReference, 2> colors{{{0, colorLayout}, {1, colorLayout}}};
+			const VkAttachmentReference depth{2, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
+			VkSubpassDescription subpass{};
+			subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+			subpass.colorAttachmentCount = static_cast<std::uint32_t>(colors.size());
+			subpass.pColorAttachments = colors.data();
+			subpass.pDepthStencilAttachment = &depth;
+			// Identity/depth loads see the first pass's writes. The composite's
+			// storage write is also ordered before its color attachment load.
+			constexpr VkPipelineStageFlags attachmentStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT
+				| VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+			constexpr VkAccessFlags attachmentAccess = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT
+				| VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT
+				| VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+			const std::array<VkSubpassDependency, 2> dependencies{{
+				{VK_SUBPASS_EXTERNAL, 0, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, attachmentStages,
+					VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, attachmentAccess, 0},
+				{0, VK_SUBPASS_EXTERNAL, attachmentStages, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+					attachmentAccess, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, 0}}};
+			VkRenderPassCreateInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO};
+			pass.attachmentCount = static_cast<std::uint32_t>(attachments.size());
+			pass.pAttachments = attachments.data();
+			pass.subpassCount = 1;
+			pass.pSubpasses = &subpass;
+			pass.dependencyCount = static_cast<std::uint32_t>(dependencies.size());
+			pass.pDependencies = dependencies.data();
+			Check(vkCreateRenderPass(raster.device, &pass, nullptr, &raster.blendPass), "Screen lighting forward blend render pass creation failed.");
+			const auto createFramebuffer = [&](VkImageView colorView, VkFramebuffer& target) {
+				const std::array views{colorView, identity.view, raster.depth.view};
+				VkFramebufferCreateInfo framebuffer{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
+				framebuffer.renderPass = raster.blendPass;
+				framebuffer.attachmentCount = static_cast<std::uint32_t>(views.size());
+				framebuffer.pAttachments = views.data();
+				framebuffer.width = raster.extent.width;
+				framebuffer.height = raster.extent.height;
+				framebuffer.layers = 1;
+				Check(vkCreateFramebuffer(raster.device, &framebuffer, nullptr, &target), "Screen lighting forward blend framebuffer creation failed.");
+			};
+			createFramebuffer(litColor.view, raster.litBlendFramebuffer);
+			createFramebuffer(color.view, raster.rawBlendFramebuffer);
 		}
 	}
 
@@ -183,6 +249,12 @@ namespace TerraEngine::Renderer::Vulkan
 			framebuffer.renderPass = candidate->renderPass; framebuffer.attachmentCount = candidate->attachmentCount;
 			framebuffer.pAttachments = views.data(); framebuffer.width = info.extent.width; framebuffer.height = info.extent.height; framebuffer.layers = 1;
 			Check(vkCreateFramebuffer(info.device, &framebuffer, nullptr, &candidate->framebuffer), "Screen-space raster framebuffer creation failed.");
+			// Preserve opaque screen lighting on formats that cannot blend. The
+			// view qualifier rejects that device/format only when glass is visible.
+			VkFormatProperties blendFormat{};
+			vkGetPhysicalDeviceFormatProperties(info.physicalDevice, info.litColor.format, &blendFormat);
+			if(blendFormat.optimalTilingFeatures & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT)
+				PrepareBlendPass(*candidate, info.litColor);
 			result.resources = std::move(candidate); result.state = ScreenSpaceRasterPreparationState::PreparedResources;
 		}
 		catch(const std::exception& error) { result.reason = error.what(); }

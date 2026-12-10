@@ -2545,8 +2545,8 @@ bool VulkanContext::Impl::UsesConventionalVisibilityAttachments(VkRenderPass pas
 		&& (pass == offscreenRenderPass || (!editorMode && pass == renderPass) || pass == indexedMsaaRenderPass
 			|| std::find(gameViewRateRenderPasses.begin(), gameViewRateRenderPasses.end(), pass) != gameViewRateRenderPasses.end()
 			|| std::find(waterMsaaRenderPasses.begin(), waterMsaaRenderPasses.end(), pass) != waterMsaaRenderPasses.end()
-			|| (screen != indexedRasterPasses.end() && screen->second.screenSpaceMask != 0u
-				&& !screen->second.screenSpaceRaster.expired()));
+			// Both the opaque screen pass and its forward blend pass own identity.
+			|| (screen != indexedRasterPasses.end() && !screen->second.screenSpaceRaster.expired()));
 }
 
 // VulkanContext::Impl::CreateConventionalVisibilityIdentityAttachment creates

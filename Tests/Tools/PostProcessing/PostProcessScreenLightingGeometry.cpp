@@ -95,6 +95,22 @@ namespace TerraEngine::TestSupport
 			mesh->generatedDirectMeshletRoute.validated=true;
 			return mesh;
 		}
+
+		ScreenLightingGeometry::Surface RegisterSurface(ResourceManager& resources,
+			const std::vector<Quad>& quads, std::unique_ptr<Material> material)
+		{
+			ScreenLightingGeometry::Surface surface;
+			surface.objectId=GenerateUUID();
+			const auto key="native-screen-lighting/"+ToHexString(surface.objectId);
+			surface.materialId=resources.RegisterMaterial(key+"/material",std::move(material));
+			surface.meshId=resources.RegisterMesh(key+"/mesh",MeshFromQuads(quads));
+			const auto mesh=resources.AcquireMeshSnapshot(surface.meshId);
+			const auto mat=resources.AcquireMaterialSnapshot(surface.materialId);
+			Check(mesh && mat && mesh->publicationGeneration && mat->publicationGeneration,"Generated ordinary resources were not published.");
+			surface.meshGeneration=mesh->publicationGeneration;
+			surface.materialGeneration=mat->publicationGeneration;
+			return surface;
+		}
 	}
 
 	ScreenLightingGeometry CreateScreenLightingGeometry()
@@ -103,21 +119,14 @@ namespace TerraEngine::TestSupport
 		resources.LoadDefaultResources();
 		ScreenLightingGeometry result;
 		const auto add=[&](const std::vector<Quad>& quads, glm::vec3 color,float metallic,float roughness,glm::vec3 emissive) {
-			ScreenLightingGeometry::Surface surface;
-			surface.objectId=GenerateUUID();
-			const auto key="native-screen-lighting/"+ToHexString(surface.objectId);
 			auto material=Terrain::CreateTerrainMaterial(resources,{color,metallic,roughness});
 			for(int axis=0;axis<3;++axis) material->header.emissiveFactor[axis]=emissive[axis];
-			surface.materialId=resources.RegisterMaterial(key+"/material",std::move(material));
-			surface.meshId=resources.RegisterMesh(key+"/mesh",MeshFromQuads(quads));
+			const auto surface=RegisterSurface(resources,quads,std::move(material));
 			const auto mesh=resources.AcquireMeshSnapshot(surface.meshId);
-			const auto mat=resources.AcquireMaterialSnapshot(surface.materialId);
-			Check(mesh && mat && mesh->publicationGeneration && mat->publicationGeneration,"Generated ordinary resources were not published.");
 			Renderer::Vulkan::IndexedCornerGeometry topology;
 			std::string reason;
 			Check(Renderer::Vulkan::TryBuildIndexedCornerGeometry(mesh,topology,reason),"Generated fixture failed actual indexed topology validation.");
 			Check(!topology.firstIndexByMeshlet.empty() && topology.firstIndexByMeshlet.back()==quads.size()*6,"Generated fixture indexed corner count is incomplete.");
-			surface.meshGeneration=mesh->publicationGeneration; surface.materialGeneration=mat->publicationGeneration;
 			result.surfaces.push_back(surface);
 		};
 		// The floor normal points toward the camera and upward. Rays reflected
@@ -135,6 +144,38 @@ namespace TerraEngine::TestSupport
 			Quad{{{x1,y0,z1},{x1,y0,z0},{x1,y1,z0},{x1,y1,z1}}},
 			Quad{{{x0,y1,z1},{x1,y1,z1},{x1,y1,z0},{x0,y1,z0}}}},
 			{0.12f,0.55f,0.2f},0,0.65f,{0.02f,0.06f,0.01f});
+		return result;
+	}
+
+	ScreenLightingGeometry CreateScreenLightingBlendGeometry()
+	{
+		auto& resources=ResourceManager::Instance();
+		resources.LoadDefaultResources();
+		ScreenLightingGeometry result;
+		const auto panel = [&](float z, glm::vec3 rgb, float alpha, AlphaMode mode) {
+			auto material = Terrain::CreateTerrainMaterial(resources, {rgb, 0.0f, 0.5f});
+			material->header.shadingModel = static_cast<std::uint32_t>(ShadingModel::Unlit);
+			material->header.alphaMode = static_cast<std::uint32_t>(mode);
+			material->header.baseColorFactor[3] = alpha;
+			// The opaque panel fills all 64 vertex slots in one meshlet. Its last
+			// tile uses the second set of vertex lanes in the compatibility shader.
+			const int tiles = mode == AlphaMode::Opaque ? 4 : 1;
+			const float step = 2.0f / static_cast<float>(tiles);
+			std::vector<Quad> quads;
+			for(int y = 0; y < tiles; ++y) for(int x = 0; x < tiles; ++x)
+			{
+				const float x0 = -1.0f + x * step, y0 = -1.0f + y * step;
+				const float x1 = x0 + step, y1 = y0 + step;
+				quads.push_back(Quad{{{x0,y0,z},{x1,y0,z},{x1,y1,z},{x0,y1,z}}});
+			}
+			result.surfaces.push_back(RegisterSurface(resources, quads, std::move(material)));
+		};
+		// Supply nearer glass first, so authored-order drawing would fail. The
+		// third glass layer lies behind the opaque panel and must be depth-tested.
+		panel(-2.0f, {0,1,0}, 0.5f, AlphaMode::Blend);
+		panel(-5.0f, {0,0,1}, 1.0f, AlphaMode::Opaque);
+		panel(-3.0f, {1,0,0}, 0.5f, AlphaMode::Blend);
+		panel(-6.0f, {1,1,1}, 0.5f, AlphaMode::Blend);
 		return result;
 	}
 

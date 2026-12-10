@@ -18,6 +18,7 @@ namespace TerraEngine::TestSupport
 		std::vector<Surface> surfaces;
 	};
 	ScreenLightingGeometry CreateScreenLightingGeometry();
+	ScreenLightingGeometry CreateScreenLightingBlendGeometry();
 	// Makes an isolated immutable publication using the same defensive seal as
 	// production. It never writes scene storage or invents a recorded draw receipt.
 	std::shared_ptr<const Renderer::RenderFramePublication> PublishScreenLightingGeometry(

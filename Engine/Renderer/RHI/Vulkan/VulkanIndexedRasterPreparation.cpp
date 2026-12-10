@@ -5,6 +5,7 @@
 // owners, then writes only optional index uploads, descriptor caches and exact
 // indexed pipeline variants. Effective settings/recording remain with the caller.
 #include "VulkanResourceSource.h"
+#include "VulkanPostProcessScreenSpaceRaster.h"
 #include "ThreadPool/ThreadPool.h"
 
 #include <chrono>
@@ -153,6 +154,22 @@ bool VulkanContext::Impl::PrepareIndexedRasterView(
 		{
 			RenderItemRecord command{};
 			if (!resolver.Resolve(index, command)) return reject("Indexed view contains an unresolved sealed command.");
+			if (command.meshId == TerraEngine::EMPTY_UUID || command.materialId == TerraEngine::EMPTY_UUID)
+				return reject("Indexed view requires explicit ordinary mesh and material resource identities.");
+			const auto materialOwner = resources.AcquireMaterialSnapshot(command.materialId);
+			if (!materialOwner || materialOwner->publicationGeneration == 0
+				|| materialOwner->header.textureCount > materialOwner->textures.size())
+				return reject("Indexed view material publication is unavailable or incomplete.");
+			// The screen-space receiver represents only the closest opaque/cutout
+			// surface. Blended draws keep their mesh shader and render over its
+			// lit output, so they need no compatibility topology or MRT variant.
+			if (compatibility->second.screenSpaceMask
+				&& materialOwner->header.alphaMode == static_cast<std::uint32_t>(AlphaMode::Blend))
+			{
+				const auto raster = compatibility->second.screenSpaceRaster.lock();
+				if(!raster || !raster->blendPass) return reject("Screen lighting HDR format cannot blend forward surfaces.");
+				continue;
+			}
 			if (command.geometryRoute != GeometryRoute::DirectMeshlet
 				|| command.HasCompleteGpuAnimation() || command.animation.source == 2U || command.animation.source == 3U
 				|| command.animationBinding.source == AnimationRenderPoseSource::GpuVisual
@@ -166,12 +183,6 @@ bool VulkanContext::Impl::PrepareIndexedRasterView(
 				|| command.virtualGeometryPayloadDescriptorIndex != INVALID_BINDLESS_BUFFER_INDEX
 				|| command.virtualGeometryPacketDescriptorIndex != INVALID_BINDLESS_BUFFER_INDEX)
 				return reject("Indexed view contains an unsupported GPU, grouped, page-local or geometry-debug packet.");
-			if (command.meshId == TerraEngine::EMPTY_UUID || command.materialId == TerraEngine::EMPTY_UUID)
-				return reject("Indexed view requires explicit ordinary mesh and material resource identities.");
-			const auto materialOwner = resources.AcquireMaterialSnapshot(command.materialId);
-			if (!materialOwner || materialOwner->publicationGeneration == 0
-				|| materialOwner->header.textureCount > materialOwner->textures.size())
-				return reject("Indexed view material publication is unavailable or incomplete.");
 			auto collectionId = materialOwner->header.shaderCollectionId;
 			if (collectionId != TerraEngine::EMPTY_UUID && collectionId != defaultId && collectionId != defaultTaskId) {
 				// An empty authored collection inherits the built-in indexed pipeline.

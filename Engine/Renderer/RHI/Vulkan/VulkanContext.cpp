@@ -8,6 +8,8 @@
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 #include "Tests/Support/PostProcessing/GameViewGraphicsReplayAdmission.h"
 #include "Tests/Support/Water/WaterPerformanceReadiness.h"
+#include "Tests/Support/Water/WaterPerformanceGpu.h"
+#include "Tests/Support/Water/WaterNativeTrace.h"
 #endif
 
 #define VOLK_IMPLEMENTATION
@@ -47,6 +49,26 @@
 #include <sstream>
 
 #include "VulkanContextSource.h"
+
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+namespace
+{
+	void ObserveRuntimeWait(const char* kind, std::uint64_t frame, BackendClock::time_point start)
+	{
+		if(!TerraEngine::TestSupport::WaterPerformanceGpu::Enabled()
+			|| !TerraEngine::TestSupport::WaterNativeTrace::Enabled()) return;
+		const auto durationMs = ElapsedMilliseconds(start);
+		// Bound diagnostic IO to long waits. This isolates presentation and fence
+		// stalls without adding a synchronous query to the normal frame path.
+		if(durationMs < 25.0f) return;
+		TerraEngine::TestSupport::WaterNativeTrace::Observe(kind, [&] {
+			return nlohmann::json{{"backendFrame", frame},
+				{"qpc", std::to_string(TerraEngine::TestSupport::WaterPerformance::ReadQpc())},
+				{"durationMs", durationMs}};
+		});
+	}
+}
+#endif
 
 std::vector<TerraEngine::Renderer::RendererEfficiencyEvidence> VulkanContext::PollRendererEfficiencyEvidence()
 {
@@ -1305,6 +1327,7 @@ void VulkanContext::BeginFrame() {
 	// Capture target completion before any subsequent reset or acquire failure
 	// can recycle a fence handle. Runtime waited all slots; editor waited one.
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+	if(!impl->editorMode) ObserveRuntimeWait("runtime-fence-wait", impl->backendFrameSerial, fenceStart);
 	// The successful wait above covers the exact runtime fences even when dry
 	// 1x rendering owns no post-process target or validation color readback.
 	if (!impl->editorMode) {
@@ -1744,6 +1767,9 @@ void VulkanContext::BeginFrame() {
 				impl->imageAvailableSemaphores[impl->currentFrame], unextendedAcquireProof,
 				&impl->acquiredImageIndex);
 		}
+#if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
+		ObserveRuntimeWait("runtime-image-acquire-wait", impl->backendFrameSerial, acquireStart);
+#endif
 		impl->ResolveUnextendedAcquireProof(unextendedAcquireProof, result, impl->acquiredImageIndex);
 		TerraEngine::Renderer::Vulkan::RecordVulkanFrameStall(
 			impl->pendingBackendFrameBreakdown,

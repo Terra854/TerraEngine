@@ -299,7 +299,8 @@ namespace TerraEngine::Renderer::Vulkan
 		const GraphicsSettings::PostProcessEffectSettings& effects, std::uint32_t seed,
 		const struct TemporalChainRecording* temporal = nullptr,
 		const std::shared_ptr<const RenderFramePublication>& publication = {},
-		std::uint32_t presentationIndex = 0u);
+		std::uint32_t presentationIndex = 0u,
+		VkCommandBuffer screenBlend = VK_NULL_HANDLE, bool rawPreview = false);
 	void BeginPostProcessComposite(VkCommandBuffer command, PostProcessTargetBundle& targets,
 		VkFramebuffer destination, VkExtent2D extent, bool rawSource = false);
 	void RecordPostProcessGrid(VkCommandBuffer command, const PostProcessTargetBundle& targets,

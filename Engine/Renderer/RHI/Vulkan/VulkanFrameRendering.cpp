@@ -1316,6 +1316,7 @@ void VulkanContext::RenderFrame(
 	const auto temporalView = postProcessTargets ? postProcessTargets->passes->temporalView : nullptr;
 	const bool meshTemporal = temporalView && temporalView->meshMotion;
 	const auto screenRaster = postProcessTargets ? postProcessTargets->passes->screenRaster : nullptr;
+	using TerraEngine::Renderer::Vulkan::kForwardAlphaBlendPipeline;
 	if(screenLightingRequested)
 	{
 		std::string reason;
@@ -1335,6 +1336,19 @@ void VulkanContext::RenderFrame(
 		}
 		cameraRasterPass = currentPass = screenRaster->renderPass;
 	}
+	const auto isBlended = [](const Material& material) {
+		return material.header.alphaMode == static_cast<std::uint32_t>(AlphaMode::Blend);
+	};
+	const auto cameraPassForMaterial = [&](const Material& material) {
+		return screenRaster && isBlended(material) ? screenRaster->blendPass : cameraRasterPass;
+	};
+	const auto pipelineFlagsForMaterial = [&](VkRenderPass pass, const Material& material) {
+		// Alpha mode owns this pipeline variant. The on-disk flag bits still
+		// describe only surface properties such as sidedness and terrain.
+		const bool forward = pass != impl->shadowRenderPass && !(indexedRaster && pass == cameraRasterPass);
+		return (material.header.flags & ~kForwardAlphaBlendPipeline)
+			| (forward && isBlended(material) ? kForwardAlphaBlendPipeline : 0u);
+	};
 	const auto scaledCamera = postProcessTargets ? postProcessTargets->passes->scaledCamera : nullptr;
 	const VkExtent2D nativeOutputExtent = activeRenderExtent;
 	if(scaledCamera)
@@ -1532,7 +1546,7 @@ void VulkanContext::RenderFrame(
 		return true;
 	};
 	const auto PrepareFramePipeline = [&](TerraEngine::UUID collection, VkRenderPass pass, const Material& material) {
-		const auto flags = material.header.flags;
+		const auto flags = pipelineFlagsForMaterial(pass, material);
 		const auto shadingPolicy = shadingPolicyForMaterial(pass, collection, material);
 		if (indexedRaster && pass == cameraRasterPass) return; // Indexed uses an exact prepared key below.
 		const bool identity = impl->UsesConventionalVisibilityAttachments(pass);
@@ -1631,6 +1645,7 @@ void VulkanContext::RenderFrame(
 		}
 
 		if (!material) return;
+		if (preparationPass == cameraRasterPass) preparationPass = cameraPassForMaterial(*material);
 		if (indexedRaster && preparationPass == cameraRasterPass)
 		{
 			// Topology, index allocation and the exact pipeline were preflighted
@@ -1656,12 +1671,13 @@ void VulkanContext::RenderFrame(
 
 		const bool preparationUsesConventionalVisibilityIdentity =
 			impl->UsesConventionalVisibilityAttachments(preparationPass);
+		const auto pipelineFlags = pipelineFlagsForMaterial(preparationPass, *material);
 		const DrawResourcePreparationKey preparationKey{
 			command.meshId,
 			command.materialId,
 			collectionId,
 			preparationPass,
-			material->header.flags,
+			pipelineFlags,
 			preparationUsesConventionalVisibilityIdentity, shadingPolicyForMaterial(preparationPass, collectionId, *material)};
 		if(lastPreparedResourceKey.has_value()
 			&& *lastPreparedResourceKey == preparationKey)
@@ -1680,7 +1696,7 @@ void VulkanContext::RenderFrame(
 		// independent.
 		impl->EnsureMesh(command.meshId);
 		const DrawResourcePreparationKey selection{TerraEngine::EMPTY_UUID, TerraEngine::EMPTY_UUID,
-			collectionId, preparationPass, material->header.flags, preparationUsesConventionalVisibilityIdentity, shadingPolicyForMaterial(preparationPass, collectionId, *material)};
+			collectionId, preparationPass, pipelineFlags, preparationUsesConventionalVisibilityIdentity, shadingPolicyForMaterial(preparationPass, collectionId, *material)};
 		const bool pipelineReady = EnsureCurrentFramePipeline(selection, preparedFramePipelines[selection]);
 		PrepareMaterialOnce(collectionId, command.materialId, material);
 
@@ -3401,6 +3417,7 @@ void VulkanContext::RenderFrame(
 		TerraEngine::UUID materialId = TerraEngine::EMPTY_UUID;
 		PushConstants push{};
 		std::uint32_t materialFlags = 0u;
+		float blendSortDepth = 0.0f;
 		uint32_t indirectBufferIndex = 0;
 		std::uint64_t indexedAllocationGeneration = 0;
 		bool shadowGrouped = false;
@@ -3422,10 +3439,12 @@ void VulkanContext::RenderFrame(
 		PushConstants meshPush{};
 		std::span<const VkPushConstantRange> meshPushRanges;
 	};
-	// Compatibility mesh shaders dispatch eight 16-triangle groups per
-	// meshlet. Chunk both color and replay well within Vulkan's X limit.
-	static constexpr std::uint32_t kCompatibilityGroupsPerMeshlet = 8u;
+	// Compatibility color dispatches one group per whole meshlet. Keep each
+	// exact range bounded independently of the device's group-count ceiling.
 	static constexpr std::uint32_t kCompatibilityMeshletsPerDispatch = 128u;
+	// The separate indexed motion shader still replays 16 triangles per
+	// workgroup using eight groups for each meshlet.
+	static constexpr std::uint32_t kCompatibilityMotionGroupsPerMeshlet = 8u;
 	std::vector<TemporalDraw> motionDraws;
 	std::vector<MeshMotionDrawInput> meshMotionInputs;
 	std::shared_ptr<PostProcessMotionMeshOwners> motionMeshes;
@@ -4342,12 +4361,14 @@ void VulkanContext::RenderFrame(
 			continue;
 		}
 
-		const VkRenderPass currentPass = cameraRasterPass;
-		uint32_t materialFlags = material->header.flags;
+		const VkRenderPass currentPass = cameraPassForMaterial(*material);
+		const bool indexedDraw = indexedRaster && currentPass == cameraRasterPass;
+		const auto materialFlags = pipelineFlagsForMaterial(currentPass, *material);
+		const bool alphaBlend = (materialFlags & kForwardAlphaBlendPipeline) != 0u;
 
 		TerraEngine::UUID collectionId = resolveSurfaceCollection(material->header.shaderCollectionId);
 
-		if (indexedRaster || collectionId == TerraEngine::EMPTY_UUID) {
+		if (indexedDraw || collectionId == TerraEngine::EMPTY_UUID) {
 			collectionId = defaultMeshCollectionId;
 		}
 		const std::optional<std::uint32_t> canonicalGraphicsGroup =
@@ -4364,7 +4385,7 @@ void VulkanContext::RenderFrame(
 
 		// Route default materials through the task pipeline whenever supported.
 
-		if (!indexedRaster && collectionId == defaultMeshCollectionId
+		if (!indexedDraw && collectionId == defaultMeshCollectionId
 			&& defaultTaskPipelineAvailable
 			&& (groupedPerInstanceAnimationBridgeAvailable
 				|| canonicalGraphicsAvailable
@@ -4410,7 +4431,7 @@ void VulkanContext::RenderFrame(
 			&& !conservativeDeformableVisibility;
 		const auto& executorPlan = impl->latestVirtualGeometryExecutorPlan;
 		const bool deviceAuthoredCommand =
-			!indexedRaster && !meshTemporal && executorPlan.resourcesReady
+			!indexedDraw && !alphaBlend && !meshTemporal && executorPlan.resourcesReady
 			&& executorPlan.descriptorReady
 			&& executorPlan.pipelinesReady
 			&& executorPlan.generatedSubmissionExecutionAvailable
@@ -4439,7 +4460,7 @@ void VulkanContext::RenderFrame(
 		}
 		ApplyAnimationGraphicsBridge(command, push,
 			ownerPaletteDeformation, canonicalGraphicsGroup);
-		if (indexedRaster && command.animationBinding.HasCpuDeformation()
+		if (indexedDraw && command.animationBinding.HasCpuDeformation()
 			&& (push.meshDataIndex == VulkanContext::Impl::INVALID_BINDLESS_BUFFER_INDEX
 				|| push.textureIndex == VulkanContext::Impl::INVALID_BINDLESS_BUFFER_INDEX))
 		{
@@ -4494,7 +4515,7 @@ void VulkanContext::RenderFrame(
 			? command.virtualMeshletCount
 			: ownerMeshletCount;
 		const GroupedRenderSubmission* groupedSubmission = nullptr;
-		if(groupedInstanceStreamReady
+		if(!alphaBlend && groupedInstanceStreamReady
 			&& groupedSubmissionByCommand[commandIndex] >= 0
 			&& command.UsesGroupableMeshTaskRoute()
 			&& staticPreparation->hasTaskStage) {
@@ -4612,7 +4633,24 @@ void VulkanContext::RenderFrame(
 				(command.virtualGeometryFlags
 					>> kVirtualGeometryRasterRouteShift)
 				& kVirtualGeometryRasterRouteMask);
-		if (indexedRaster)
+		if (alphaBlend)
+		{
+			// Use camera-space depth so the ordering also works for orthographic
+			// views. Keep ties in authored command order for a stable blend.
+			const auto mesh = impl->meshCache.find(command.meshId);
+			glm::vec3 center(0.0f);
+			if(mesh != impl->meshCache.end() && mesh->second.sourceOwner)
+			{
+				const auto& owner = *mesh->second.sourceOwner;
+				const auto& lo = owner.localBoundsMin;
+				const auto& hi = owner.localBoundsMax;
+				center = (glm::vec3(lo[0], lo[1], lo[2]) + glm::vec3(hi[0], hi[1], hi[2])) * 0.5f;
+			}
+			const float depth = -(presentation.viewMatrix * command.modelMatrix * glm::vec4(center, 1.0f)).z;
+			draw.blendSortDepth = std::isfinite(depth) ? depth : 0.0f;
+			draw.rasterRoute = TerraEngine::Renderer::VirtualGeometryRasterRoute::Hardware;
+		}
+		if (indexedDraw)
 		{
 			const auto mesh = impl->meshCache.find(command.meshId);
 			if (mesh == impl->meshCache.end() || !mesh->second.indexedTopology
@@ -4728,7 +4766,7 @@ void VulkanContext::RenderFrame(
 			++recordedGroupedSubmissionCount;
 		}
 
-		if (!indexedRaster)
+		if (!indexedDraw)
 		{
 			VkDrawMeshTasksIndirectCommandEXT indirectCmd{};
 			indirectCmd.groupCountX = taskGroupCount;
@@ -6655,6 +6693,18 @@ void VulkanContext::RenderFrame(
 		}
 	}
 
+	// Blended draws stay after all opaque or compute-composited geometry. One
+	// ordered secondary preserves back-to-front blending across worker chunks.
+	const auto blendBegin = std::stable_partition(prepared.begin(), prepared.end(), [](const PreparedDraw& draw) {
+		return (draw.materialFlags & kForwardAlphaBlendPipeline) == 0u;
+	});
+	const auto opaqueDrawCount = static_cast<std::size_t>(blendBegin - prepared.begin());
+	const bool hasBlendedDraws = opaqueDrawCount < prepared.size();
+	std::stable_sort(blendBegin, prepared.end(), [](const PreparedDraw& left, const PreparedDraw& right) {
+		return left.blendSortDepth > right.blendSortDepth;
+	});
+	VkCommandBuffer forwardBlendCommands = VK_NULL_HANDLE;
+	std::size_t nextOverlayWorker = 0;
 	std::vector<VkCommandBuffer> secondaryBuffers;
 	// Mesh chunks plus optional sky/grid/UI command buffers form a small, known
 	// upper bound. Reserving once avoids vector growth inside primary recording.
@@ -6669,15 +6719,16 @@ void VulkanContext::RenderFrame(
 			std::max<size_t>(1u, ThreadPool::instance().getThreadCount()));
 		const size_t usefulWorkerCount = std::max<size_t>(
 			1u,
-			(prepared.size() + kVulkanDrawsPerRecordingWorker - 1u)
+			(opaqueDrawCount + kVulkanDrawsPerRecordingWorker - 1u)
 				/ kVulkanDrawsPerRecordingWorker);
-		const size_t workerCount = prepared.size()
+		const size_t workerCount = opaqueDrawCount
 			< kVulkanParallelRecordingThreshold
 			? 1u
 			: std::min(usefulWorkerCount, recordingCapacity);
-		const size_t chunkSize = (prepared.size() + workerCount - 1) / workerCount;
+		const size_t chunkSize = (opaqueDrawCount + workerCount - 1) / workerCount;
 
-		impl->EnsureWorkerPools(impl->currentFrame, workerCount);
+		nextOverlayWorker = workerCount + (hasBlendedDraws ? 1u : 0u);
+		impl->EnsureWorkerPools(impl->currentFrame, nextOverlayWorker);
 		std::vector<std::future<VkCommandBuffer>> futures;
 		futures.reserve(workerCount);
 		std::vector<VkCommandBuffer> futureSecondaryBuffers;
@@ -6841,7 +6892,7 @@ void VulkanContext::RenderFrame(
 							draw.push.virtualMeshletCount - first);
 						PushDefaultMeshConstants(secondary, draw.pipelineLayout,
 							draw.pushConstantRanges.data(), draw.pushConstantRangeCount, range);
-						vkCmdDrawMeshTasksEXT(secondary, range.virtualMeshletCount * kCompatibilityGroupsPerMeshlet, 1u, 1u);
+						vkCmdDrawMeshTasksEXT(secondary, range.virtualMeshletCount, 1u, 1u);
 						first += range.virtualMeshletCount;
 					}
 					recordedIndexedDrawCount.fetch_add(1u, std::memory_order_relaxed);
@@ -6873,8 +6924,8 @@ void VulkanContext::RenderFrame(
 
 		for (size_t taskIndex = 0; taskIndex < workerCount; ++taskIndex) {
 			const size_t start = taskIndex * chunkSize;
-			if (start >= prepared.size()) break;
-			const size_t end = std::min(prepared.size(), start + chunkSize);
+			if (start >= opaqueDrawCount) break;
+			const size_t end = std::min(opaqueDrawCount, start + chunkSize);
 			VkFramebuffer framebuffer = renderPassInfo.framebuffer;
 			VkRenderPass renderPass = renderPassInfo.renderPass;
 			const VkExtent2D renderExtent = renderPassInfo.renderArea.extent;
@@ -6930,12 +6981,24 @@ void VulkanContext::RenderFrame(
 					futureSecondaryBuffers[futureIndex]);
 			}
 		}
+		if(hasBlendedDraws)
+		{
+			const auto secondary = impl->AcquireWorkerCommandBuffer(currentFrame, workerCount);
+			impl->reusableSecondaryCommandSignatures.erase(secondary);
+			const auto blendPass = screenRaster ? screenRaster->blendPass : renderPassInfo.renderPass;
+			const auto blendFramebuffer = screenRaster
+				? (processingRawPreview ? screenRaster->rawBlendFramebuffer : screenRaster->litBlendFramebuffer)
+				: renderPassInfo.framebuffer;
+			forwardBlendCommands = recordSecondaryRange(secondary, blendPass, blendFramebuffer,
+				renderPassInfo.renderArea.extent, opaqueDrawCount, prepared.size());
+			if(!forwardBlendCommands) return;
+		}
 	}
 
 
 	if (presentation.sky.renderBackground)
 	{
-		const size_t workerIndex = secondaryBuffers.size();
+		const size_t workerIndex = nextOverlayWorker++;
 		impl->EnsureWorkerPools(impl->currentFrame, workerIndex + 1);
 		VkCommandBuffer skyCmd = impl->AcquireWorkerCommandBuffer(impl->currentFrame, workerIndex);
 
@@ -6965,11 +7028,18 @@ void VulkanContext::RenderFrame(
 			secondaryBuffers.insert(secondaryBuffers.begin(), skyCmd);
 		}
 	}
+	if(virtualGeometryCompositeSecondary != VK_NULL_HANDLE)
+	{
+		// Explicit composite depth resolves against opaque geometry before any
+		// forward blend samples it. Screen lighting executes its blend later.
+		secondaryBuffers.push_back(virtualGeometryCompositeSecondary);
+	}
+	if(forwardBlendCommands && !screenRaster) secondaryBuffers.push_back(forwardBlendCommands);
 
 	// Render grid (Scene View only).
 
 	if (view == ViewType::Scene && presentation.sceneViewGridVisible && !postProcessTargets) {
-		const size_t workerIndex = secondaryBuffers.size();
+		const size_t workerIndex = nextOverlayWorker++;
 		impl->EnsureWorkerPools(impl->currentFrame, workerIndex + 1);
 
 		VkCommandBuffer gridCmd = impl->AcquireWorkerCommandBuffer(impl->currentFrame, workerIndex);
@@ -7004,7 +7074,7 @@ void VulkanContext::RenderFrame(
 	// authored UI so editor camera work, picking, and gizmos are never obscured
 	// by the game's overlay.
 	if (view == ViewType::Game && !postProcessTargets) {
-		const size_t workerIndex = secondaryBuffers.size();
+		const size_t workerIndex = nextOverlayWorker++;
 		impl->EnsureWorkerPools(impl->currentFrame, workerIndex + 1);
 		VkCommandBuffer uiCmd = impl->AcquireWorkerCommandBuffer(impl->currentFrame, workerIndex);
 
@@ -7044,12 +7114,6 @@ void VulkanContext::RenderFrame(
 			vkEndCommandBuffer(uiCmd);
 			secondaryBuffers.push_back(uiCmd);
 		}
-	}
-	if(virtualGeometryCompositeSecondary != VK_NULL_HANDLE)
-	{
-		// Composite after opaque hardware packets so its explicit SV_Depth can
-		// resolve against conventional geometry in the shared depth attachment.
-		secondaryBuffers.push_back(virtualGeometryCompositeSecondary);
 	}
 
 	VkSubpassContents contents = secondaryBuffers.empty() ? VK_SUBPASS_CONTENTS_INLINE : VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS;
@@ -7704,7 +7768,7 @@ void VulkanContext::RenderFrame(
 					const std::array push{motion.firstMeshlet + first, count, motion.row};
 					vkCmdPushConstants(cmd, motion.pipeline->layout, VK_SHADER_STAGE_MESH_BIT_EXT,
 						0u, sizeof(push), push.data());
-					vkCmdDrawMeshTasksEXT(cmd, count * kCompatibilityGroupsPerMeshlet, 1u, 1u);
+					vkCmdDrawMeshTasksEXT(cmd, count * kCompatibilityMotionGroupsPerMeshlet, 1u, 1u);
 					first += count;
 				}
 			}
@@ -7871,7 +7935,7 @@ void VulkanContext::RenderFrame(
 #endif
 		if(!RecordPostProcessChain(cmd, *postProcessTargets, sceneColorImage, color, publicationPresentation->deltaTimeSeconds,
 			individual ? mark : nullptr, &markerContext, effects, seed, temporal ? &*temporal : nullptr,
-			publication, publicationIndex)) return;
+			publication, publicationIndex, screenRaster ? forwardBlendCommands : VK_NULL_HANDLE, processingRawPreview)) return;
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 		if (compareWaterTemporal) impl->RetainWaterTemporalBoundaryPair(*temporalView->resolve, cmd);
 #endif
@@ -8165,7 +8229,7 @@ void VulkanContext::RenderFrame(
 		impl->MarkDeviceLost(primaryRecordingResult, "primary shadow/view recording completion");
 		return;
 	}
-	if (indexedRaster && recordedIndexedDrawCount.load(std::memory_order_relaxed) != prepared.size())
+	if (indexedRaster && recordedIndexedDrawCount.load(std::memory_order_relaxed) != opaqueDrawCount)
 	{
 #if defined(TERRAENGINE_RUNTIME_MEMORY_SAFETY_VALIDATION)
 		impl->DiscardGameViewGraphicsCapture(std::span<const VkCommandBuffer>(&cmd, 1));

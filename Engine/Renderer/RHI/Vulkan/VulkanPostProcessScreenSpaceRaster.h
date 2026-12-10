@@ -5,6 +5,10 @@
 
 namespace TerraEngine::Renderer::Vulkan
 {
+	// Pipeline-cache bit only. The material's authored flags and GPU SSBO
+	// remain untouched, so the same surface bindings can be used for shadows.
+	inline constexpr std::uint32_t kForwardAlphaBlendPipeline = 1u << 31;
+
 	struct ScreenSpaceRasterCreateInfo
 	{
 		VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
@@ -16,6 +20,7 @@ namespace TerraEngine::Renderer::Vulkan
 		// These exact native scene attachments remain externally owned. Their
 		// metadata must describe the same view lifetime, generation and extent.
 		ScreenSpaceInputImage sceneColor, identity, depth;
+		ScreenSpaceInputImage litColor; // Compute composite output, loaded by the forward blend pass.
 		VkClearColorValue sceneClear{};
 	};
 	struct ScreenSpaceRasterResources
@@ -27,6 +32,9 @@ namespace TerraEngine::Renderer::Vulkan
 		VkExtent2D extent{};
 		VkRenderPass renderPass = VK_NULL_HANDLE;
 		VkFramebuffer framebuffer = VK_NULL_HANDLE;
+		VkRenderPass blendPass = VK_NULL_HANDLE;
+		VkFramebuffer litBlendFramebuffer = VK_NULL_HANDLE;
+		VkFramebuffer rawBlendFramebuffer = VK_NULL_HANDLE;
 		// Logical fragment locations never move: HDR0, uint identity1, normal2,
 		// environment3, diffuse4, environment weight5, diffuse weight6. Missing
 		// images have null handles and references set to VK_ATTACHMENT_UNUSED.

@@ -408,12 +408,16 @@ bool VulkanContext::Impl::RegisterIndexedScreenSpacePass(
 		const auto existing = indexedRasterPasses.find(raster->renderPass);
 		if(existing != indexedRasterPasses.end())
 		{
+			const auto blend = indexedRasterPasses.find(raster->blendPass);
 			if(existing->second.screenSpaceRaster.lock() == raster && existing->second.screenSpaceMask == mask
-				&& existing->second.screenSpaceFragment && existing->second.screenSpaceFragmentGeneration) return true;
+				&& existing->second.screenSpaceFragment && existing->second.screenSpaceFragmentGeneration
+				&& (!raster->blendPass || (blend != indexedRasterPasses.end() && blend->second.screenSpaceRaster.lock() == raster))) return true;
 			reason = "An existing pass registration must retire explicitly before handle or owner reuse."; return false;
 		}
 		if(const auto stale = pipelineCache.find(raster->renderPass); stale != pipelineCache.end() && !stale->second.empty())
 		{ reason = "An unowned pipeline cache must retire before screen render-pass handle reuse."; return false; }
+		if(raster->blendPass && (indexedRasterPasses.contains(raster->blendPass) || pipelineCache.contains(raster->blendPass)))
+		{ reason = "The forward blend pass handle still has an older owner."; return false; }
 		const auto file = mask & 4u ? "Shaders/DefaultScreenSpaceAo.frag.spv" : "Shaders/DefaultScreenSpace.frag.spv";
 		auto& resources = ResourceManager::Instance(); const auto bytes = resources.ReadFileBytes(resources.ResolveEngineAssetPath(file));
 		if(bytes.empty() || bytes.size() % 4) { reason = "The installed screen-space fragment variant is absent or malformed."; return false; }
@@ -423,9 +427,12 @@ bool VulkanContext::Impl::RegisterIndexedScreenSpacePass(
 		while(previous != std::numeric_limits<std::uint64_t>::max() && !generations.compare_exchange_weak(previous, previous + 1, std::memory_order_relaxed)) {}
 		if(previous == std::numeric_limits<std::uint64_t>::max()) { reason = "Screen fragment generation space is exhausted."; return false; }
 		IndexedRasterPassCompatibility compatibility{VK_SAMPLE_COUNT_1_BIT, raster->colors[0].format, raster->colors[1].format, raster->depth.format, false};
+		compatibility.screenSpaceRaster = raster;
+		// The forward pass writes HDR and picking identity only. Leaving the
+		// screen-space mask zero keeps it on the ordinary mesh shader pipeline.
+		if(raster->blendPass) indexedRasterPasses.emplace(raster->blendPass, compatibility);
 		compatibility.screenSpaceMask = mask; compatibility.screenSpaceFragmentGeneration = previous + 1;
 		compatibility.screenSpaceFragment = std::make_shared<const std::vector<std::uint32_t>>(std::move(words));
-		compatibility.screenSpaceRaster = raster;
 		indexedRasterPasses.emplace(raster->renderPass, std::move(compatibility));
 		return true;
 	}
@@ -437,41 +444,45 @@ bool VulkanContext::Impl::RemoveIndexedScreenSpacePass(
 {
 	std::lock_guard<std::recursive_mutex> stateLock(deviceStateMutex); reason.clear();
 	if(!raster) { reason = "Screen pass retirement requires its retained completed owner."; return false; }
-	const auto registration = indexedRasterPasses.find(raster->renderPass);
-	if(registration == indexedRasterPasses.end()) return true;
-	if(registration->second.screenSpaceRaster.lock() != raster || !registration->second.screenSpaceMask)
-	{ reason = "Screen pass retirement owner does not match the current registration."; return false; }
 	try
 	{
-		// Parent calls only after this target's ACTUAL GPU completion. Collect all
-		// fallible bookkeeping before freeing any per-mesh descriptor or pipeline.
-		std::set<VkDescriptorSetLayout> layouts;
-		const auto cache = pipelineCache.find(raster->renderPass);
-		if(cache != pipelineCache.end()) for(const auto& [key, pipeline] : cache->second)
+		for(const auto pass : {raster->renderPass, raster->blendPass})
 		{
-			if(pipeline.screenSpaceMask != registration->second.screenSpaceMask
-				|| pipeline.screenSpaceFragmentGeneration != registration->second.screenSpaceFragmentGeneration)
-			{ reason = "A different pipeline owner still occupies the retiring screen pass cache."; return false; }
-			for(std::size_t i = 1; i < pipeline.setLayouts.size(); ++i) if(pipeline.setLayouts[i]) layouts.insert(pipeline.setLayouts[i]);
-		}
-		std::vector<VkDescriptorSet> sets;
-		for(const auto& [id, mesh] : meshCache) for(const auto& [layout, set] : mesh.descriptorSetsByLayout)
-			if(layouts.contains(layout) && set) sets.push_back(set);
-		if(sets.size() > std::numeric_limits<std::uint32_t>::max()) { reason = "Completed screen descriptor retirement count overflowed."; return false; }
-		if(!sets.empty() && vkFreeDescriptorSets(device, descriptorPool, static_cast<std::uint32_t>(sets.size()), sets.data()) != VK_SUCCESS)
-		{ reason = "Completed screen pass descriptor retirement failed."; return false; }
-		for(auto& [id, mesh] : meshCache) std::erase_if(mesh.descriptorSetsByLayout, [&](const auto& entry) { return layouts.contains(entry.first); });
-		if(cache != pipelineCache.end())
-		{
-			for(auto& [key, pipeline] : cache->second)
+			const auto registration = indexedRasterPasses.find(pass);
+			if(registration == indexedRasterPasses.end()) continue;
+			if(registration->second.screenSpaceRaster.lock() != raster)
+			{ reason = "Screen pass retirement owner does not match the current registration."; return false; }
+			// Parent calls only after this target's ACTUAL GPU completion. Collect all
+			// fallible bookkeeping before freeing any per-mesh descriptor or pipeline.
+			std::set<VkDescriptorSetLayout> layouts;
+			const auto cache = pipelineCache.find(pass);
+			if(cache != pipelineCache.end()) for(const auto& [key, pipeline] : cache->second)
 			{
-				if(pipeline.pipeline) vkDestroyPipeline(device, pipeline.pipeline, nullptr);
-				if(pipeline.layout) vkDestroyPipelineLayout(device, pipeline.layout, nullptr);
+				if(pipeline.screenSpaceMask != registration->second.screenSpaceMask
+					|| pipeline.screenSpaceFragmentGeneration != registration->second.screenSpaceFragmentGeneration)
+				{ reason = "A different pipeline owner still occupies the retiring screen pass cache."; return false; }
+				for(std::size_t i = 1; i < pipeline.setLayouts.size(); ++i) if(pipeline.setLayouts[i]) layouts.insert(pipeline.setLayouts[i]);
 			}
-			for(auto layout : layouts) vkDestroyDescriptorSetLayout(device, layout, nullptr);
-			pipelineCache.erase(cache);
+			std::vector<VkDescriptorSet> sets;
+			for(const auto& [id, mesh] : meshCache) for(const auto& [layout, set] : mesh.descriptorSetsByLayout)
+				if(layouts.contains(layout) && set) sets.push_back(set);
+			if(sets.size() > std::numeric_limits<std::uint32_t>::max()) { reason = "Completed screen descriptor retirement count overflowed."; return false; }
+			if(!sets.empty() && vkFreeDescriptorSets(device, descriptorPool, static_cast<std::uint32_t>(sets.size()), sets.data()) != VK_SUCCESS)
+			{ reason = "Completed screen pass descriptor retirement failed."; return false; }
+			for(auto& [id, mesh] : meshCache) std::erase_if(mesh.descriptorSetsByLayout, [&](const auto& entry) { return layouts.contains(entry.first); });
+			if(cache != pipelineCache.end())
+			{
+				for(auto& [key, pipeline] : cache->second)
+				{
+					if(pipeline.pipeline) vkDestroyPipeline(device, pipeline.pipeline, nullptr);
+					if(pipeline.layout) vkDestroyPipelineLayout(device, pipeline.layout, nullptr);
+				}
+				for(auto layout : layouts) vkDestroyDescriptorSetLayout(device, layout, nullptr);
+				pipelineCache.erase(cache);
+			}
+			indexedRasterPasses.erase(registration);
 		}
-		indexedRasterPasses.erase(registration); return true;
+		return true;
 	}
 	catch(const std::exception& error) { reason = error.what(); return false; }
 }
@@ -959,11 +970,24 @@ void VulkanContext::Impl::EnsurePipeline(
 	multisampling.rasterizationSamples = raster.samples;
 
 	VkPipelineColorBlendAttachmentState colorBlendAttachment{};
+	const bool alphaBlend = !shadowPipeline && !indexed
+		&& (materialFlags & TerraEngine::Renderer::Vulkan::kForwardAlphaBlendPipeline) != 0;
 	// Shadow pipelines still keep a tiny fragment stage for driver-compatible
 	// depth rendering, but the color attachment is only present to satisfy the
 	// shared render-pass shape and does not need stored color output.
 	colorBlendAttachment.colorWriteMask = shadowPipeline ? 0u : (VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT);
-	colorBlendAttachment.blendEnable = VK_FALSE;
+	colorBlendAttachment.blendEnable = alphaBlend;
+	if(alphaBlend)
+	{
+		// Surface shaders emit straight alpha. Blend HDR radiance and coverage
+		// independently, while the integer object ID remains an exact write.
+		colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+		colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
+		colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+		colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+	}
 
 	// The identity target is integer typed. Required independentBlend permits
 	// target0-only sky/UI/authored shaders to disable this slot's blending and
@@ -1000,7 +1024,7 @@ void VulkanContext::Impl::EnsurePipeline(
 	VkPipelineDepthStencilStateCreateInfo depthStencil{};
 	depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
 	depthStencil.depthTestEnable = VK_TRUE;
-	depthStencil.depthWriteEnable = VK_TRUE;
+	depthStencil.depthWriteEnable = !alphaBlend;
 	depthStencil.depthCompareOp = VK_COMPARE_OP_LESS;
 	depthStencil.depthBoundsTestEnable = VK_FALSE;
 	depthStencil.minDepthBounds = 0.0f;

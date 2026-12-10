@@ -76,7 +76,7 @@ the last accepted values in use.
 | Bloom | Independent enable, threshold, intensity, spread and soft knee. |
 | Tone mapping | Legacy, Neutral, Filmic and GT7. Set `GraphicsSettingId.ToneMappingMode` to `(uint)GraphicsToneMappingMode.GT7` to select GT7. |
 | Color grading | Independent enable, temperature, tint, contrast, saturation, lift, gain, color curve and LUT. Curve and LUT assets have separate strengths. |
-| Screen-space lighting | Separate GTAO, SSR and SSGI controls for qualified opaque views. Screen misses retain the existing environment and indirect lighting. |
+| Screen-space lighting | Separate GTAO, SSR and SSGI controls for qualified views. Opaque and cutout surfaces supply the screen-space inputs. Transparent surfaces blend over the lit scene before exposure. Screen misses retain the existing environment and indirect lighting. |
 | HDR camera effects | Independently configure depth of field, motion blur, bloom lens dirt and lens flare. Depth of field exposes focus distance, focus range and blur strength. Lens dirt uses a texture mask, and lens flare has its own threshold and intensity. |
 | Atmosphere | Volumetric height fog exposes density, base height, height falloff and maximum distance. Screen-space sun shafts have a separate toggle and intensity. |
 | Presentation lens effects | Independent vignette, film grain, chromatic aberration and lens distortion with adjustable contribution. These run after anti-aliasing and before HUD and editor overlays. |
@@ -87,6 +87,11 @@ Existing projects start with their legacy appearance. Active effects run on
 the camera image before HUD and editor overlays. The editor can also preview
 the raw camera image alongside the processed output. Native coverage or
 reconstruction modes require a separately qualified renderer configuration.
+
+The native screen-lighting regression checks transparent draw order and opaque
+depth testing with GTAO Low and with AO disabled. Build the `Testing` preset's
+`install` target, then run `out/build/Testing/Build/Tests/Tools/PostProcessing/PostProcessFoundationFixture.exe`
+with `--install-root out/build/Testing/Build --output <new-json-path> --run-nonce <unique-id>`.
 
 GT7 uses the published SDR curve and ICtCp highlight chroma recovery. It
 maps the 250-nit reference paper white to linear SDR white and uses the
